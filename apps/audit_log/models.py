@@ -68,6 +68,7 @@ class AuditAction(models.TextChoices):
     MEASURE_PROGRESS_UPDATED = "measure.progress_updated", "Avancement d'une mesure mis à jour"
     MEASURE_ARCHIVED = "measure.archived", "Mesure archivée"
     MEASURE_RESTORED = "measure.restored", "Mesure restaurée"
+    RISK_ACCEPTED = "risk.accepted", "Risque accepté (acceptation formelle)"
 
 
 class AuditEventQuerySet(models.QuerySet):

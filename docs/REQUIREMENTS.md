@@ -236,7 +236,7 @@ ateliers (la méthode est itérative).
 | RM-2 | Niveau de menace d'une partie prenante (EBIOS RM) = (dépendance × pénétration) / (maturité cyber × confiance), chaque critère étant coté de 1 à 4. |
 | RM-3 | La gravité d'un scénario stratégique est celle de l'événement redouté qu'il atteint. |
 | RM-4 | La vraisemblance d'un scénario de risque est celle évaluée pour son scénario opérationnel le plus vraisemblable (choix modifiable avec justification). |
-| RM-5 | Un risque résiduel ne peut être accepté que par un RSSI, avec date de revue. |
+| RM-5 | Un risque résiduel ne peut être accepté que par un RSSI, avec date de revue. *(Mise en œuvre, étape 4b : date de revue au plus 3 ans ; acceptation en ajout seul ; « à réexaminer » si le risque est réévalué ou si la date de revue est atteinte.)* |
 | RM-6 | Une exclusion dans la SoA exige une justification. |
 | RM-7 | Le taux de conformité exclut les exigences « non applicables » et compte « partiellement conforme » pour 0,5. |
 | RM-8 | Une étude validée est figée ; toute modification passe par une nouvelle version. |

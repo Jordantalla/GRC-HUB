@@ -20,7 +20,7 @@
     <h2>Risques couverts</h2>
     {% if measure.risks.all %}
         <ul>{% for risk in measure.risks.all %}
-            <li><a href="{% url 'risk_core:register' org_id=organization.id study_id=risk.study_id %}#{{ risk.reference }}">{{ risk }}</a> <span class="muted small">— {{ risk.study }}</span> {% include "risk_core/_risk_level.html" with level=risk.level %}</li>
+            <li><a href="{% url 'risk_core:register' org_id=organization.id study_id=risk.study_id %}#{{ risk.reference }}">{{ risk }}</a> <span class="muted small">— {{ risk.study }}</span> {% include "risk_core/_risk_level.html" with level=risk.level %}{% if risk.is_archived %} <span class="badge badge-warning">Retiré du registre</span>{% endif %}</li>
         {% endfor %}</ul>
     {% else %}
         <p class="muted">Cette mesure n'est reliée à aucun risque.</p>

@@ -156,7 +156,7 @@ traitement communs.
 | Entité | Champs principaux |
 |--------|-------------------|
 | `SecurityMeasure` | numéro (M1, M2… par organisation), titre, description, type (gouvernance, protection, défense, résilience), responsable (**adhésion** d'un membre), échéance, coût estimé (facultatif), statut, avancement (0-100), commentaire d'avancement ; M2M vers `Risk` (réalisé, étape 4a) et `Requirement` (avec le module conformité) ; appartient à l'**organisation**, pas à une étude |
-| `RiskAcceptance` | risque, accepté par, date, commentaire, date de revue — **ajout seul**, jamais modifié |
+| `RiskAcceptance` | risque, accepté par, date, commentaire, date de revue, **instantané** de l'évaluation acceptée (résiduelle ou initiale, G, V, niveau), seuil et « au-dessus du seuil » — **ajout seul** (code Python + déclencheurs SQL), jamais modifié |
 
 ### 5.4 Conformité
 
@@ -369,3 +369,17 @@ Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
 | Nouvelle version d'étude | Copieur enregistré par `treatment` : une mesure couvrant R1 (v1) couvre aussi R1 (v2) | Le noyau n'importe pas `treatment` ; la couverture n'est pas perdue. |
 | Numérotation | Verrou sur la ligne de l'organisation pendant le calcul de M{n+1} ; contrainte d'unicité en base | Deux créations simultanées n'obtiennent pas le même numéro. |
 | Montants | Champ acceptant « 1 500,50 » (espaces de milliers, virgule décimale) | Saisie naturelle en français ; le champ standard de Django refusait ce format. |
+
+### Étape 4b — acceptation formelle des risques (2026-12-03)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Ajout seul | `RiskAcceptance` : `save()` refuse une modification, `delete()` et les opérations en masse sont interdites, **déclencheurs SQL** (SQLite et PostgreSQL) bloquant UPDATE et DELETE | Même principe que le journal d'audit : l'acceptation engage le RSSI, elle doit rester une preuve intacte. Renouveler = enregistrer une nouvelle acceptation. |
+| Ce qui est accepté | L'évaluation **résiduelle** si elle existe, sinon l'**initiale** ; copiée dans l'acceptation (instantané) avec le seuil de l'étude | On garde la trace exacte de ce qui a été accepté, même si le risque est réévalué ensuite. |
+| État d'acceptation (calculé) | Non accepté ; accepté ; à réexaminer si l'évaluation actuelle diffère de l'instantané ; à réexaminer dès que la date de revue est **atteinte** | Fonction pure `acceptance_state` ; une réévaluation n'efface jamais l'historique, elle le signale. |
+| Règles (EF-31 CA2-CA3, RM-5) | Permission `risk.accept` (RSSI seul, double authentification obligatoire) ; date de revue dans le futur, au plus **3 ans** (choix de conception) ; commentaire obligatoire au-dessus du seuil ; case de confirmation ; risque évalué ; étude non archivée | Acte formel et réfléchi ; contrainte SQL équivalente pour le commentaire. |
+| Retrait d'un risque accepté | Si le scénario disparaît, `withdraw_method_risk` tente la suppression ; si une donnée protégée la référence (acceptation), le risque est **archivé** | La preuve d'acceptation n'est jamais perdue. Mécanisme générique (`ProtectedError`) : le noyau n'importe pas `treatment`. |
+| Risques retirés | `Risk.objects` = risques **actifs** ; `Risk.all_objects` (gestionnaire par défaut) = tous ; numérotation sur `all_objects` | Le code applicatif ne voit plus les risques retirés sans changer chaque requête ; un numéro n'est jamais réutilisé ; les liens existants (mesures, acceptations) restent lisibles, signalés « Retiré du registre ». |
+| Nouvelle version d'étude | Les acceptations ne sont **pas** copiées ; les risques retirés non plus | Une nouvelle version est une nouvelle analyse : le RSSI se prononce à nouveau. |
+| Filtres de la page | Calculés en Python (l'état dépend de la date et de l'instantané) | Volume faible (risques d'une organisation) ; 4 requêtes quel que soit le nombre de risques. |
+

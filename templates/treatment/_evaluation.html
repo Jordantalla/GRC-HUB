@@ -1,0 +1,2 @@
+{# Évaluation à accepter : résiduelle si elle existe, sinon initiale. #}
+{% if risk.evaluation %}{% include "risk_core/_risk_level.html" with level=risk.evaluation.level %} <span class="muted small nowrap">G{{ risk.evaluation.gravity }} V{{ risk.evaluation.likelihood }} — {% if risk.evaluation.residual %}résiduel{% else %}initial{% endif %}</span>{% if risk.above %}<br><span class="small">Au-dessus du seuil</span>{% endif %}{% else %}<span class="muted">Non évalué</span>{% endif %}

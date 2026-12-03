@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Acceptation de {{ risk.reference }} — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="acceptances" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'treatment:acceptances' org_id=organization.id %}">Acceptation des risques</a> › {{ risk.reference }}</p>
+    <h1>{{ risk }}</h1>
+    {% include "treatment/_acceptance_summary.html" %}
+    {% if risk.state == "CHANGED" %}
+        <div class="alert alert-warning" role="status"><p><span class="alert-label">À réexaminer :</span> l'évaluation du risque a changé depuis la dernière acceptation (G{{ risk.latest.gravity }} V{{ risk.latest.likelihood }}, {{ risk.latest.get_level_display }}). Une nouvelle acceptation est nécessaire.</p></div>
+    {% elif risk.state == "REVIEW_DUE" %}
+        <div class="alert alert-warning" role="status"><p><span class="alert-label">À réexaminer :</span> la date de revue ({{ risk.latest.review_date|date:"d/m/Y" }}) est atteinte.</p></div>
+    {% endif %}
+    {% if can.risk_accept and risk.evaluation and risk.state != "VALID" %}
+        <p><a class="btn btn-primary" href="{% url 'treatment:accept' org_id=organization.id risk_id=risk.id %}">{% if risk.latest %}Renouveler l'acceptation{% else %}Accepter ce risque{% endif %}</a></p>
+    {% endif %}
+
+    <h2>Historique des acceptations</h2>
+    {% if risk.history %}
+        <div class="table-wrapper"><table>
+            <caption class="visually-hidden">Acceptations de {{ risk.reference }}, de la plus récente à la plus ancienne</caption>
+            <thead><tr><th scope="col">Date</th><th scope="col">Accepté par</th><th scope="col">Niveau accepté</th><th scope="col">Revue</th><th scope="col">Commentaire</th></tr></thead>
+            <tbody>{% for acceptance in risk.history %}<tr>
+                <td class="nowrap">{{ acceptance.accepted_at|date:"d/m/Y H:i" }}</td>
+                <td>{{ acceptance.accepted_by.get_full_name }}</td>
+                <td class="nowrap">{% include "risk_core/_risk_level.html" with level=acceptance.level %} <span class="muted small">G{{ acceptance.gravity }} V{{ acceptance.likelihood }} — {% if acceptance.residual %}résiduel{% else %}initial{% endif %}</span>{% if acceptance.above_threshold %}<br><span class="small">Au-dessus du seuil ({{ acceptance.get_threshold_display }})</span>{% endif %}</td>
+                <td class="nowrap">{{ acceptance.review_date|date:"d/m/Y" }}</td>
+                <td class="prewrap measure-title">{{ acceptance.comment|default:"—" }}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    {% else %}
+        <div class="empty-state empty-state-small"><p class="muted">Ce risque n'a jamais été accepté.</p></div>
+    {% endif %}
+    <p class="form-actions"><a class="btn btn-ghost" href="{% url 'treatment:acceptances' org_id=organization.id %}">← Acceptation des risques</a></p>
+{% endblock %}

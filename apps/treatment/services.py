@@ -16,15 +16,17 @@ import datetime
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Max
+from django.utils import timezone
 
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
 from apps.organizations.models import Membership, Organization
 from apps.organizations.permissions import Perm, require_permission, role_has_permission
 from apps.risk_core.models import Risk, RiskStudy
+from apps.risk_core.scales import RiskLevel, is_acceptable
 
 from . import rules
-from .models import MeasureStatus, MeasureType, SecurityMeasure
+from .models import MeasureStatus, MeasureType, RiskAcceptance, SecurityMeasure
 
 # Champs saisis par les rôles qui DÉFINISSENT le plan (RSSI, risk manager).
 MEASURE_FIELDS = (
@@ -280,3 +282,76 @@ def copy_measure_links(source: RiskStudy, new_study: RiskStudy, actor: Membershi
         if number in new_risks
     ]
     through.objects.bulk_create(links)
+
+
+# --------------------------------------------------------------------------- #
+# Acceptation formelle des risques (EF-31 CA2-CA3, RM-5)                       #
+# --------------------------------------------------------------------------- #
+
+ACCEPTANCE_FIELDS = ("review_date", "comment")
+
+
+@transaction.atomic
+def accept_risk(*, actor: Membership, risk: Risk, data: dict) -> RiskAcceptance:
+    """
+    Le RSSI accepte un risque (RM-5) : l'évaluation acceptée (résiduelle si elle
+    existe, sinon initiale) est copiée, avec la date de revue et le commentaire
+    (obligatoire au-dessus du seuil, CA3). L'acceptation est définitive (ajout seul).
+    """
+    require_permission(actor, Perm.RISK_ACCEPT)
+    data = _whitelist(data, ACCEPTANCE_FIELDS)
+    # Verrou sur le risque : son évaluation ne change pas pendant l'acceptation.
+    risk = (
+        Risk.objects.select_for_update()
+        .filter(pk=risk.pk, organization_id=actor.organization_id)
+        .first()
+    )
+    if risk is None:
+        raise PermissionDenied
+    study = RiskStudy.objects.select_related("scales").get(pk=risk.study_id)
+    if study.is_archived:
+        raise MeasureError("Cette étude est archivée : ses risques ne peuvent plus être acceptés.")
+    evaluation = rules.evaluation_to_accept(risk)
+    if evaluation is None:
+        raise MeasureError(
+            "Ce risque n'est pas encore évalué (vraisemblance inconnue) : il ne peut pas être "
+            "accepté."
+        )
+    threshold = study.scales.acceptance_threshold
+    above = not is_acceptable(evaluation.level, threshold)
+    comment = data.get("comment") or ""
+    try:
+        rules.check_review_date(data.get("review_date"), timezone.localdate())
+        rules.check_acceptance_comment(above, comment)
+    except rules.MeasureRuleError as error:
+        raise MeasureError(str(error)) from error
+
+    acceptance = RiskAcceptance.objects.create(
+        organization_id=actor.organization_id,
+        risk=risk,
+        accepted_by=actor.user,
+        review_date=data["review_date"],
+        comment=comment,
+        residual=evaluation.residual,
+        gravity=evaluation.gravity,
+        likelihood=evaluation.likelihood,
+        level=evaluation.level,
+        threshold=threshold,
+        above_threshold=above,
+    )
+    kind = "résiduel" if evaluation.residual else "initial"
+    sentence = (
+        f"Accepté au niveau {RiskLevel(evaluation.level).label} ({kind}, "
+        f"G{evaluation.gravity} V{evaluation.likelihood})"
+        f"{', au-dessus du seuil' if above else ''} ; revue le "
+        f"{acceptance.review_date:%d/%m/%Y}"
+    )
+    record_event(
+        action=AuditAction.RISK_ACCEPTED,
+        actor=actor.user,
+        organization=actor.organization,
+        target=risk,
+        target_repr=f"{study} — {risk}",
+        changes={"acceptation": sentence},
+    )
+    return acceptance

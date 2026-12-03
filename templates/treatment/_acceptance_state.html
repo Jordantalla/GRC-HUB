@@ -1,0 +1,4 @@
+{# État d'acceptation d'un risque : couleur ET texte (WCAG 1.4.1). #}
+{% if risk.state == "VALID" %}<span class="badge badge-ok">{{ risk.state_label }}</span> <span class="small nowrap">revue le {{ risk.latest.review_date|date:"d/m/Y" }}</span>
+{% elif risk.state == "NONE" %}<span class="badge badge-muted">{{ risk.state_label }}</span>
+{% else %}<span class="badge badge-warning">{{ risk.state_label }}</span>{% endif %}

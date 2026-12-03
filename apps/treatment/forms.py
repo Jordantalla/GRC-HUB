@@ -128,7 +128,7 @@ class MeasureForm(_ProgressMixin, forms.Form):
             .order_by("user__full_name", "user__email")
         )
         self.fields["risks"].queryset = (
-            Risk.objects.filter(risks, organization=organization)
+            Risk.all_objects.filter(risks, organization=organization)
             .select_related("study")
             .order_by("study__name", "-study__version", "number")
         )
@@ -183,3 +183,49 @@ class PlanFilterForm(forms.Form):
             .order_by("user__full_name", "user__email")
         )
         self.fields["owner"].label_from_instance = lambda m: m.user.get_full_name()
+
+
+class AcceptanceForm(forms.Form):
+    """Acceptation formelle d'un risque par le RSSI (EF-31 CA2-CA3)."""
+
+    review_date = forms.DateField(
+        label="Date de revue",
+        widget=forms.DateInput(attrs={"type": "date"}),
+        help_text="Date à laquelle l'acceptation devra être réexaminée (au plus 3 ans).",
+    )
+    comment = forms.CharField(label="Commentaire", required=False, max_length=4000, widget=TEXTAREA)
+    confirm = forms.BooleanField(
+        label="Je confirme accepter ce risque au nom de l'organisation, en connaissance de cause.",
+        error_messages={"required": "Cochez la case pour confirmer l'acceptation."},
+    )
+
+    def __init__(self, *args, above_threshold: bool, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.above_threshold = above_threshold
+        if above_threshold:
+            self.fields["comment"].help_text = (
+                "Obligatoire : ce risque dépasse le seuil d'acceptation de l'étude. Expliquez "
+                "pourquoi il est accepté en l'état."
+            )
+        else:
+            self.fields["comment"].help_text = "Facultatif."
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.above_threshold and not cleaned.get("comment", "").strip():
+            self.add_error(
+                "comment",
+                "Ce risque dépasse le seuil d'acceptation : le commentaire est obligatoire.",
+            )
+        return cleaned
+
+
+class AcceptanceFilterForm(forms.Form):
+    STATES = [
+        ("", "Tous"),
+        ("NONE", "Non acceptés"),
+        ("VALID", "Acceptés"),
+        ("REVIEW", "À réexaminer"),
+    ]
+    state = forms.ChoiceField(label="État", required=False, choices=STATES)
+    above = forms.BooleanField(label="Au-dessus du seuil uniquement", required=False)

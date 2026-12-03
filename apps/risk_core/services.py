@@ -18,6 +18,7 @@ from collections.abc import Callable
 
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError
 from django.utils import timezone
 
 from apps.audit_log.models import AuditAction
@@ -420,7 +421,8 @@ def create_method_risk(
     À appeler DANS la transaction de la méthode, étude déjà verrouillée ; la trace
     d'audit est écrite par l'appelant (une seule pour toute la mise à jour).
     """
-    last = Risk.objects.filter(study=study).order_by("-number").first()
+    # Risques retirés compris : un numéro n'est JAMAIS réutilisé dans une étude.
+    last = Risk.all_objects.filter(study=study).order_by("-number").first()
     risk = Risk(
         organization=study.organization,
         study=study,
@@ -465,6 +467,24 @@ def refresh_method_risk(
         risk.updated_by = actor.user
         risk.save()
     return changes
+
+
+def withdraw_method_risk(*, actor: Membership, risk: Risk) -> bool:
+    """
+    Retire un risque du registre (son scénario n'existe plus). Le risque est SUPPRIMÉ,
+    sauf s'il est référencé par une donnée protégée (acceptation formelle, en ajout
+    seul) : il est alors ARCHIVÉ pour conserver la preuve. Renvoie True si archivé.
+    À appeler dans la transaction de la méthode, étude déjà verrouillée.
+    """
+    try:
+        with transaction.atomic():  # point de sauvegarde : l'échec n'annule que ceci
+            risk.delete()
+    except ProtectedError:
+        risk.is_archived = True
+        risk.updated_by = actor.user
+        risk.save(update_fields=["is_archived", "updated_by", "updated_at"])
+        return True
+    return False
 
 
 @transaction.atomic

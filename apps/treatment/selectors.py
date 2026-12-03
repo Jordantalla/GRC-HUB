@@ -28,7 +28,8 @@ def _with_relations(queryset: QuerySet) -> QuerySet:
     return queryset.select_related("owner__user").prefetch_related(
         Prefetch(
             "risks",
-            queryset=Risk.objects.select_related("study").order_by("study__name", "number"),
+            # Risques retirés du registre compris (signalés à l'affichage).
+            queryset=Risk.all_objects.select_related("study").order_by("study__name", "number"),
         )
     )
 
@@ -99,3 +100,30 @@ def plan_summary(organization: Organization, today: datetime.date) -> dict:
         "open": measures.filter(status__in=OPEN_STATUSES).count(),
         "overdue": measures.filter(_overdue_q(today)).count(),
     }
+
+
+def acceptance_overview(organization: Organization):
+    """
+    Risques ACTIFS des études non archivées, avec leur historique d'acceptations
+    (le plus récent en premier) et les échelles de leur étude : 4 requêtes au total.
+    """
+    from .models import RiskAcceptance
+
+    return (
+        Risk.objects.filter(organization=organization, study__is_archived=False)
+        .select_related("study__scales")
+        .prefetch_related(
+            Prefetch(
+                "acceptances",
+                queryset=RiskAcceptance.objects.select_related("accepted_by").order_by(
+                    "-accepted_at"
+                ),
+            )
+        )
+        .order_by("study__name", "-study__version", "number")
+    )
+
+
+def get_risk_for_acceptance(organization: Organization, risk_id) -> Risk | None:
+    """Un risque actif d'une étude de l'organisation (404 sinon)."""
+    return acceptance_overview(organization).filter(id=risk_id).first()

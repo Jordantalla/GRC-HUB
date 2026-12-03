@@ -189,6 +189,13 @@ def _rating_range(field: str) -> Q:
     )
 
 
+class ActiveRiskManager(models.Manager):
+    """Risques ACTIFS du registre (un risque retiré reste en base comme preuve)."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(is_archived=False)
+
+
 class Risk(OrganizationScopedModel):
     study = models.ForeignKey(
         RiskStudy, on_delete=models.PROTECT, related_name="risks", verbose_name="étude"
@@ -235,6 +242,9 @@ class Risk(OrganizationScopedModel):
         verbose_name = "risque"
         verbose_name_plural = "risques"
         ordering = ["study", "number"]
+        # Gestionnaire « technique » (liens, relations) : TOUS les risques, y compris
+        # retirés ; le code applicatif lit Risk.objects (risques actifs).
+        default_manager_name = "all_objects"
         constraints = [
             models.UniqueConstraint(fields=["study", "number"], name="risk_number_unique"),
             models.CheckConstraint(
@@ -263,6 +273,11 @@ class Risk(OrganizationScopedModel):
                 name="risk_residual_complete",
             ),
         ]
+
+    # Un risque retiré du registre (scénario supprimé) mais déjà ACCEPTÉ formellement
+    # est archivé au lieu d'être supprimé : la preuve d'acceptation est conservée.
+    objects = ActiveRiskManager()
+    all_objects = models.Manager()
 
     def __str__(self) -> str:
         return f"R{self.number} — {self.name}"

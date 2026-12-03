@@ -7,9 +7,13 @@ Règles du plan de traitement : FONCTIONS PURES (aucun accès à la base).
 """
 
 import datetime
+from dataclasses import dataclass
 from decimal import Decimal
 
 from .models import OPEN_STATUSES, MeasureStatus
+
+# Choix de conception (EF-31) : une acceptation se réexamine au plus tard 3 ans après.
+MAX_REVIEW_DELAY = datetime.timedelta(days=3 * 365)
 
 
 class MeasureRuleError(ValueError):
@@ -47,3 +51,79 @@ def days_overdue(status: str, due_date: datetime.date, today: datetime.date) -> 
     if status not in OPEN_STATUSES or due_date >= today:
         return 0
     return (today - due_date).days
+
+
+# --------------------------------------------------------------------------- #
+# Acceptation formelle des risques (EF-31 CA2-CA3, RM-5)                       #
+# --------------------------------------------------------------------------- #
+
+
+@dataclass(frozen=True)
+class Evaluation:
+    """Évaluation d'un risque à accepter : résiduelle si elle existe, sinon initiale."""
+
+    residual: bool
+    gravity: int
+    likelihood: int
+    level: str
+
+
+def evaluation_to_accept(risk) -> Evaluation | None:
+    """None tant que le risque n'est pas évalué (vraisemblance inconnue)."""
+    if risk.residual_level:
+        return Evaluation(
+            True, risk.residual_gravity, risk.residual_likelihood, risk.residual_level
+        )
+    if risk.level:
+        return Evaluation(False, risk.gravity, risk.likelihood, risk.level)
+    return None
+
+
+def check_review_date(review_date, today: datetime.date) -> None:
+    if not isinstance(review_date, datetime.date):
+        raise MeasureRuleError("Indiquez une date de revue.")
+    if review_date <= today:
+        raise MeasureRuleError("La date de revue doit être postérieure à aujourd'hui.")
+    if review_date > today + MAX_REVIEW_DELAY:
+        raise MeasureRuleError("La date de revue ne peut pas dépasser 3 ans.")
+
+
+def check_acceptance_comment(above_threshold: bool, comment: str) -> None:
+    """CA3 : accepter un risque AU-DESSUS du seuil exige un commentaire."""
+    if above_threshold and not comment.strip():
+        raise MeasureRuleError(
+            "Ce risque dépasse le seuil d'acceptation de l'étude : un commentaire est "
+            "obligatoire pour l'accepter."
+        )
+
+
+class AcceptanceState:
+    NONE = "NONE"
+    VALID = "VALID"
+    CHANGED = "CHANGED"
+    REVIEW_DUE = "REVIEW_DUE"
+
+    LABELS = {
+        NONE: "Non accepté",
+        VALID: "Accepté",
+        CHANGED: "À réexaminer : évaluation modifiée",
+        REVIEW_DUE: "À réexaminer : revue à faire",
+    }
+
+
+def acceptance_state(latest, current: Evaluation | None, today: datetime.date) -> str:
+    """
+    État de l'acceptation d'un risque, à partir de la DERNIÈRE acceptation :
+    - aucune : non accepté ;
+    - évaluation différente de celle acceptée (réévaluation) : à réexaminer ;
+    - date de revue atteinte : à réexaminer ;
+    - sinon : accepté.
+    """
+    if latest is None:
+        return AcceptanceState.NONE
+    accepted = Evaluation(latest.residual, latest.gravity, latest.likelihood, latest.level)
+    if current != accepted:
+        return AcceptanceState.CHANGED
+    if today >= latest.review_date:
+        return AcceptanceState.REVIEW_DUE
+    return AcceptanceState.VALID

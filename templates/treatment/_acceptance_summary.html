@@ -1,0 +1,7 @@
+<dl class="summary">
+    <div><dt>Étude</dt><dd><a href="{% url 'risk_core:register' org_id=organization.id study_id=risk.study_id %}#{{ risk.reference }}">{{ risk.study }}</a></dd></div>
+    <div><dt>Niveau à accepter</dt><dd>{% include "treatment/_evaluation.html" %}</dd></div>
+    <div><dt>Seuil d'acceptation</dt><dd>{% include "risk_core/_risk_level.html" with level=risk.threshold %}</dd></div>
+    <div><dt>Traitement</dt><dd>{{ risk.get_treatment_strategy_display|default:"À décider" }}</dd></div>
+    <div><dt>Acceptation</dt><dd>{% include "treatment/_acceptance_state.html" %}</dd></div>
+</dl>

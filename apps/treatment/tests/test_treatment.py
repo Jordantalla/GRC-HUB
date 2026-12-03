@@ -11,8 +11,6 @@ from django.urls import reverse
 
 from apps.audit_log.models import AuditAction, AuditEvent
 from apps.audit_log.services import verify_chain
-from apps.ebios import services as ebios_services
-from apps.ebios.tests.conftest import add
 from apps.organizations.models import Role
 from apps.risk_core import services as study_services
 from apps.risk_core.models import Risk
@@ -23,22 +21,6 @@ from tests.factories import MembershipFactory
 pytestmark = pytest.mark.django_db
 
 TODAY = datetime.date(2026, 12, 3)
-
-
-@pytest.fixture
-def contributor(org_a):
-    return org_a[1][Role.CONTRIBUTOR]
-
-
-@pytest.fixture
-def risk(manager, study, strategic):
-    add(
-        manager, study, "scenarios-operationnels", name="Hameçonnage",
-        strategic_scenario=strategic["scenario"], operating_mode="Courriel piégé",
-        supporting_assets=[], likelihood=3, likelihood_justification="Fréquent",
-    )  # fmt: skip
-    ebios_services.sync_register(actor=manager, study=study)
-    return Risk.objects.get(study=study)
 
 
 def measure_data(owner, **extra):

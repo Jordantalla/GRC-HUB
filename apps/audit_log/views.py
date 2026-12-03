@@ -22,6 +22,8 @@ def describe_changes(event: AuditEvent) -> str:
         return f"Rôle : {ROLE_LABELS.get(changes['role'], changes['role'])}"
     if "registre" in changes:
         return changes["registre"]
+    if "acceptation" in changes:
+        return changes["acceptation"]
     if "premier_rssi" in changes:
         return f"Premier RSSI : {changes['premier_rssi']}"
     element = f"{changes['element'].capitalize()} — " if "element" in changes else ""

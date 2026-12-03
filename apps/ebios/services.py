@@ -424,8 +424,9 @@ def sync_register(*, actor: Membership, study: RiskStudy) -> dict:
     removed = []
     for change in plan.removals:
         risk = Risk.objects.get(pk=change.risk_id, study=study)
-        removed.append(str(risk))
-        risk.delete()
+        archived = core.withdraw_method_risk(actor=actor, risk=risk)
+        note = " (archivé : acceptation formelle conservée)" if archived else ""
+        removed.append(f"{risk}{note}")
 
     summary = {
         "registre": (

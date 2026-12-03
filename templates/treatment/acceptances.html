@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Acceptation des risques — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="acceptances" %}{% endblock %}
+{% block content %}
+    <h1>Acceptation des risques</h1>
+    <p class="muted">Un risque qui subsiste après traitement est accepté formellement par le RSSI, avec une date de revue. L'acceptation porte sur le niveau résiduel s'il est évalué, sinon sur le niveau initial. Chaque acceptation est définitive et conservée.</p>
+
+    <dl class="summary">
+        <div><dt>Risques</dt><dd>{{ total }}</dd></div>
+        <div><dt>À réexaminer</dt><dd>{% if to_review %}<span class="badge badge-warning">{{ to_review }} à réexaminer</span>{% else %}Aucun{% endif %}</dd></div>
+        <div><dt>Au-dessus du seuil, non acceptés</dt><dd>{% if not_accepted_above %}<span class="badge badge-danger">{{ not_accepted_above }}</span>{% else %}Aucun{% endif %}</dd></div>
+    </dl>
+
+    {% if total %}
+        <form method="get" class="filters" aria-label="Filtrer les risques">
+            <div class="field"><label for="{{ filter_form.state.id_for_label }}">{{ filter_form.state.label }}</label>{{ filter_form.state }}</div>
+            <div class="field field-check">{{ filter_form.above }} <label for="{{ filter_form.above.id_for_label }}">{{ filter_form.above.label }}</label></div>
+            <div class="filters-actions">
+                <button type="submit" class="btn">Appliquer</button>
+                {% if filtered %}<a class="btn btn-ghost" href="{% url 'treatment:acceptances' org_id=organization.id %}">Réinitialiser</a>{% endif %}
+            </div>
+        </form>
+        <p role="status">{{ risks|length }} risque{{ risks|length|pluralize }} affiché{{ risks|length|pluralize }} sur {{ total }}.</p>
+    {% endif %}
+
+    {% if risks %}
+        <div class="table-wrapper"><table>
+            <caption class="visually-hidden">Risques et état de leur acceptation</caption>
+            <thead><tr>
+                <th scope="col">Réf.</th><th scope="col">Risque</th><th scope="col">Niveau à accepter</th>
+                <th scope="col">Seuil</th><th scope="col">Acceptation</th><th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr></thead>
+            <tbody>{% for risk in risks %}<tr>
+                <th scope="row">{{ risk.reference }}</th>
+                <td class="measure-title">{{ risk.name }}<br><span class="muted small">{{ risk.study }}</span></td>
+                <td>{% include "treatment/_evaluation.html" %}</td>
+                <td class="nowrap">{% include "risk_core/_risk_level.html" with level=risk.threshold %}</td>
+                <td>{% include "treatment/_acceptance_state.html" %}</td>
+                <td class="nowrap">
+                    <a href="{% url 'treatment:acceptance_detail' org_id=organization.id risk_id=risk.id %}">Historique<span class="visually-hidden"> de {{ risk.reference }} ({{ risk.study }})</span></a>
+                    {% if can.risk_accept and risk.evaluation and risk.state != "VALID" %}<br><a href="{% url 'treatment:accept' org_id=organization.id risk_id=risk.id %}">Accepter<span class="visually-hidden"> {{ risk.reference }} ({{ risk.study }})</span></a>{% endif %}
+                </td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    {% elif total %}
+        <div class="empty-state empty-state-small"><p class="muted">Aucun risque ne correspond à ces filtres.</p></div>
+    {% else %}
+        <div class="empty-state"><p>Aucun risque à accepter.</p><p class="muted">Les risques apparaissent ici une fois le registre d'une étude rempli (atelier 5).</p></div>
+    {% endif %}
+{% endblock %}

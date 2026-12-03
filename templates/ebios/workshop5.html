@@ -58,7 +58,7 @@
                 <td>{% if can.study_edit and study.is_editable %}<a href="{% url 'risk_core:risk_update' org_id=organization.id study_id=study.id risk_id=risk.id %}">Décider<span class="visually-hidden"> du traitement de {{ risk.reference }}</span></a>{% endif %}</td>
             </tr>{% endfor %}</tbody>
         </table></div>
-        <p class="muted small">Les mesures (responsables, échéances, avancement) se suivent dans le <a href="{% url 'treatment:plan' org_id=organization.id %}">plan de traitement</a> de l'organisation.</p>
+        <p class="muted small">Les mesures (responsables, échéances, avancement) se suivent dans le <a href="{% url 'treatment:plan' org_id=organization.id %}">plan de traitement</a> de l'organisation ; l'acceptation formelle des risques résiduels par le RSSI se fait depuis la page <a href="{% url 'treatment:acceptances' org_id=organization.id %}">Acceptation des risques</a>.</p>
     {% endif %}
 
     <p class="form-actions">

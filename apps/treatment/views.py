@@ -14,9 +14,16 @@ from django.views.generic import FormView, TemplateView
 
 from apps.organizations.access import OrganizationAccessMixin
 from apps.organizations.permissions import Perm, role_has_permission
+from apps.risk_core.scales import RiskLevel, is_acceptable
 
 from . import rules, selectors, services
-from .forms import MeasureForm, PlanFilterForm, ProgressForm
+from .forms import (
+    AcceptanceFilterForm,
+    AcceptanceForm,
+    MeasureForm,
+    PlanFilterForm,
+    ProgressForm,
+)
 from .models import OPEN_STATUSES
 
 
@@ -266,3 +273,123 @@ def _uuid_or_none(value):
         return uuid.UUID(str(value))
     except (TypeError, ValueError):
         return None
+
+
+# --------------------------------------------------------------------------- #
+# Acceptation formelle des risques (EF-31 CA2-CA3)                             #
+# --------------------------------------------------------------------------- #
+
+REVIEW_STATES = (rules.AcceptanceState.CHANGED, rules.AcceptanceState.REVIEW_DUE)
+
+
+def describe_acceptance(risk, today):
+    """Ajoute à un risque son évaluation à accepter, sa dernière acceptation et son état."""
+    risk.evaluation = rules.evaluation_to_accept(risk)
+    history = list(risk.acceptances.all())  # préchargées, la plus récente d'abord
+    risk.history = history
+    risk.latest = history[0] if history else None
+    risk.state = rules.acceptance_state(risk.latest, risk.evaluation, today)
+    risk.state_label = rules.AcceptanceState.LABELS[risk.state]
+    threshold = risk.study.scales.acceptance_threshold
+    risk.threshold = RiskLevel(threshold)
+    risk.above = bool(risk.evaluation) and not is_acceptable(risk.evaluation.level, threshold)
+    return risk
+
+
+class AcceptanceListView(OrganizationAccessMixin, TemplateView):
+    """Vue d'ensemble des acceptations : consultation par tous les membres."""
+
+    required_permission = Perm.ORG_VIEW
+    template_name = "treatment/acceptances.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        today = timezone.localdate()
+        risks = [
+            describe_acceptance(r, today) for r in selectors.acceptance_overview(self.organization)
+        ]
+        form = AcceptanceFilterForm(self.request.GET or None)
+        filters = form.cleaned_data if form.is_valid() else {}
+        shown = risks
+        state = filters.get("state")
+        if state == "REVIEW":
+            shown = [r for r in shown if r.state in REVIEW_STATES]
+        elif state:
+            shown = [r for r in shown if r.state == state]
+        if filters.get("above"):
+            shown = [r for r in shown if r.above]
+        context.update(
+            filter_form=form,
+            risks=shown,
+            total=len(risks),
+            to_review=sum(r.state in REVIEW_STATES for r in risks),
+            not_accepted_above=sum(r.state == "NONE" and r.above for r in risks),
+            filtered=bool(self.request.GET),
+        )
+        return context
+
+
+class _AcceptanceRiskMixin(OrganizationAccessMixin):
+    def get_risk(self):
+        if not hasattr(self, "_risk"):
+            risk = selectors.get_risk_for_acceptance(self.organization, self.kwargs["risk_id"])
+            if risk is None:
+                raise Http404("Risque introuvable.")
+            self._risk = describe_acceptance(risk, timezone.localdate())
+        return self._risk
+
+    def history_url(self) -> str:
+        return reverse(
+            "treatment:acceptance_detail",
+            kwargs={"org_id": self.organization.id, "risk_id": self.get_risk().id},
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["risk"] = self.get_risk()
+        return context
+
+
+class AcceptanceDetailView(_AcceptanceRiskMixin, TemplateView):
+    """Historique des acceptations d'un risque (preuve consultable par tous)."""
+
+    required_permission = Perm.ORG_VIEW
+    template_name = "treatment/acceptance_detail.html"
+
+
+class AcceptRiskView(_AcceptanceRiskMixin, FormView):
+    """Acceptation formelle : RSSI uniquement (RM-5)."""
+
+    required_permission = Perm.RISK_ACCEPT
+    template_name = "treatment/acceptance_form.html"
+    form_class = AcceptanceForm
+
+    def get(self, request, *args, **kwargs):
+        if self.get_risk().evaluation is None:
+            messages.error(
+                request, "Ce risque n'est pas encore évalué : il ne peut pas être accepté."
+            )
+            return HttpResponseRedirect(self.history_url())
+        return super().get(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["above_threshold"] = self.get_risk().above
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["cancel_url"] = self.history_url()
+        return context
+
+    def form_valid(self, form):
+        data = {f: form.cleaned_data[f] for f in services.ACCEPTANCE_FIELDS}
+        try:
+            services.accept_risk(actor=self.membership, risk=self.get_risk(), data=data)
+        except services.MeasureError as error:
+            form.add_error(None, str(error))
+            return self.form_invalid(form)
+        messages.success(
+            self.request, f"Le risque {self.get_risk().reference} a été formellement accepté."
+        )
+        return HttpResponseRedirect(self.history_url())
