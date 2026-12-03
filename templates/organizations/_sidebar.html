@@ -13,6 +13,10 @@
             <li><a href="{% url 'organizations:members' org_id=organization.id %}"
                    {% if active == "members" %}aria-current="page"{% endif %}>Membres</a></li>
         {% endif %}
+        {% if can.audit_view %}
+            <li><a href="{% url 'audit_log:organization' org_id=organization.id %}"
+                   {% if active == "audit" %}aria-current="page"{% endif %}>Journal d'audit</a></li>
+        {% endif %}
     </ul>
     <p><a href="{% url 'organizations:list' %}">← Changer d'organisation</a></p>
 </nav>

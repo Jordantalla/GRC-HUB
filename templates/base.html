@@ -6,6 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Plateforme GRC{% endblock %} · Plateforme GRC</title>
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    {# Configuration de htmx durcie pour la sécurité :                                         #}
+    {#  - allowEval / allowScriptTags : false -> htmx n'exécute jamais de code reçu ou écrit     #}
+    {#    dans des attributs (compatible avec notre CSP stricte, sans 'unsafe-eval') ;           #}
+    {#  - includeIndicatorStyles : false -> pas de <style> injecté (bloqué par la CSP) ;         #}
+    {#  - historyCacheSize : 0 -> aucune copie de page (données GRC sensibles) stockée dans le   #}
+    {#    localStorage du navigateur ;                                                           #}
+    {#  - selfRequestsOnly : true -> htmx ne contacte que notre propre serveur.                  #}
+    <meta name="htmx-config" content='{"allowEval": false, "allowScriptTags": false, "includeIndicatorStyles": false, "historyCacheSize": 0, "refreshOnHistoryMiss": true, "selfRequestsOnly": true}'>
+    {# integrity (SRI) : le navigateur refuse d'exécuter le fichier s'il a été modifié. #}
+    <script src="{% static 'js/vendor/htmx-2.0.11.min.js' %}" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" defer></script>
+    <script src="{% static 'js/app.js' %}" defer></script>
 </head>
 <body>
     {# Lien d'évitement : permet aux utilisateurs du clavier de sauter directement au contenu (WCAG 2.4.1). #}
@@ -32,18 +43,8 @@
 
         <main id="contenu" class="content {% block main_class %}{% endblock %}" tabindex="-1">
             {# aria-live="polite" : les lecteurs d'écran annoncent les messages sans interrompre l'utilisateur. #}
-            <div class="messages" aria-live="polite">
-                {% for message in messages %}
-                    <p class="alert alert-{{ message.tags|default:'info' }}">
-                        <span class="alert-label">
-                            {% if message.level_tag == "success" %}Succès :
-                            {% elif message.level_tag == "error" %}Erreur :
-                            {% elif message.level_tag == "warning" %}Attention :
-                            {% else %}Information :{% endif %}
-                        </span>
-                        {{ message }}
-                    </p>
-                {% endfor %}
+            <div id="messages" class="messages" aria-live="polite">
+                {% include "includes/messages.html" %}
             </div>
 
             {% block content %}{% endblock %}

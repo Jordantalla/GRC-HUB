@@ -12,6 +12,7 @@ DEBUG = False
 SECRET_KEY = "cle-de-test-uniquement-non-secrete"  # noqa: S105  # nosec B105 (valeur de test publique)
 # Clé Fernet factice (32 octets encodés en base64), réservée aux tests.
 MFA_ENCRYPTION_KEY = "dGVzdC10ZXN0LXRlc3QtdGVzdC10ZXN0LXRlc3QtMTI="  # noqa: S105  # nosec B105
+AUDIT_LOG_HMAC_KEY = "cle-hmac-de-test-uniquement"  # noqa: S105  # nosec B105
 
 ALLOWED_HOSTS = ["testserver", "localhost"]
 

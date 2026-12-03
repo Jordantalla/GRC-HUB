@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Journal d'audit — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="audit" %}{% endblock %}
+{% block content %}
+    <h1>Journal d'audit</h1>
+    <p class="muted">Historique des actions effectuées dans l'organisation. Ce journal ne peut être
+       ni modifié ni supprimé ; son intégrité est scellée cryptographiquement.</p>
+
+    {% if rows %}
+        <div class="table-wrapper">
+            <table>
+                <caption class="visually-hidden">Journal d'audit de {{ organization.name }}, du plus récent au plus ancien</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">N°</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Auteur</th>
+                        <th scope="col">Action</th>
+                        <th scope="col">Cible</th>
+                        <th scope="col">Détail</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event, detail in rows %}
+                        <tr>
+                            <td>{{ event.sequence }}</td>
+                            {# <time> : date lisible par une machine (attribut) et par un humain (texte). #}
+                            <td><time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"d/m/Y H:i:s" }}</time></td>
+                            <td>{{ event.actor_email|default:"Système" }}</td>
+                            <td>{{ event.get_action_display }}</td>
+                            <td>{{ event.target_repr|default:"—" }}</td>
+                            <td>{{ detail|default:"—" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if is_paginated %}
+            <nav class="pagination" aria-label="Pagination du journal">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}">← Plus récents</a>
+                {% endif %}
+                <span>Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}">Plus anciens →</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">
+            <h2>Aucun événement pour le moment</h2>
+            <p>Les ajouts de membres, changements de rôle et retraits apparaîtront ici.</p>
+        </div>
+    {% endif %}
+{% endblock %}

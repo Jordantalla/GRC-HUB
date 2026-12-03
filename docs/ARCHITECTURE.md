@@ -10,7 +10,7 @@ Application web **monolithique modulaire** Django, rendue côté serveur.
 
 ```mermaid
 flowchart LR
-    U[Navigateur<br/>HTML + HTMX + Alpine.js] -- HTTPS --> W[Django<br/>vues + formulaires]
+    U[Navigateur<br/>HTML + CSS + htmx] -- HTTPS --> W[Django<br/>vues + formulaires]
     W --> S[Couche services<br/>règles métier, calculs]
     S --> M[Modèles Django / ORM]
     M --> DB[(SQLite en dev<br/>PostgreSQL en prod)]
@@ -30,13 +30,13 @@ confirmer ; repli sur Python 3.13/3.14 dans un environnement virtuel si nécessa
 | Domaine | Choix | Justification | Alternatives écartées |
 |---------|-------|---------------|-----------------------|
 | Langage / framework | Python + Django (dernière version stable) | Choix de l'auteur ; ORM, migrations, authentification, CSRF, admin intégrés ; écosystème mature. | Flask/FastAPI : trop de briques de sécurité à assembler soi-même. |
-| Interface | Gabarits Django + **HTMX** + **Alpine.js** | Interactivité (assistants, formulaires dynamiques) sans application JavaScript séparée ; surface d'attaque réduite ; protections natives de Django conservées. | React/Vue + API : double base de code, gestion des jetons, complexité injustifiée pour une application de gestion. |
-| Style | **Tailwind CSS** (exécutable autonome, sans Node.js) | Système de design cohérent via jetons ; pas de chaîne npm. | Bootstrap : rendu plus générique. |
+| Interface | Gabarits Django + **htmx** (Alpine.js écarté, voir §12 étape 2b) | Interactivité (assistants, formulaires dynamiques) sans application JavaScript séparée ; surface d'attaque réduite ; protections natives de Django conservées. | React/Vue + API : double base de code, gestion des jetons, complexité injustifiée pour une application de gestion. |
+| Style | **CSS à jetons écrite à la main** (`static/css/app.css`) — Tailwind écarté, voir §12 étape 2b | Système de design cohérent via variables CSS ; aucune chaîne de compilation. | Tailwind : outil de compilation supplémentaire ; Bootstrap : rendu plus générique. |
 | Graphiques | **Chart.js** (servi localement) | Matrice des risques, radar EBIOS, taux de conformité ; léger. | ECharts : plus lourd. |
 | Base de données | SQLite (dev) → PostgreSQL (prod) | Démarrage immédiat ; portabilité assurée par l'ORM. | — |
 | Authentification | `django-allauth` (comptes locaux + module MFA TOTP et codes de secours) | Bibliothèque maintenue : réinitialisation de mot de passe, limitation des tentatives, MFA. Pas de cryptographie maison. | `django-otp` seul : davantage de code à écrire. |
 | Hachage | Argon2 (`argon2-cffi`) | Recommandé par Django et l'OWASP. | PBKDF2 (défaut Django) : acceptable mais moins robuste. |
-| Historique | `django-simple-history` + journal d'événements maison | Historique des modifications par objet + événements de sécurité (connexion, acceptation de risque). | — |
+| Journal d'audit | Journal maison en ajout seul, chaîné par HMAC-SHA256 (module standard `hmac`) | Traçabilité infalsifiable sans dépendance ; voir §12 étape 2a. `django-simple-history` reporté (YAGNI) jusqu'aux objets métier. | `django-auditlog` : pas de chaînage infalsifiable. |
 | Configuration | `django-environ` | Secrets et paramètres par variables d'environnement. | — |
 | Tests | `pytest`, `pytest-django`, `factory-boy` | Standard de l'écosystème. | `unittest` seul : plus verbeux. |
 | Qualité / sécurité | `ruff`, `bandit`, `pip-audit` | Analyse de code, analyse statique de sécurité, vulnérabilités des dépendances. | — |
@@ -60,7 +60,7 @@ D:\Projet\
 │   └── audit_log/            # journal d'événements de sécurité
 ├── referentials/             # référentiels versionnés (JSON, intitulés reformulés)
 ├── templates/                # gabarits partagés et composants
-├── static/                   # CSS compilé, JS (HTMX, Alpine, Chart.js) servis localement
+├── static/                   # CSS à jetons, JS (htmx, puis Chart.js) servis localement
 ├── tests/                    # tests transverses (parcours, autorisations)
 ├── .env.example
 ├── pyproject.toml            # dépendances, configuration ruff/pytest
@@ -205,8 +205,8 @@ filtrage ; une commande de recalcul permet de corriger toute incohérence.
 
 - Gabarit de base : navigation latérale (organisation → études, traitement, conformité, tableau de bord), fil d'Ariane, zone de notifications accessible (`aria-live`).
 - Composants réutilisables (gabarits partiels) : bouton, champ de formulaire avec erreur liée, carte, tableau triable, badge de niveau de risque (couleur **et** libellé), modale de confirmation, état vide, stepper d'ateliers.
-- Jetons de design (couleurs, typographie, espacements, rayons) définis une seule fois dans la configuration Tailwind ; palette de niveaux de risque vérifiée pour le contraste AA.
-- HTMX : soumission partielle des formulaires, mises à jour en place ; le jeton CSRF est transmis via l'en-tête configuré globalement. Les pages restent utilisables sans JavaScript pour les parcours essentiels lorsque c'est raisonnable.
+- Jetons de design (couleurs, typographie, espacements, rayons) définis une seule fois sous forme de variables CSS dans `static/css/app.css` ; palette de niveaux de risque à vérifier pour le contraste AA.
+- htmx : soumission partielle des formulaires, mises à jour en place. Le jeton CSRF voyage dans le formulaire lui-même (`{% csrf_token %}`), comme sans JavaScript. Amélioration progressive : chaque formulaire htmx garde `action` et `method` et fonctionne sans JavaScript.
 - Le système de design détaillé fera l'objet de `UI_UX_GUIDELINES.md` avant le premier écran métier.
 
 ## 9. Configuration et environnements
@@ -234,7 +234,7 @@ Le démarrage en `prod` échoue si un paramètre de sécurité obligatoire manqu
 
 | N° | Décision | Statut |
 |----|----------|--------|
-| ADR-001 | Monolithe modulaire Django rendu côté serveur (HTMX) plutôt que SPA + API | Proposée |
+| ADR-001 | Monolithe modulaire Django rendu côté serveur (htmx) plutôt que SPA + API | Appliquée |
 | ADR-002 | Registre des risques commun indépendant de la méthode (EBIOS RM / MEHARI) | Proposée |
 | ADR-003 | Cloisonnement par organisation dans l'URL + sélecteurs filtrés, refus par défaut | Proposée |
 | ADR-004 | Référentiels ISO limités aux identifiants et intitulés reformulés | Proposée |
@@ -258,5 +258,31 @@ Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
 | Styles | Feuille CSS à jetons écrite à la main | Tailwind, HTMX et Alpine.js (téléchargement de fichiers) reportés à l'étape « système de design ». |
 | Création des comptes | Commande `create_account` + administration | Pas d'inscription libre ; `createsuperuser` ne déclare pas l'adresse auprès d'allauth. |
 | Ajout d'un membre | Compte existant uniquement | Le flux d'invitation par e-mail est reporté. Le message « aucun compte » révèle l'existence d'un compte à un RSSI authentifié : risque faible, accepté temporairement. |
-| Journal d'audit, `django-simple-history` | Reportés à l'étape 2 | Périmètre de l'étape 1 limité au socle. |
+| Journal d'audit | Reporté à l'étape 2 | Périmètre de l'étape 1 limité au socle. |
 | Règle « dernier RSSI » | Appliquée dans les services, pas dans l'administration | L'administration est réservée à l'administrateur de plateforme. |
+
+### Étape 2a — journal d'audit (2026-12-03)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Stockage | Table `AuditEvent` unique, ajout seul | Simplicité ; une seule source de vérité pour la traçabilité. |
+| Immuabilité | Modèle + QuerySet + déclencheurs SQL (SQLite et PostgreSQL) | Défense en profondeur ; les déclencheurs PostgreSQL ne sont pas encore testés. |
+| Intégrité | Chaînage HMAC-SHA256, clé `AUDIT_LOG_HMAC_KEY` hors base | Un simple hachage serait recalculable par un attaquant ayant accès à la base. |
+| Concurrence | `select_for_update()` sur le dernier maillon + `sequence` unique | Empêche deux événements de s'accrocher au même maillon. |
+| Transaction | Écriture dans la transaction de l'action métier | *Fail closed* : pas d'action sans trace. |
+| Contexte HTTP | Middleware + `contextvars` ; IP issue de `REMOTE_ADDR` | Les services n'ont pas besoin de `request` ; `X-Forwarded-For` est falsifiable. |
+| Suppression des comptes | `on_delete=PROTECT` depuis le journal | Supprimer l'auteur d'une action effacerait la preuve ; on désactive. |
+| Affichage | Page RSSI par organisation (permission `audit.view`) sans IP ; administration en lecture seule | Minimisation des données personnelles. |
+| Troncature | Ancre externe + `verify_audit_log --min-sequence` | Limite intrinsèque de tout chaînage. |
+
+### Étape 2b — système de design et htmx (2026-12-03)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Tailwind CSS | Écarté | La feuille à jetons existante couvre le besoin ; Tailwind ajouterait un exécutable de compilation et une étape de build (KISS, YAGNI). |
+| Alpine.js | Écarté | Sa version standard évalue des expressions écrites dans les attributs HTML, ce qui exige `'unsafe-eval'` dans la CSP. La version « CSP » est plus limitée ; aucun besoin actuel ne le justifie. |
+| htmx | 2.0.11, fichier local + empreinte SRI (sha384) | Pas de CDN (confidentialité, disponibilité, chaîne d'approvisionnement). Empreinte vérifiée contre jsDelivr et unpkg ; un test compare l'empreinte déclarée au fichier. |
+| Configuration htmx | `allowEval=false`, `allowScriptTags=false`, `includeIndicatorStyles=false`, `historyCacheSize=0`, `refreshOnHistoryMiss=true`, `selfRequestsOnly=true` | Compatibilité avec la CSP stricte ; aucune copie de page sensible dans le `localStorage` ; aucune requête vers un autre domaine. |
+| Réponses partielles | Détection de l'en-tête `HX-Request` ; même gabarit de ligne pour la page complète et le fragment ; message par *swap out-of-band* | Un seul gabarit (DRY) ; sans JavaScript, redirection classique. L'en-tête ne sert qu'au choix du format de réponse, jamais à l'autorisation. |
+| Accessibilité | `static/js/app.js` replace le focus clavier dans la ligne mise à jour ; zone `#messages` en `aria-live="polite"` | Après un remplacement de contenu, le focus serait perdu (WCAG 2.4.3). |
+| Premier usage | Changement de rôle d'un membre | Écran existant à faible risque, idéal pour poser le modèle avant les écrans métier. |

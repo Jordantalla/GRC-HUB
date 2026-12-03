@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     # Nos applications (dossier apps/)
     "apps.accounts",
     "apps.organizations",
+    "apps.audit_log",
 ]
 
 # Les middlewares s'exécutent, dans cet ordre, autour de CHAQUE requête.
@@ -62,6 +63,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",  # messages flash
     "django.middleware.clickjacking.XFrameOptionsMiddleware",  # anti-clickjacking
     "allauth.account.middleware.AccountMiddleware",
+    "apps.audit_log.context.AuditContextMiddleware",  # IP / navigateur pour le journal d'audit
 ]
 
 ROOT_URLCONF = "config.urls"

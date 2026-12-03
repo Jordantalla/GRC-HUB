@@ -1,0 +1,6 @@
+{# Réponse à une requête htmx : la ligne mise à jour + les messages.                       #}
+{# hx-swap-oob (« out of band ») : ce bloc remplace le contenu de #messages, ailleurs dans #}
+{# la page, en plus de la cible principale. Le message est annoncé par les lecteurs       #}
+{# d'écran grâce à la zone aria-live de base.html.                                         #}
+{% include "organizations/_member_row.html" %}
+<div id="messages" hx-swap-oob="innerHTML">{% include "includes/messages.html" %}</div>

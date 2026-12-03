@@ -22,6 +22,7 @@ urlpatterns = [
     path("", RedirectView.as_view(pattern_name="organizations:list"), name="home"),
     path("comptes/", include("allauth.urls")),
     path("org/", include("apps.organizations.urls")),
+    path("org/<uuid:org_id>/journal/", include("apps.audit_log.urls")),
     # Adresse non standard : réduit le bruit des robots qui ciblent "/admin/".
     # Ce n'est PAS une mesure de sécurité en soi (sécurité par l'obscurité) :
     # la vraie protection reste l'authentification forte des administrateurs.

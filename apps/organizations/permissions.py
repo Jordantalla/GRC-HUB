@@ -28,6 +28,7 @@ class Perm(StrEnum):
     COMPLIANCE_EDIT = "compliance.edit"
     SOA_VALIDATE = "soa.validate"
     DELIVERABLE_EXPORT = "deliverable.export"
+    AUDIT_VIEW = "audit.view"
 
 
 # frozenset = ensemble non modifiable : personne ne peut ajouter une

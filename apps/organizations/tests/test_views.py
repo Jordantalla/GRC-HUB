@@ -196,3 +196,67 @@ class TestMemberManagement:
         assert "vous retirer vous-même" in response.content.decode()
         rssi.refresh_from_db()
         assert rssi.is_active
+
+
+class TestHtmxRoleChange:
+    """Mise à jour d'une ligne sans rechargement de page (htmx)."""
+
+    HTMX = {"HTTP_HX_REQUEST": "true"}  # en-tête envoyé par htmx
+
+    def test_reponse_partielle_avec_ligne_et_message(self, client, org_a):
+        org, members = org_a
+        target = members[Role.READER]
+        client.force_login(members[Role.RSSI].user)
+        response = client.post(
+            url("member_role", org, membership_id=target.id),
+            {"role": Role.RISK_MANAGER},
+            **self.HTMX,
+        )
+        assert response.status_code == 200
+        html = response.content.decode()
+        assert "<html" not in html  # fragment, pas une page complète
+        assert f'<tr id="member-{target.id}">' in html
+        assert f'<option value="{Role.RISK_MANAGER}" selected>' in html
+        assert 'hx-swap-oob="innerHTML"' in html
+        assert "est désormais « Risk manager »" in html
+
+    def test_erreur_metier_affiche_le_role_reel(self, client, org_a):
+        """En cas de refus, la ligne renvoyée montre le rôle réellement enregistré."""
+        org, members = org_a
+        rssi = members[Role.RSSI]
+        client.force_login(rssi.user)
+        response = client.post(
+            url("member_role", org, membership_id=rssi.id), {"role": Role.READER}, **self.HTMX
+        )
+        html = response.content.decode()
+        assert "Erreur :" in html and "propre rôle" in html
+        assert "Responsable (RSSI)" in html
+        rssi.refresh_from_db()
+        assert rssi.role == Role.RSSI
+
+    def test_sans_javascript_redirection_classique(self, client, org_a):
+        org, members = org_a
+        client.force_login(members[Role.RSSI].user)
+        response = client.post(
+            url("member_role", org, membership_id=members[Role.READER].id),
+            {"role": Role.CONTRIBUTOR},
+        )
+        assert response.status_code == 302
+
+    def test_htmx_ne_contourne_pas_les_droits(self, client, org_a):
+        org, members = org_a
+        client.force_login(members[Role.READER].user)
+        response = client.post(
+            url("member_role", org, membership_id=members[Role.CONTRIBUTOR].id),
+            {"role": Role.RSSI},
+            **self.HTMX,
+        )
+        assert response.status_code == 403
+
+    def test_formulaire_fonctionne_sans_javascript(self, client, org_a):
+        """Le formulaire garde action + method : utilisable même si htmx ne se charge pas."""
+        org, members = org_a
+        client.force_login(members[Role.RSSI].user)
+        html = client.get(url("members", org)).content.decode()
+        assert 'method="post"' in html and "hx-post=" in html
+        assert 'hx-disabled-elt="find button"' in html  # anti double soumission

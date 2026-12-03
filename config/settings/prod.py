@@ -13,6 +13,7 @@ DEBUG = False
 
 SECRET_KEY = env("SECRET_KEY")
 MFA_ENCRYPTION_KEY = env("MFA_ENCRYPTION_KEY")
+AUDIT_LOG_HMAC_KEY = env("AUDIT_LOG_HMAC_KEY")
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS")  # obligatoire : aucune valeur par défaut
 
 # --- HTTPS obligatoire ---

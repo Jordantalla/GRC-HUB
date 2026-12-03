@@ -1,0 +1,12 @@
+{# Messages de retour (succès, erreur...). Couleur ET libellé textuel : jamais la couleur seule. #}
+{% for message in messages %}
+    <p class="alert alert-{{ message.tags|default:'info' }}">
+        <span class="alert-label">
+            {% if message.level_tag == "success" %}Succès :
+            {% elif message.level_tag == "error" %}Erreur :
+            {% elif message.level_tag == "warning" %}Attention :
+            {% else %}Information :{% endif %}
+        </span>
+        {{ message }}
+    </p>
+{% endfor %}

@@ -1,0 +1,115 @@
+"""
+Journal d'audit : QUI a fait QUOI, QUAND, sur QUOI, et depuis OÙ.
+
+Trois propriétés de sécurité (docs/THREAT_MODEL.md, R1, R2, B6) :
+
+1. AJOUT SEUL (append-only) : un événement ne peut être ni modifié ni supprimé.
+   - dans le code : save() et delete() refusent toute modification ;
+   - dans la base : des déclencheurs SQL bloquent UPDATE et DELETE
+     (voir migrations/0002_append_only_triggers.py).
+
+2. CHAÎNAGE INFALSIFIABLE : chaque événement contient l'empreinte du précédent
+   et sa propre empreinte HMAC-SHA256, calculée avec une clé conservée HORS de la
+   base (AUDIT_LOG_HMAC_KEY). Modifier, supprimer ou insérer un événement casse
+   la chaîne ; sans la clé, impossible de recalculer des empreintes valides.
+   Vérification : python manage.py verify_audit_log
+
+3. MINIMISATION (RGPD) : on enregistre ce qui est nécessaire à la traçabilité,
+   jamais de mot de passe ni de secret. L'adresse IP n'est affichée qu'aux
+   administrateurs de la plateforme.
+"""
+
+import uuid
+
+from django.conf import settings
+from django.db import models
+
+
+class AuditAction(models.TextChoices):
+    # --- Sécurité des comptes ---
+    LOGIN = "auth.login", "Connexion réussie"
+    LOGIN_FAILED = "auth.login_failed", "Échec de connexion"
+    LOGOUT = "auth.logout", "Déconnexion"
+    PASSWORD_CHANGED = "auth.password_changed", "Mot de passe modifié"
+    PASSWORD_RESET = "auth.password_reset", "Mot de passe réinitialisé"
+    MFA_ADDED = "mfa.added", "Double authentification activée"
+    MFA_REMOVED = "mfa.removed", "Double authentification désactivée"
+    MFA_RESET = "mfa.reset", "Codes de récupération régénérés"
+    MFA_FAILED = "mfa.failed", "Code de double authentification erroné"
+    # --- Organisations ---
+    ORG_CREATED = "org.created", "Organisation créée"
+    MEMBER_ADDED = "member.added", "Membre ajouté"
+    MEMBER_REACTIVATED = "member.reactivated", "Membre réactivé"
+    MEMBER_ROLE_CHANGED = "member.role_changed", "Rôle modifié"
+    MEMBER_REMOVED = "member.removed", "Membre retiré"
+
+
+class AuditEventQuerySet(models.QuerySet):
+    """Interdit les modifications « en masse » (Model.objects.filter(...).update/delete)."""
+
+    def update(self, **kwargs):
+        raise PermissionError("Le journal d'audit est en ajout seul : modification interdite.")
+
+    def delete(self):
+        raise PermissionError("Le journal d'audit est en ajout seul : suppression interdite.")
+
+
+class AuditEvent(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # Numéro d'ordre strictement croissant : sert à ordonner la chaîne et,
+    # grâce à l'unicité, empêche deux événements d'occuper la même place.
+    sequence = models.PositiveBigIntegerField("n° d'ordre", unique=True)
+    occurred_at = models.DateTimeField("date", db_index=True)
+
+    # on_delete=PROTECT : un utilisateur ou une organisation qui figure dans le
+    # journal ne peut pas être supprimé (on désactive / archive à la place).
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="auteur",
+    )
+    # « Photo » de l'adresse au moment de l'action (elle peut changer ensuite).
+    actor_email = models.CharField("e-mail de l'auteur", max_length=254, blank=True)
+    organization = models.ForeignKey(
+        "organizations.Organization",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="audit_events",
+        verbose_name="organisation",
+    )
+
+    action = models.CharField("action", max_length=40, choices=AuditAction.choices)
+    target_type = models.CharField("type de cible", max_length=60, blank=True)
+    target_id = models.CharField("identifiant de la cible", max_length=64, blank=True)
+    target_repr = models.CharField("cible", max_length=255, blank=True)
+    changes = models.JSONField("détails", default=dict, blank=True)
+
+    ip_address = models.GenericIPAddressField("adresse IP", null=True, blank=True)
+    user_agent = models.CharField("navigateur", max_length=255, blank=True)
+
+    previous_hash = models.CharField("empreinte précédente", max_length=64)
+    hash = models.CharField("empreinte", max_length=64, unique=True)
+
+    objects = AuditEventQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "événement d'audit"
+        verbose_name_plural = "journal d'audit"
+        ordering = ["-sequence"]
+        indexes = [models.Index(fields=["organization", "-sequence"])]
+
+    def __str__(self) -> str:
+        return f"#{self.sequence} {self.get_action_display()} — {self.actor_email or 'système'}"
+
+    # --- Immuabilité au niveau du code ---
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise PermissionError("Le journal d'audit est en ajout seul : modification interdite.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise PermissionError("Le journal d'audit est en ajout seul : suppression interdite.")

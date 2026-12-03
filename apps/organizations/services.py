@@ -5,7 +5,9 @@ Chaque fonction :
 1. vérifie que l'ACTEUR a le droit d'agir (défense en profondeur : la vue l'a
    déjà vérifié, mais le service ne fait pas confiance à son appelant) ;
 2. applique les règles métier (ex. ne jamais laisser une organisation sans RSSI) ;
-3. s'exécute dans une transaction (tout ou rien).
+3. s'exécute dans une transaction (tout ou rien) ;
+4. enregistre l'action dans le journal d'audit, DANS la même transaction :
+   si l'écriture du journal échoue, l'action est annulée (pas d'action sans trace).
 
 En cas de refus, on lève MembershipError avec un message destiné à l'utilisateur.
 """
@@ -14,6 +16,8 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 
 from apps.accounts.models import User
+from apps.audit_log.models import AuditAction
+from apps.audit_log.services import record_event
 
 from .models import Membership, Nis2Category, Organization, Role
 from .permissions import Perm, role_has_permission
@@ -26,6 +30,18 @@ class MembershipError(Exception):
 def _require(actor: Membership, permission: Perm) -> None:
     if not actor.is_active or not role_has_permission(actor.role, permission):
         raise PermissionDenied
+
+
+def _audit_member(action: AuditAction, actor: Membership, target: Membership, changes: dict):
+    """Trace une action sur un membre. La cible lisible est l'e-mail du membre."""
+    record_event(
+        action=action,
+        actor=actor.user,
+        organization=actor.organization,
+        target=target,
+        target_repr=target.user.email,
+        changes=changes,
+    )
 
 
 def _ensure_not_last_rssi(target: Membership) -> None:
@@ -57,12 +73,20 @@ def create_organization(
     first_rssi: User,
     sector: str = "",
     nis2_category: str = Nis2Category.NONE,
+    created_by: User | None = None,
 ) -> Organization:
     """Crée une organisation et désigne son premier RSSI (jamais d'organisation orpheline)."""
     organization = Organization.objects.create(
         name=name, sector=sector, nis2_category=nis2_category
     )
     Membership.objects.create(user=first_rssi, organization=organization, role=Role.RSSI)
+    record_event(
+        action=AuditAction.ORG_CREATED,
+        actor=created_by,
+        organization=organization,
+        target=organization,
+        changes={"premier_rssi": first_rssi.email, "categorie_nis2": nis2_category},
+    )
     return organization
 
 
@@ -88,8 +112,14 @@ def add_member(*, actor: Membership, email: str, role: str) -> Membership:
         membership.role = role
         membership.is_active = True
         membership.save(update_fields=["role", "is_active", "updated_at"])
-        return membership
-    return Membership.objects.create(user=user, organization=actor.organization, role=role)
+        action = AuditAction.MEMBER_REACTIVATED
+    else:
+        membership = Membership.objects.create(
+            user=user, organization=actor.organization, role=role
+        )
+        action = AuditAction.MEMBER_ADDED
+    _audit_member(action, actor, membership, {"role": role})
+    return membership
 
 
 @transaction.atomic
@@ -107,8 +137,12 @@ def change_role(*, actor: Membership, target: Membership, new_role: str) -> Memb
     if new_role != Role.RSSI:
         _ensure_not_last_rssi(target)
 
+    old_role = target.role
     target.role = new_role
     target.save(update_fields=["role", "updated_at"])
+    _audit_member(
+        AuditAction.MEMBER_ROLE_CHANGED, actor, target, {"avant": old_role, "apres": new_role}
+    )
     return target
 
 
@@ -131,4 +165,5 @@ def deactivate_member(*, actor: Membership, target: Membership) -> Membership:
 
     target.is_active = False
     target.save(update_fields=["is_active", "updated_at"])
+    _audit_member(AuditAction.MEMBER_REMOVED, actor, target, {"role": target.role})
     return target

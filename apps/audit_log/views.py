@@ -1,0 +1,47 @@
+"""Page « Journal d'audit » d'une organisation (réservée au RSSI)."""
+
+from django.views.generic import ListView
+
+from apps.organizations.access import OrganizationAccessMixin
+from apps.organizations.models import Role
+from apps.organizations.permissions import Perm
+
+from .models import AuditEvent
+
+ROLE_LABELS = dict(Role.choices)
+
+
+def describe_changes(event: AuditEvent) -> str:
+    """Transforme les détails techniques (codes) en phrase lisible."""
+    changes = event.changes or {}
+    if "avant" in changes and "apres" in changes:
+        before = ROLE_LABELS.get(changes["avant"], changes["avant"])
+        after = ROLE_LABELS.get(changes["apres"], changes["apres"])
+        return f"{before} → {after}"
+    if "role" in changes:
+        return f"Rôle : {ROLE_LABELS.get(changes['role'], changes['role'])}"
+    if "premier_rssi" in changes:
+        return f"Premier RSSI : {changes['premier_rssi']}"
+    return ""
+
+
+class OrganizationAuditLogView(OrganizationAccessMixin, ListView):
+    required_permission = Perm.AUDIT_VIEW
+    template_name = "audit_log/organization_audit_log.html"
+    context_object_name = "events"
+    paginate_by = 25  # pagination : on ne charge jamais tout le journal d'un coup
+
+    def get_queryset(self):
+        # Uniquement les événements DE CETTE organisation (cloisonnement).
+        # L'adresse IP et le navigateur ne sont volontairement pas affichés ici
+        # (minimisation des données personnelles) : réservés à l'administration.
+        return (
+            AuditEvent.objects.filter(organization=self.organization)
+            .only("sequence", "occurred_at", "actor_email", "action", "target_repr", "changes")
+            .order_by("-sequence")
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["rows"] = [(event, describe_changes(event)) for event in context["events"]]
+        return context

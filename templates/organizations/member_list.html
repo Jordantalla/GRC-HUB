@@ -21,42 +21,7 @@
             </thead>
             <tbody>
                 {% for member in members %}
-                    <tr>
-                        <td>
-                            {{ member.user.full_name|default:member.user.email }}
-                            <br><span class="muted small">{{ member.user.email }}</span>
-                        </td>
-                        <td>
-                            {% if member.is_active and member.user_id != user.id %}
-                                <form method="post" class="inline-form"
-                                      action="{% url 'organizations:member_role' org_id=organization.id membership_id=member.id %}">
-                                    {% csrf_token %}
-                                    <label class="visually-hidden" for="role-{{ member.id }}">Rôle de {{ member.user }}</label>
-                                    <select id="role-{{ member.id }}" name="role">
-                                        {% for value, label in role_form.fields.role.choices %}
-                                            <option value="{{ value }}" {% if value == member.role %}selected{% endif %}>{{ label }}</option>
-                                        {% endfor %}
-                                    </select>
-                                    <button type="submit" class="btn btn-small">Modifier</button>
-                                </form>
-                            {% else %}
-                                {{ member.get_role_display }}
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if member.is_active %}<span class="badge badge-ok">Actif</span>
-                            {% else %}<span class="badge badge-muted">Retiré</span>{% endif %}
-                        </td>
-                        <td>
-                            {% if member.is_active and member.user_id != user.id %}
-                                <a href="{% url 'organizations:member_deactivate' org_id=organization.id membership_id=member.id %}">
-                                    Retirer<span class="visually-hidden"> {{ member.user }}</span>
-                                </a>
-                            {% elif member.user_id == user.id %}
-                                <span class="muted">Vous</span>
-                            {% endif %}
-                        </td>
-                    </tr>
+                    {% include "organizations/_member_row.html" %}
                 {% endfor %}
             </tbody>
         </table>

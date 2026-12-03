@@ -14,6 +14,7 @@ DEBUG = True
 # on préfère un échec immédiat et explicite à une configuration silencieusement fausse.
 SECRET_KEY = env("SECRET_KEY")
 MFA_ENCRYPTION_KEY = env("MFA_ENCRYPTION_KEY")
+AUDIT_LOG_HMAC_KEY = env("AUDIT_LOG_HMAC_KEY")
 
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 

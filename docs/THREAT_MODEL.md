@@ -90,6 +90,7 @@ mesures. Les mesures renvoient aux exigences `ENF-SEC-*` de `REQUIREMENTS.md`.
 | ID | Menace | V | I | Mesures |
 |----|--------|---|---|---------|
 | R1 | Un RSSI conteste avoir accepté un risque | 2 | 3 | `RiskAcceptance` en ajout seul (auteur, date, commentaire) ; journal d'audit ; MFA obligatoire pour ce rôle. |
+| R3 | Effacement ou falsification du journal d'audit pour masquer une action | 2 | 4 | Ajout seul (code + déclencheurs SQL), chaînage HMAC avec clé hors base, écriture dans la transaction métier (*fail closed*), commande `verify_audit_log` avec ancre `--min-sequence`. Testé, y compris par mutation. |
 | R2 | Modification silencieuse d'une évaluation | 2 | 2 | Historique par objet (`django-simple-history`) avec auteur et date. |
 
 ### 5.4 Divulgation d'informations (Information disclosure)
@@ -102,6 +103,7 @@ mesures. Les mesures renvoient aux exigences `ENF-SEC-*` de `REQUIREMENTS.md`.
 | I4 | Secrets commis dans le dépôt | 2 | 4 | `.env` exclu de Git, `.env.example` sans valeur réelle, revue avant chaque commit. |
 | I5 | Administrateur de plateforme consultant le contenu des organisations (A4) | 2 | 3 | L'administrateur gère comptes et organisations mais n'est pas membre par défaut ; interface d'administration Django limitée aux modèles techniques et protégée par MFA. Risque résiduel accepté (voir §7). |
 | I6 | Exposition de données personnelles inutiles | 2 | 2 | Minimisation : nom, e-mail et rôle uniquement ; données de démonstration fictives. |
+| I7 | Copie de pages sensibles conservée dans le navigateur (cache d'historique htmx dans le `localStorage`) | 2 | 3 | `historyCacheSize=0` : htmx ne stocke aucune page ; vérifié par un test. |
 
 ### 5.5 Déni de service (Denial of service)
 
@@ -117,7 +119,7 @@ mesures. Les mesures renvoient aux exigences `ENF-SEC-*` de `REQUIREMENTS.md`.
 |----|--------|---|---|---------|
 | E1 | Un RSSI d'une organisation s'attribue un rôle dans une autre | 2 | 4 | Gestion des membres limitée à l'organisation courante ; tests dédiés. |
 | E2 | Un membre se promeut lui-même RSSI | 2 | 4 | Un utilisateur ne peut pas modifier son propre rôle ; le dernier RSSI d'une organisation ne peut pas être retiré. |
-| E3 | Exécution de code via une dépendance compromise (A5) | 1 | 4 | Dépendances minimales et épinglées, `pip-audit`, aucune ressource JS chargée depuis un CDN, revue des mises à jour. |
+| E3 | Exécution de code via une dépendance compromise (A5) | 1 | 4 | Dépendances minimales et épinglées, `pip-audit`, aucune ressource JS chargée depuis un CDN, revue des mises à jour. htmx : fichier local, empreinte SRI vérifiée par le navigateur et par un test automatisé. |
 | E4 | Injection SQL | 1 | 4 | ORM exclusivement ; aucune requête SQL brute construite par concaténation. |
 
 ## 6. Synthèse des risques prioritaires
@@ -141,12 +143,17 @@ automatisés :
 | RR3 | MFA facultatif pour les rôles autres que RSSI. | Accepté ; configurable par organisation en V2. |
 | H1 | L'application de démonstration ne contient que des données fictives. | Hypothèse de départ. |
 | RR4 | Perte de `MFA_ENCRYPTION_KEY` = secrets MFA illisibles (les utilisateurs doivent réactiver leur MFA). | Accepté ; la clé doit être sauvegardée avec les autres secrets, séparément de la base. |
-| RR5 | Journal d'audit (ENF-SEC-4) pas encore implémenté à l'étape 1. | Prévu à l'étape 2 ; R1/R2 partiellement couverts d'ici là. |
+| ~~RR5~~ | ~~Journal d'audit non implémenté~~ | Traité à l'étape 2a. |
+| RR6 | Troncature des derniers événements du journal non détectable sans ancre externe. | Accepté : relever le dernier maillon hors plateforme ; automatisation prévue en V3. |
+| RR7 | Un détenteur simultané de l'accès à la base ET de la clé HMAC peut réécrire le journal. | Accepté : séparer la garde de la clé ; export vers un SIEM en V3. |
+| RR8 | Adresses IP (données personnelles) conservées sans durée limite. | À traiter : politique de conservation à définir. |
+| RR9 | Mise à jour de htmx manuelle (pas de gestionnaire de paquets JS, donc pas d'alerte automatique de vulnérabilité). | Accepté : surveiller les publications de sécurité de htmx ; procédure dans `static/js/vendor/README.md`. |
 
 ## 8. Vérification
 
 - Tests automatisés : accès refusé inter-organisation et par rôle pour **chaque** vue métier.
 - `python manage.py check --deploy` sans avertissement en configuration `prod`.
+- `python manage.py verify_audit_log` : journal intègre.
 - `bandit` et `pip-audit` sans problème de sévérité élevée.
 - Revue manuelle : recherche de `|safe`, `mark_safe`, `raw(`, `extra(` et `csrf_exempt` dans le code.
 

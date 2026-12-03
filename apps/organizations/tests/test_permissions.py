@@ -25,6 +25,7 @@ EXPECTED = {
     Perm.COMPLIANCE_EDIT: {R, M},
     Perm.SOA_VALIDATE: {R},
     Perm.DELIVERABLE_EXPORT: {R, M, L},
+    Perm.AUDIT_VIEW: {R},
 }
 
 

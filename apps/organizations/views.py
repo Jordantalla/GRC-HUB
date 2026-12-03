@@ -8,12 +8,14 @@ Une vue reste FINE : contrôle d'accès (mixin) -> validation (formulaire)
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404, HttpResponseRedirect
+from django.shortcuts import render
 from django.urls import reverse
 from django.views.generic import FormView, ListView, TemplateView
 
 from . import services
 from .access import OrganizationAccessMixin
 from .forms import AddMemberForm, ChangeRoleForm
+from .models import Role
 from .permissions import Perm
 from .selectors import get_membership_in_org, members_of, organizations_for_user
 
@@ -41,7 +43,7 @@ class MemberListView(OrganizationAccessMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["members"] = members_of(self.organization)
-        context["role_form"] = ChangeRoleForm()
+        context["role_choices"] = Role.choices
         return context
 
 
@@ -97,11 +99,27 @@ class MemberRoleUpdateView(_MemberActionMixin, FormView):
                 self.request,
                 f"Le rôle de {target.user} est désormais « {target.get_role_display()} ».",
             )
-        return HttpResponseRedirect(_members_url(self.organization))
+        return self._respond(target)
 
     def form_invalid(self, form):
         messages.error(self.request, "Rôle invalide.")
-        return HttpResponseRedirect(_members_url(self.organization))
+        return self._respond(self.get_target())
+
+    def _respond(self, target):
+        """
+        Deux réponses possibles pour la même action :
+        - requête htmx : on renvoie seulement la ligne mise à jour (+ le message) ;
+        - requête classique (JavaScript désactivé) : redirection vers la liste.
+        """
+        if not _is_htmx(self.request):
+            return HttpResponseRedirect(_members_url(self.organization))
+        target.refresh_from_db()  # en cas d'erreur, on réaffiche le rôle RÉEL en base
+        context = {
+            "member": target,
+            "organization": self.organization,
+            "role_choices": Role.choices,
+        }
+        return render(self.request, "organizations/_member_row_htmx.html", context)
 
 
 class MemberDeactivateView(_MemberActionMixin, TemplateView):
@@ -123,6 +141,11 @@ class MemberDeactivateView(_MemberActionMixin, TemplateView):
         else:
             messages.success(request, f"{target.user} a été retiré(e) de l'organisation.")
         return HttpResponseRedirect(_members_url(self.organization))
+
+
+def _is_htmx(request) -> bool:
+    """htmx ajoute l'en-tête « HX-Request: true » à chacune de ses requêtes."""
+    return request.headers.get("HX-Request") == "true"
 
 
 def _members_url(organization) -> str:

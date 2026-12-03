@@ -74,6 +74,7 @@ différents dans deux organisations).
 | Évaluer la conformité | ✅ | ✅ | — | — |
 | Valider la SoA | ✅ | — | — | — |
 | Exporter les livrables | ✅ | ✅ | — | ✅ |
+| Consulter le journal d'audit de l'organisation | ✅ | — | — | — |
 
 Principe : **refus par défaut** ; toute action non listée est interdite.
 

@@ -13,7 +13,8 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 |-------|---------|------|
 | 0 | Cadrage : exigences, architecture, modèle de menace | ✅ Fait |
 | 1 | Squelette Django sécurisé : comptes, double authentification, organisations, rôles | ✅ Fait |
-| 2 | Journal d'audit, système de design (Tailwind, HTMX) | À venir |
+| 2a | Journal d'audit infalsifiable (ajout seul, chaînage HMAC) | ✅ Fait |
+| 2b | Système de design (CSS à jetons) + htmx (mises à jour sans rechargement) | ✅ Fait |
 | 3 | Noyau commun des risques + EBIOS RM | À venir |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 | |
 
@@ -42,13 +43,15 @@ python -m pip install -r requirements-dev.txt
 Copy-Item .env.example .env
 ```
 
-Générez ensuite les deux clés secrètes et collez-les dans `.env` à la place de `a-generer` :
+Générez ensuite les trois clés secrètes et collez-les dans `.env` à la place de `a-generer` :
 
 ```powershell
 # SECRET_KEY
 python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"
 # MFA_ENCRYPTION_KEY
 python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+# AUDIT_LOG_HMAC_KEY
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
 ```powershell
@@ -74,6 +77,7 @@ ruff check .                     # qualité du code
 ruff format --check .            # mise en forme
 bandit -c pyproject.toml -r apps config   # analyse de sécurité du code
 pip-audit -r requirements.txt    # vulnérabilités connues des dépendances
+python manage.py verify_audit_log # intégrité du journal d'audit
 ```
 
 ## Sécurité — points clés
@@ -82,6 +86,8 @@ pip-audit -r requirements.txt    # vulnérabilités connues des dépendances
 - Double authentification (TOTP) obligatoire pour les RSSI ; secrets TOTP **chiffrés** en base.
 - Mots de passe hachés avec Argon2 ; limitation des tentatives de connexion.
 - En-têtes de sécurité (CSP stricte, anti-clickjacking, HSTS en production).
+- Journal d'audit en ajout seul (code + déclencheurs SQL), scellé par chaînage HMAC ; aucune action sans trace.
+- Bibliothèque JavaScript (htmx) servie localement avec empreinte d'intégrité (SRI), configurée sans exécution de code dynamique.
 - Configuration de production qui refuse de démarrer si un secret manque.
 
 Détails : [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md).
