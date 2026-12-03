@@ -425,18 +425,24 @@ class TestEvaluationExigence:
         assert not AuditEvent.objects.filter(action=AuditAction.REQUIREMENT_ASSESSED).exists()
 
     def test_non_applicable_justifiee(self, manager, assessment):
+        """Une exclusion exige une JUSTIFICATION (EF-42 CA2) ; un commentaire ne suffit pas."""
         item = item_of(assessment, "21.2.c")
-        with pytest.raises(services.ComplianceError, match="Justifiez"):
-            services.assess_requirement(
-                actor=manager, item=item, data={"status": S.NOT_APPLICABLE, "comment": "  "}
-            )
+        for data in ({"justification": "  "}, {"comment": "Pas de sous-traitant"}):
+            with pytest.raises(services.ComplianceError, match="Justifiez"):
+                services.assess_requirement(
+                    actor=manager, item=item, data={"status": S.NOT_APPLICABLE, **data}
+                )
         services.assess_requirement(
             actor=manager, item=item,
-            data={"status": S.NOT_APPLICABLE, "comment": "Pas de sous-traitant"},
+            data={"status": S.NOT_APPLICABLE, "justification": " Pas de sous-traitant "},
         )  # fmt: skip
-        # Le commentaire ne peut plus être vidé tant que l'exigence est non applicable.
+        item.refresh_from_db()
+        assert item.justification == "Pas de sous-traitant"
+        event = AuditEvent.objects.get(action=AuditAction.REQUIREMENT_ASSESSED)
+        assert "justification modifiée" in event.changes["conformite"]
+        # La justification ne peut plus être vidée tant que l'exigence est exclue.
         with pytest.raises(services.ComplianceError, match="Justifiez"):
-            services.assess_requirement(actor=manager, item=item, data={"comment": ""})
+            services.assess_requirement(actor=manager, item=item, data={"justification": ""})
 
     def test_contrainte_en_base(self, assessment):
         item = item_of(assessment, "21.2.c")
@@ -628,7 +634,8 @@ class TestPages:
         login(client, org_a, Role.RISK_MANAGER)
         item = item_of(assessment, "21.2.a")
         response = client.post(
-            url(org_a[0], "item", assessment, item), {"status": "NOT_APPLICABLE", "comment": ""}
+            url(org_a[0], "item", assessment, item),
+            {"status": "NOT_APPLICABLE", "comment": "Constat", "justification": ""},
         )
         assert response.status_code == 200
         assert "Justifiez" in response.content.decode()

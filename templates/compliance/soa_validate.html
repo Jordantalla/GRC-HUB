@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Valider la SoA — {{ assessment }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="compliance" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'compliance:list' org_id=organization.id %}">Conformité</a> › <a href="{{ cancel_url }}">Déclaration d'applicabilité</a> › Validation</p>
+    <h1>Valider la déclaration d'applicabilité</h1>
+    <p>Évaluation « {{ assessment }} » — {{ assessment.framework.name }}.</p>
+    <dl class="summary">
+        <div><dt>Version créée</dt><dd>v{% if latest %}{{ latest.number|add:1 }}{% else %}1{% endif %}</dd></div>
+        <div><dt>Applicables</dt><dd>{{ applicable }}</dd></div>
+        <div><dt>Exclues</dt><dd>{{ excluded }}</dd></div>
+    </dl>
+    {% if blockers %}
+        <div class="alert alert-warning" role="status"><ul>{% for problem in blockers %}<li>{{ problem }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    <p class="muted">Le contenu actuel sera figé dans une nouvelle version, horodatée et signée de votre nom ; son empreinte sera inscrite au journal d'audit. L'évaluation restera modifiable : une évolution demandera une nouvelle validation.</p>
+    <form method="post" class="form" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_errors.html" %}
+        {% for field in form %}
+            {% if field.name == "confirm" %}
+                <div class="field field-check{% if field.errors %} field-invalid{% endif %}">{{ field }} <label for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+                {% for error in field.errors %}<p class="field-error" id="{{ field.auto_id }}_error">Erreur : {{ error }}</p>{% endfor %}
+            {% else %}{% include "includes/field.html" %}{% endif %}
+        {% endfor %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Valider la SoA</button>
+            <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

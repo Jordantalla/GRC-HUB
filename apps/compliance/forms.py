@@ -67,7 +67,18 @@ class RequirementAssessmentForm(forms.Form):
         required=False,
         max_length=4000,
         widget=TEXTAREA,
-        help_text="Constat, preuves consultées. Obligatoire si l'exigence est « non applicable ».",
+        help_text="Constat, preuves consultées.",
+    )
+    justification = forms.CharField(
+        label="Justification d'applicabilité (SoA)",
+        required=False,
+        max_length=4000,
+        widget=TEXTAREA,
+        help_text=(
+            "Pourquoi la mesure est retenue ou exclue. Exemples : « Risque R3 (rançongiciel) », "
+            "« Exigence légale (RGPD) », « Aucun local en propre : hébergement externalisé ». "
+            "Obligatoire si l'exigence est « non applicable »."
+        ),
     )
     measures = _MeasureChoice(
         label="Mesures associées",
@@ -85,9 +96,9 @@ class RequirementAssessmentForm(forms.Form):
         cleaned = super().clean()
         if (
             cleaned.get("status") == ComplianceStatus.NOT_APPLICABLE
-            and not (cleaned.get("comment") or "").strip()
+            and not (cleaned.get("justification") or "").strip()
         ):
-            self.add_error("comment", "Justifiez pourquoi cette exigence ne s'applique pas.")
+            self.add_error("justification", "Justifiez pourquoi cette exigence ne s'applique pas.")
         return cleaned
 
 
@@ -104,3 +115,23 @@ class ItemFilterForm(forms.Form):
         self.fields["theme"].choices = [("", "Tous")] + [
             (t.ref, f"{t.ref} — {t.title}") for t in themes
         ]
+
+
+class SoAValidationForm(forms.Form):
+    """Validation de la SoA par le RSSI (EF-42 CA3) : acte formel et réfléchi."""
+
+    comment = forms.CharField(
+        label="Commentaire de validation",
+        required=False,
+        max_length=4000,
+        widget=TEXTAREA,
+        help_text="Facultatif. Exemple : « Revue annuelle, comité de sécurité du 03/12 ».",
+    )
+    confirm = forms.BooleanField(
+        label=(
+            "Je valide cette déclaration d'applicabilité au nom de l'organisation ; "
+            "son contenu sera figé."
+        ),
+        required=True,
+        error_messages={"required": "Cochez la case pour confirmer la validation."},
+    )

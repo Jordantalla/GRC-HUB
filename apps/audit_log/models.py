@@ -74,6 +74,7 @@ class AuditAction(models.TextChoices):
     ASSESSMENT_ARCHIVED = "compliance.assessment_archived", "Évaluation de conformité archivée"
     ASSESSMENT_RESTORED = "compliance.assessment_restored", "Évaluation de conformité restaurée"
     REQUIREMENT_ASSESSED = "compliance.requirement_assessed", "Exigence évaluée"
+    SOA_VALIDATED = "compliance.soa_validated", "Déclaration d'applicabilité validée"
 
 
 class AuditEventQuerySet(models.QuerySet):

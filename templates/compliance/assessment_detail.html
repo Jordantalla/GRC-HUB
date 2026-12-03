@@ -8,6 +8,7 @@
         {% if assessment.is_archived %}<span class="badge badge-warning">Archivée</span>{% endif %}
     </div>
     <p class="muted">{{ assessment.framework.name }} — version {{ assessment.framework.version }}</p>
+    {% if has_soa %}<p><a class="btn" href="{% url 'compliance:soa' org_id=organization.id assessment_id=assessment.id %}">Déclaration d'applicabilité (SoA)</a></p>{% endif %}
     {% if assessment.scope %}<p class="prewrap"><strong>Périmètre :</strong> {{ assessment.scope }}</p>{% endif %}
 
     <dl class="summary">

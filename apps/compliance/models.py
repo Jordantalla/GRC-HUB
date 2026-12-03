@@ -6,6 +6,8 @@ Conformité (EF-40, EF-41).
   intitulés reformulés (RM-PI-1).
 - Assessment / RequirementAssessment : évaluation d'UNE organisation sur UNE version
   de référentiel (EF-40 CA2).
+- SoAVersion : déclaration d'applicabilité VALIDÉE par le RSSI (EF-42), instantané figé
+  en ajout seul.
 """
 
 import uuid
@@ -14,7 +16,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
-from apps.organizations.models import OrganizationScopedModel
+from apps.organizations.models import Organization, OrganizationScopedModel
 from apps.treatment.models import SecurityMeasure
 
 
@@ -125,6 +127,8 @@ class RequirementAssessment(models.Model):
         default=ComplianceStatus.NOT_ASSESSED,
     )
     comment = models.TextField("commentaire", blank=True)
+    # Déclaration d'applicabilité (EF-42 CA1) : pourquoi la mesure est retenue ou exclue.
+    justification = models.TextField("justification d'applicabilité", blank=True)
     measures = models.ManyToManyField(
         SecurityMeasure,
         related_name="requirement_assessments",
@@ -151,12 +155,76 @@ class RequirementAssessment(models.Model):
             models.CheckConstraint(
                 condition=Q(status__in=ComplianceStatus.values), name="compliance_status_valid"
             ),
-            # « Non applicable » se justifie toujours (cohérent avec la SoA, EF-42 CA2).
+            # Une exclusion se justifie toujours (EF-42 CA2, RM-6).
             models.CheckConstraint(
-                condition=~Q(status=ComplianceStatus.NOT_APPLICABLE) | ~Q(comment=""),
-                name="not_applicable_justified",
+                condition=~Q(status=ComplianceStatus.NOT_APPLICABLE) | ~Q(justification=""),
+                name="exclusion_justified",
             ),
         ]
 
     def __str__(self) -> str:
         return f"{self.assessment} — {self.requirement.ref}"
+
+
+class AppendOnlyQuerySet(models.QuerySet):
+    """Interdit les modifications « en masse » (filter(...).update() / .delete())."""
+
+    def update(self, **kwargs):
+        raise PermissionError("Une SoA validée est figée : modification interdite.")
+
+    def delete(self):
+        raise PermissionError("Une SoA validée est figée : suppression interdite.")
+
+
+class SoAVersion(models.Model):
+    """
+    Version VALIDÉE de la déclaration d'applicabilité (EF-42 CA3).
+
+    AJOUT SEUL (code Python ET déclencheurs SQL) : le contenu est copié dans
+    `snapshot` au moment de la validation ; l'évaluation peut ensuite évoluer sans
+    changer ce qui a été signé. `digest` (SHA-256 du contenu) est aussi inscrit dans
+    le journal d'audit chaîné : toute altération serait détectée.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(
+        Organization, on_delete=models.PROTECT, related_name="+", verbose_name="organisation"
+    )
+    assessment = models.ForeignKey(
+        Assessment, on_delete=models.PROTECT, related_name="soa_versions", verbose_name="évaluation"
+    )
+    number = models.PositiveIntegerField("version")
+    validated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name="validée par",
+    )
+    validated_at = models.DateTimeField("validée le", auto_now_add=True)
+    comment = models.TextField("commentaire de validation", blank=True)
+    snapshot = models.JSONField("contenu figé")
+    digest = models.CharField("empreinte SHA-256", max_length=64)
+    applicable_count = models.PositiveIntegerField("mesures applicables")
+    excluded_count = models.PositiveIntegerField("mesures exclues")
+
+    objects = AppendOnlyQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "version de SoA"
+        verbose_name_plural = "versions de SoA"
+        ordering = ["-number"]
+        constraints = [
+            models.UniqueConstraint(fields=["assessment", "number"], name="soa_version_unique"),
+            models.CheckConstraint(condition=Q(number__gte=1), name="soa_version_positive"),
+        ]
+
+    def __str__(self) -> str:
+        return f"SoA v{self.number} — {self.assessment}"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise PermissionError("Une SoA validée est figée : modification interdite.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise PermissionError("Une SoA validée est figée : suppression interdite.")

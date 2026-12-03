@@ -1,0 +1,24 @@
+{# Tableau de SoA, partagé par la SoA de travail et les versions validées (lignes = dictionnaires). #}
+<div class="table-wrapper"><table>
+    <caption class="visually-hidden">{{ caption }}</caption>
+    <thead><tr>
+        <th scope="col">Réf.</th><th scope="col">Mesure de l'annexe A</th><th scope="col">Applicable et mise en œuvre</th>
+        <th scope="col">Justification</th><th scope="col">Mesures du plan</th>
+        {% if edit_links %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}
+    </tr></thead>
+    <tbody>{% for row in rows %}
+        {% ifchanged row.theme %}<tr class="table-group"><th scope="colgroup" colspan="{% if edit_links %}6{% else %}5{% endif %}">{{ row.theme }}</th></tr>{% endifchanged %}
+        <tr id="{{ row.ref }}">
+            <th scope="row" class="nowrap">{{ row.ref }}</th>
+            <td class="requirement-title">{{ row.title }}</td>
+            <td>{% if row.applicable is None %}<span class="badge badge-warning">À décider</span>{% elif row.applicable %}<span class="badge badge-ok">Oui</span><br><span class="small">{{ row.implementation_label }}</span>{% else %}<span class="badge badge-muted">Non (exclue)</span>{% endif %}</td>
+            <td class="prewrap small">{% if row.justification %}{{ row.justification }}{% elif row.applicable is not None %}<span class="badge badge-danger">Manquante</span>{% endif %}</td>
+            <td class="small">{% for measure in row.measures %}<span class="nowrap">{{ measure.ref }}</span>{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Aucune</span>{% endfor %}</td>
+            {% if edit_links %}<td><a class="btn btn-small" href="{% url 'compliance:item' org_id=organization.id assessment_id=assessment.id item_id=row.item_id %}">Modifier<span class="visually-hidden"> {{ row.ref }}</span></a></td>{% endif %}
+        </tr>
+    {% endfor %}</tbody>
+</table></div>
+{% if legend %}
+    <h3>Mesures du plan de traitement citées</h3>
+    <ul class="small">{% for measure in legend %}<li><strong>{{ measure.ref }}</strong> — {{ measure.title }}</li>{% endfor %}</ul>
+{% endif %}

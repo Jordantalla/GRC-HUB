@@ -177,8 +177,8 @@ erDiagram
 | `Framework` | code (`ISO27001`, `NIS2`), version (`2022`, `2022/2555`), nom, type de source, licence — **global**, non rattaché à une organisation |
 | `Requirement` | référentiel, identifiant (`A.5.15`, `21.2.d`), intitulé reformulé, parent (thème), ordre, évaluable (faux pour un thème) ; texte utilisateur optionnel (à venir, RM-PI-2) |
 | `Assessment` | organisation, référentiel (jamais modifié après création), nom (unique dans l'organisation), périmètre, archivage |
-| `RequirementAssessment` | évaluation, exigence, statut (non évaluée, conforme, partielle, non conforme, non applicable), commentaire (**obligatoire** si non applicable, contrainte SQL), mesures associées, modifiée par / le |
-| `SoAVersion` | évaluation, numéro, instantané figé (JSON), validée par / le |
+| `RequirementAssessment` | évaluation, exigence, statut (non évaluée, conforme, partielle, non conforme, non applicable), commentaire (constat), justification d'applicabilité (**obligatoire** si non applicable, contrainte SQL), mesures associées, modifiée par / le |
+| `SoAVersion` | organisation, évaluation, numéro, instantané figé (JSON), empreinte SHA-256, nombres d'applicables / exclues, commentaire, validée par / le — **ajout seul** (code Python + déclencheurs SQL) |
 
 Les référentiels sont chargés depuis `referentials/*.json` à l'installation (migration de
 données) puis par une commande **idempotente** (`manage.py load_referentials`), après
@@ -397,4 +397,15 @@ Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
 | Mesure en un clic (EF-41 CA3) | Exigence non conforme ou partiellement conforme ; passe par `treatment.services.create_measure` (intitulé = exigence, responsable = auteur, échéance à 90 jours, type « Protection ») puis redirige vers la modification de la mesure | Aucune règle du plan de traitement n'est contournée ; valeurs proposées, à compléter. Exige aussi la permission `treatment.edit`. |
 | Dépendances | `compliance` dépend de `treatment` (jamais l'inverse) ; la fiche mesure lit les exigences par le lien inverse `requirement_assessments` | Pas d'import circulaire. |
 | Verrous | Évaluation puis ligne (même ordre partout) | Pas d'interblocage ; une évaluation archivée ne peut plus changer. |
+
+### Étape 5b — déclaration d'applicabilité (2026-12-03)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Source de la SoA | Construite à partir d'une évaluation **ISO 27001** (`SOA_FRAMEWORK_CODES`) ; applicabilité et état de mise en œuvre **déduits** du statut (conforme → mise en œuvre, partielle → partiellement, non conforme → non mise en œuvre, non applicable → exclue, non évaluée → à décider) | Pas de double saisie ni d'incohérence entre évaluation et SoA. NIS2 n'a pas de SoA. |
+| Justification | Champ dédié `justification`, distinct du commentaire (constat) ; obligatoire pour une exclusion (contrainte SQL, les anciens commentaires d'exclusion sont recopiés par la migration) ; obligatoire pour **toute** décision au moment de la validation | ISO 27001 §6.1.3 d) demande de justifier les inclusions comme les exclusions (EF-42 CA1-CA2, RM-6). |
+| Validation (EF-42 CA3) | RSSI seul (`soa.validate`, double authentification), case de confirmation, évaluation verrouillée ; refusée s'il reste des mesures non décidées ou non justifiées, ou si rien n'a changé depuis la dernière version | Acte formel ; pas de versions en double. |
+| Versions | `SoAVersion` numérotée par évaluation, **instantané** JSON des lignes (référence, intitulé, thème, applicable, justification, mise en œuvre, mesures du plan), **ajout seul** | L'évaluation reste vivante ; ce qui a été signé ne change jamais. État calculé : jamais validée / à jour / modifiée depuis la validation. |
+| Intégrité | Empreinte SHA-256 du contenu canonique (clés triées, UTF-8), recalculée à l'affichage (« Contenu intact » / « Contenu altéré ») et inscrite dans le journal d'audit chaîné | Détection d'une altération même par un accès direct à la base. |
+| Affichage | Tableau commun SoA de travail / version, regroupé par thème ; mesures du plan citées par référence, légende sous le tableau | Lisible sur un écran de portable ; document autonome. |
 

@@ -8,6 +8,7 @@ import datetime
 
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
+from django.db.models import Max
 from django.utils import timezone
 
 from apps.audit_log.models import AuditAction
@@ -17,11 +18,20 @@ from apps.organizations.permissions import Perm, require_permission
 from apps.treatment import services as treatment_services
 from apps.treatment.models import MeasureType, SecurityMeasure
 
-from .models import Assessment, ComplianceStatus, Framework, Requirement, RequirementAssessment
+from . import selectors, soa
+from .models import (
+    Assessment,
+    ComplianceStatus,
+    Framework,
+    Requirement,
+    RequirementAssessment,
+    SoAVersion,
+)
 
 ASSESSMENT_FIELDS = ("framework", "name", "scope")
 ASSESSMENT_EDIT_FIELDS = ("name", "scope")  # le référentiel ne change jamais (EF-40 CA2)
-ITEM_FIELDS = ("status", "comment", "measures")
+ITEM_FIELDS = ("status", "comment", "justification", "measures")
+SOA_FIELDS = ("comment",)
 # Délai proposé pour une mesure créée depuis une non-conformité (modifiable ensuite).
 DEFAULT_MEASURE_DELAY = datetime.timedelta(days=90)
 # Une non-conformité (totale ou partielle) peut donner lieu à une mesure (EF-41 CA3).
@@ -197,14 +207,20 @@ def assess_requirement(
     item = _lock_item(actor, item)
     data = _whitelist(data, ITEM_FIELDS)
     current_measures = list(item.measures.all())
-    merged = {"status": item.status, "comment": item.comment, "measures": current_measures}
+    merged = {
+        "status": item.status,
+        "comment": item.comment,
+        "justification": item.justification,
+        "measures": current_measures,
+    }
     merged.update(data)
     merged["comment"] = merged["comment"] or ""
+    merged["justification"] = merged["justification"] or ""
     if merged["status"] not in ComplianceStatus.values:
         raise ComplianceError("Statut de conformité inconnu.")
-    if merged["status"] == ComplianceStatus.NOT_APPLICABLE and not merged["comment"]:
+    if merged["status"] == ComplianceStatus.NOT_APPLICABLE and not merged["justification"]:
         raise ComplianceError(
-            "Justifiez pourquoi cette exigence ne s'applique pas (commentaire obligatoire)."
+            "Justifiez pourquoi cette exigence ne s'applique pas (justification obligatoire)."
         )
     measures = _check_measures(actor, merged.pop("measures"), {m.pk for m in current_measures})
 
@@ -223,6 +239,8 @@ def assess_requirement(
     details = []
     if "comment" in changed:
         details.append("commentaire modifié")
+    if "justification" in changed:
+        details.append("justification modifiée")
     if measures_changed:
         details.append(f"{len(measures)} mesure(s) associée(s)")
     if details:
@@ -298,3 +316,61 @@ def add_missing_items(framework: Framework) -> int:
         ]
     RequirementAssessment.objects.bulk_create(rows, ignore_conflicts=True)
     return len(rows)
+
+
+# --------------------------------------------------------------------------- #
+# Déclaration d'applicabilité (EF-42)                                          #
+# --------------------------------------------------------------------------- #
+
+
+@transaction.atomic
+def validate_soa(*, actor: Membership, assessment: Assessment, data: dict) -> SoAVersion:
+    """
+    Le RSSI valide la SoA (EF-42 CA3) : le contenu actuel est figé dans une nouvelle
+    version numérotée, horodatée, avec son empreinte inscrite au journal d'audit.
+    """
+    require_permission(actor, Perm.SOA_VALIDATE)
+    data = _whitelist(data, SOA_FIELDS)
+    # Verrou : personne ne modifie l'évaluation (ni ne valide en parallèle) pendant ce temps.
+    assessment = _lock_assessment(actor, assessment)
+    if assessment.is_archived:
+        raise ComplianceError("Cette évaluation est archivée : sa SoA ne peut plus être validée.")
+    framework = Framework.objects.get(pk=assessment.framework_id)
+    if not soa.has_soa(framework):
+        raise ComplianceError("Ce référentiel n'a pas de déclaration d'applicabilité.")
+    rows = selectors.soa_rows(assessment)
+    problems = soa.blockers(rows)
+    if problems:
+        raise ComplianceError("La SoA ne peut pas encore être validée. " + " ".join(problems))
+    latest = assessment.soa_versions.order_by("-number").first()
+    if soa.state(latest, rows) == soa.SoAState.VALID:
+        raise ComplianceError(
+            f"Rien n'a changé depuis la version {latest.number} : elle reste valable."
+        )
+    number = (assessment.soa_versions.aggregate(top=Max("number"))["top"] or 0) + 1
+    applicable, excluded = soa.counts(rows)
+    fingerprint = soa.digest(rows)
+    version = SoAVersion.objects.create(
+        organization_id=actor.organization_id,
+        assessment=assessment,
+        number=number,
+        validated_by=actor.user,
+        comment=data.get("comment") or "",
+        snapshot=rows,
+        digest=fingerprint,
+        applicable_count=applicable,
+        excluded_count=excluded,
+    )
+    _audit(
+        AuditAction.SOA_VALIDATED,
+        actor,
+        assessment,
+        {
+            "conformite": (
+                f"SoA version {number} validée : {applicable} mesure(s) applicable(s), "
+                f"{excluded} exclue(s) ; empreinte {fingerprint[:16]}…"
+            ),
+            "empreinte": fingerprint,
+        },
+    )
+    return version

@@ -9,10 +9,15 @@ from django.views import View
 from django.views.generic import FormView, TemplateView
 
 from apps.organizations.access import OrganizationAccessMixin
-from apps.organizations.permissions import Perm
+from apps.organizations.permissions import Perm, role_has_permission
 
-from . import rates, selectors, services
-from .forms import AssessmentForm, ItemFilterForm, RequirementAssessmentForm
+from . import rates, selectors, services, soa
+from .forms import (
+    AssessmentForm,
+    ItemFilterForm,
+    RequirementAssessmentForm,
+    SoAValidationForm,
+)
 from .models import ComplianceStatus
 
 
@@ -94,6 +99,7 @@ class AssessmentDetailView(AssessmentMixin, TemplateView):
                 (label, summary.counts[value]) for value, label in ComplianceStatus.choices
             ],
             gap_statuses=services.GAP_STATUSES,
+            has_soa=soa.has_soa(assessment.framework),
         )
         return context
 
@@ -223,7 +229,12 @@ class ItemUpdateView(ItemMixin, FormView):
 
     def get_initial(self):
         item = self.get_item()
-        return {"status": item.status, "comment": item.comment, "measures": item.measures.all()}
+        return {
+            "status": item.status,
+            "comment": item.comment,
+            "justification": item.justification,
+            "measures": item.measures.all(),
+        }
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -267,3 +278,125 @@ class CreateMeasureView(ItemMixin, View):
                 kwargs={"org_id": self.organization.id, "measure_id": measure.id},
             )
         )
+
+
+# --------------------------------------------------------------------------- #
+# Déclaration d'applicabilité (EF-42)                                          #
+# --------------------------------------------------------------------------- #
+
+
+class SoAMixin(AssessmentMixin):
+    def get_assessment(self):
+        assessment = super().get_assessment()
+        if not soa.has_soa(assessment.framework):
+            raise Http404("Ce référentiel n'a pas de déclaration d'applicabilité.")
+        return assessment
+
+    def soa_url(self) -> str:
+        return reverse(
+            "compliance:soa",
+            kwargs={"org_id": self.organization.id, "assessment_id": self.get_assessment().id},
+        )
+
+    def soa_context(self) -> dict:
+        assessment = self.get_assessment()
+        rows = selectors.soa_rows(assessment)
+        versions = list(selectors.soa_versions(assessment))
+        latest = versions[0] if versions else None
+        state = soa.state(latest, rows)
+        applicable, excluded = soa.counts(rows)
+        item_ids = dict(
+            assessment.items.values_list("requirement__ref", "id")
+        )  # lien « Modifier » de chaque ligne (SoA de travail uniquement)
+        return {
+            "rows": [{**row, "item_id": item_ids[row["ref"]]} for row in decorate_rows(rows)],
+            "versions": versions,
+            "latest": latest,
+            "state": state,
+            "state_label": soa.SoAState.LABELS[state],
+            "blockers": soa.blockers(rows),
+            "applicable": applicable,
+            "excluded": excluded,
+            "legend": soa.measure_legend(rows),
+        }
+
+
+def decorate_rows(rows):
+    """Ajoute le libellé de mise en œuvre (les lignes restent des dictionnaires JSON)."""
+    return [
+        {**row, "implementation_label": soa.IMPLEMENTATION_LABELS[row["implementation"]]}
+        for row in rows
+    ]
+
+
+class SoAView(SoAMixin, TemplateView):
+    """SoA de travail (contenu actuel) et historique des versions validées."""
+
+    required_permission = Perm.ORG_VIEW
+    template_name = "compliance/soa.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(self.soa_context())
+        context["edit_links"] = (
+            role_has_permission(self.membership.role, Perm.COMPLIANCE_EDIT)
+            and not self.get_assessment().is_archived
+        )
+        return context
+
+
+class SoAValidateView(SoAMixin, FormView):
+    """Validation par le RSSI (EF-42 CA3)."""
+
+    required_permission = Perm.SOA_VALIDATE
+    template_name = "compliance/soa_validate.html"
+    form_class = SoAValidationForm
+
+    def get(self, request, *args, **kwargs):
+        if self.get_assessment().is_archived:
+            messages.error(
+                request, "Cette évaluation est archivée : sa SoA ne peut plus être validée."
+            )
+            return HttpResponseRedirect(self.soa_url())
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(self.soa_context(), cancel_url=self.soa_url())
+        return context
+
+    def form_valid(self, form):
+        try:
+            version = services.validate_soa(
+                actor=self.membership,
+                assessment=self.get_assessment(),
+                data={"comment": form.cleaned_data["comment"]},
+            )
+        except services.ComplianceError as error:
+            form.add_error(None, str(error))
+            return self.form_invalid(form)
+        messages.success(
+            self.request, f"La déclaration d'applicabilité version {version.number} est validée."
+        )
+        return HttpResponseRedirect(self.soa_url())
+
+
+class SoAVersionView(SoAMixin, TemplateView):
+    """Version validée : contenu figé et contrôle d'intégrité (empreinte recalculée)."""
+
+    required_permission = Perm.ORG_VIEW
+    template_name = "compliance/soa_version.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        version = selectors.get_soa_version(self.get_assessment(), self.kwargs["number"])
+        if version is None:
+            raise Http404("Version introuvable.")
+        context.update(
+            version=version,
+            rows=decorate_rows(version.snapshot),
+            intact=soa.digest(version.snapshot) == version.digest,
+            legend=soa.measure_legend(version.snapshot),
+            soa_url=self.soa_url(),
+        )
+        return context

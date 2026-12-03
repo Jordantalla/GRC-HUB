@@ -10,7 +10,7 @@ from django.db.models import Prefetch, Q, QuerySet
 from apps.organizations.models import Organization
 from apps.treatment.models import SecurityMeasure
 
-from . import rates
+from . import rates, soa
 from .models import Assessment, Framework, Requirement, RequirementAssessment
 
 
@@ -119,3 +119,17 @@ def requirements_for_measure(measure: SecurityMeasure) -> QuerySet:
         .select_related("requirement", "assessment")
         .order_by("assessment__name", "requirement__order")
     )
+
+
+def soa_rows(assessment: Assessment) -> list[dict]:
+    """Lignes actuelles de la SoA (3 requêtes, quel que soit le nombre de mesures)."""
+    return [soa.build_row(item) for item in _items(assessment)]
+
+
+def soa_versions(assessment: Assessment) -> QuerySet:
+    return assessment.soa_versions.select_related("validated_by").order_by("-number")
+
+
+def get_soa_version(assessment: Assessment, number: int):
+    """Version d'une évaluation DÉJÀ obtenue par get_assessment (donc de l'organisation)."""
+    return soa_versions(assessment).filter(number=number).first()
