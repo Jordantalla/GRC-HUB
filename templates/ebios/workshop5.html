@@ -39,8 +39,8 @@
     {% if risks %}
         <h2 id="synthese" tabindex="-1">Synthèse des risques</h2>
         <div class="risk-maps">
-            {% include "ebios/_risk_map.html" with rows=initial_map caption="Risques initiaux (avant traitement)" %}
-            {% if has_residual %}{% include "ebios/_risk_map.html" with rows=residual_map caption="Risques résiduels (après traitement)" %}{% endif %}
+            {% include "risk_core/_risk_map.html" with rows=initial_map caption="Risques initiaux (avant traitement)" %}
+            {% if has_residual %}{% include "risk_core/_risk_map.html" with rows=residual_map caption="Risques résiduels (après traitement)" %}{% endif %}
         </div>
 
         <h2 id="risques" tabindex="-1">Risques et traitement</h2>

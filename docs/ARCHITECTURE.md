@@ -409,3 +409,14 @@ Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
 | Intégrité | Empreinte SHA-256 du contenu canonique (clés triées, UTF-8), recalculée à l'affichage (« Contenu intact » / « Contenu altéré ») et inscrite dans le journal d'audit chaîné | Détection d'une altération même par un accès direct à la base. |
 | Affichage | Tableau commun SoA de travail / version, regroupé par thème ; mesures du plan citées par référence, légende sous le tableau | Lisible sur un écran de portable ; document autonome. |
 
+### Étape 6 — tableau de bord (2026-12-03)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Application | `apps/dashboard` **sans modèle** : lectures (`selectors.py`) et indicateurs purs (`metrics.py`) | Le tableau de bord n'est qu'une vue sur les données des autres modules ; rien n'est stocké en double. |
+| Matrices (EF-50 CA1) | Par **étude** (chaque étude a ses échelles et sa matrice) ; étude la plus récemment modifiée par défaut, choix par `?etude=` limité aux études non archivées de l'organisation | Des risques cotés sur des échelles différentes ne peuvent pas partager une matrice. |
+| Niveau après traitement | Résiduel s'il est évalué, sinon **initial**, signalé par un astérisque et un décompte | Même règle que l'acceptation (RM-5) : tant qu'aucun traitement n'est évalué, c'est le risque initial qui subsiste. |
+| Réutilisation | `risk_map` déplacé de l'atelier 5 vers `risk_core.risks` (option `fallback_to_initial`) ; gabarit `risk_core/_risk_map.html` partagé | Une seule implémentation pour l'atelier 5 et le tableau de bord. |
+| Accessibilité (EF-50 CA4) | Matrices en vrais tableaux HTML avec niveaux en texte ; barres `<progress>` masquées aux lecteurs d'écran (`aria-hidden`) et **valeur écrite à côté** ; légendes de tableau | Aucun graphique sans alternative textuelle ; aucune information portée par la seule couleur ; compatible avec la CSP stricte (pas de style en ligne). |
+| Performance | Nombre de requêtes fixe (≤ 20), quel que soit le volume ; 5 mesures en retard affichées, lien vers le plan filtré | Page d'accueil fréquente. |
+

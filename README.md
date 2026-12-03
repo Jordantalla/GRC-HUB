@@ -23,6 +23,7 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 4b | Acceptation formelle des risques résiduels par le RSSI : date de revue, commentaire au-dessus du seuil, historique en ajout seul | ✅ Fait |
 | 5a | Conformité : référentiels ISO/IEC 27001:2022 (annexe A) et NIS2 (art. 21 §2) chargés à l'installation, évaluations, taux par référentiel et par thème, mesures associées, création d'une mesure en un clic | ✅ Fait |
 | 5b | Déclaration d'applicabilité (SoA) : applicabilité, justification, mise en œuvre ; validation par le RSSI en versions figées (ajout seul, empreinte SHA-256) | ✅ Fait |
+| 6 | Tableau de bord : matrices des risques initiaux et résiduels côte à côte, répartition par niveau, plan de traitement (statuts, retards), taux de conformité et SoA ; valeurs en texte pour chaque graphique | ✅ Fait |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 | |
 
 ## Documentation

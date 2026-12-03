@@ -6,6 +6,8 @@
     <ul>
         <li><a href="{% url 'organizations:home' org_id=organization.id %}"
                {% if active == "home" %}aria-current="page"{% endif %}>Vue d'ensemble</a></li>
+        <li><a href="{% url 'dashboard:dashboard' org_id=organization.id %}"
+               {% if active == "dashboard" %}aria-current="page"{% endif %}>Tableau de bord</a></li>
         <li><a href="{% url 'risk_core:list' org_id=organization.id %}"
                {% if active == "studies" %}aria-current="page"{% endif %}>Études de risques</a></li>
         <li><a href="{% url 'treatment:plan' org_id=organization.id %}"

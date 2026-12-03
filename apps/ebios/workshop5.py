@@ -207,26 +207,6 @@ def evaluate_completeness(
     ]
 
 
-def risk_map(matrix_rows: list[dict], risks: list[Risk], *, residual: bool) -> list[dict]:
-    """Matrice de synthèse : chaque case reçoit les références des risques qui s'y trouvent."""
-    positions = {}
-    for risk in risks:
-        g = risk.residual_gravity if residual else risk.gravity
-        v = risk.residual_likelihood if residual else risk.likelihood
-        if g is not None and v is not None:
-            positions.setdefault((g, v), []).append(risk.reference)
-    return [
-        {
-            **row,
-            "cells": [
-                {**cell, "risks": positions.get((row["gravity"], cell["likelihood"]), [])}
-                for cell in row["cells"]
-            ],
-        }
-        for row in matrix_rows
-    ]
-
-
 def workshop5_content(study: RiskStudy) -> dict:
     scenarios, risk_inputs = register_inputs(study)
     plan = plan_register_sync(scenario_inputs(scenarios), risk_inputs)
@@ -266,8 +246,8 @@ def workshop5_content(study: RiskStudy) -> dict:
     return {
         "plan": plan,
         "risks": risks,
-        "initial_map": risk_map(rows, risks, residual=False),
-        "residual_map": risk_map(rows, risks, residual=True),
+        "initial_map": rules.risk_map(rows, risks, residual=False),
+        "residual_map": rules.risk_map(rows, risks, residual=True),
         "has_residual": any(risk.residual_gravity is not None for risk in risks),
         "checks": checks,
         "complete": all(check.ok for check in checks),

@@ -82,3 +82,38 @@ def check_strategy(strategy: str, justification: str, allowed) -> None:
         raise RiskRuleError("Stratégie de traitement inconnue.")
     if strategy == "ACCEPT" and not justification.strip():
         raise RiskRuleError("Justifiez la décision d'accepter ce risque en l'état.")
+
+
+def risk_map(
+    matrix_rows: list[dict], risks, *, residual: bool, fallback_to_initial: bool = False
+) -> list[dict]:
+    """
+    Matrice de synthèse : chaque case reçoit les références des risques qui s'y trouvent.
+
+    residual=True place les risques selon leur évaluation résiduelle. Avec
+    fallback_to_initial=True, un risque non réévalué est placé à son niveau INITIAL
+    (c'est le risque qui subsiste tant qu'aucun traitement n'est évalué) et sa référence
+    est suivie d'un astérisque.
+    """
+    positions = {}
+    for risk in risks:
+        g, v, reference = risk.gravity, risk.likelihood, risk.reference
+        if residual:
+            if risk.residual_gravity is not None and risk.residual_likelihood is not None:
+                g, v = risk.residual_gravity, risk.residual_likelihood
+            elif fallback_to_initial:
+                reference += "*"
+            else:
+                continue
+        if g is not None and v is not None:
+            positions.setdefault((g, v), []).append(reference)
+    return [
+        {
+            **row,
+            "cells": [
+                {**cell, "risks": positions.get((row["gravity"], cell["likelihood"]), [])}
+                for cell in row["cells"]
+            ],
+        }
+        for row in matrix_rows
+    ]

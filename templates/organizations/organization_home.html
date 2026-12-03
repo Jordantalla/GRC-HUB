@@ -10,6 +10,8 @@
         <div><dt>Votre rôle</dt><dd>{{ membership.get_role_display }}</dd></div>
     </dl>
 
+    <p><a class="btn btn-primary" href="{% url 'dashboard:dashboard' org_id=organization.id %}">Ouvrir le tableau de bord</a></p>
+
     <h2>Modules</h2>
     <ul class="card-grid">
         <li class="card">

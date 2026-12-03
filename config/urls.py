@@ -26,6 +26,7 @@ urlpatterns = [
     path("org/<uuid:org_id>/etudes/", include("apps.risk_core.urls")),
     path("org/<uuid:org_id>/traitement/", include("apps.treatment.urls")),
     path("org/<uuid:org_id>/conformite/", include("apps.compliance.urls")),
+    path("org/<uuid:org_id>/tableau-de-bord/", include("apps.dashboard.urls")),
     path(
         "org/<uuid:org_id>/etudes/<uuid:study_id>/",
         include("apps.ebios.urls"),

@@ -388,3 +388,15 @@ tbody tr:last-child td { border-bottom: none; }
 .table-group th { background: var(--color-bg); font-weight: 600; text-align: left; }
 .break-all { word-break: break-all; }
 .alert ul { margin: var(--space-2) 0; padding-left: var(--space-4); }
+
+/* Tableau de bord */
+.dashboard-section { margin-bottom: var(--space-8); }
+.risk-maps-compact { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.risk-maps-compact .matrix .risk { min-width: 0; }
+.risk-maps-compact .matrix { font-size: var(--text-sm); }
+.risk-maps-compact .matrix th, .risk-maps-compact .matrix td { padding: var(--space-1); }
+.risk-maps-compact .matrix .risk { padding: 2px var(--space-1); }
+.dashboard-table caption { text-align: left; font-weight: 600; padding: var(--space-3) var(--space-4); }
+.bar-cell { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.bar-cell progress { width: 8rem; height: 0.75rem; accent-color: var(--color-primary); }
+
