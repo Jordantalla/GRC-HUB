@@ -79,7 +79,7 @@ mesures. Les mesures renvoient aux exigences `ENF-SEC-*` de `REQUIREMENTS.md`.
 
 | ID | Menace | V | I | Mesures |
 |----|--------|---|---|---------|
-| T1 | Modification de données d'une autre organisation via un UUID forgé (IDOR) | 3 | 4 | Sélecteurs filtrés par organisation, réponse 404, tests d'accès inter-organisation sur chaque vue (ADR-003). |
+| T1 | Modification de données d'une autre organisation via un UUID forgé (IDOR) | 3 | 4 | Sélecteurs filtrés par organisation, réponse 404, tests d'accès inter-organisation sur chaque vue (ADR-003). Éléments d'atelier cherchés dans l'étude ET l'organisation de l'URL ; relations entre éléments limitées à la même étude (formulaires et services). |
 | T2 | Contributeur qui modifie un risque ou accepte un risque (élévation verticale) | 3 | 4 | Permission déclarée par vue, refus par défaut, vérification côté serveur ; champs non autorisés exclus des formulaires (pas d'affectation massive). |
 | T3 | Falsification de requête intersite (CSRF), y compris via HTMX | 2 | 3 | Middleware CSRF Django, jeton dans l'en-tête HTMX, `SameSite`. |
 | T4 | Modification d'une étude validée ou d'une SoA validée | 2 | 3 | États figés vérifiés dans la couche service (RM-8) après relecture verrouillée de l'étude ; validation réservée au RSSI et tracée ; contrainte SQL de cohérence de la validation ; instantané JSON de la SoA (à venir). |

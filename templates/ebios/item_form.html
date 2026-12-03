@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}Modifier{% else %}Ajouter{% endif %} : {{ kind.label }} — {{ study }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> ›
+       <a href="{% url 'ebios:workshop1' org_id=organization.id study_id=study.id %}">Atelier 1</a></p>
+    <h1>{% if item %}Modifier : {{ item }}{% else %}Ajouter : {{ kind.label }}{% endif %}</h1>
+    <details class="help-box"><summary>Aide méthodologique</summary><p>{{ help_text }}</p></details>
+
+    <form method="post" class="form" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_errors.html" %}
+        {% for field in form %}
+            {% include "includes/field.html" %}
+        {% endfor %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{% if item %}Enregistrer{% else %}Ajouter{% endif %}</button>
+            <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

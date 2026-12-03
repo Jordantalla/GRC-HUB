@@ -1,0 +1,78 @@
+"""
+Lecture de l'atelier 1 : contenu filtré par étude et état de complétude.
+"""
+
+from dataclasses import dataclass
+
+from apps.risk_core.models import RiskStudy
+
+from .models import BusinessValue, FearedEvent, Mission, SecurityBaselineItem, SupportingAsset
+
+
+@dataclass(frozen=True)
+class Check:
+    label: str
+    ok: bool
+
+
+def evaluate_completeness(
+    *,
+    missions: int,
+    assets: int,
+    baseline: int,
+    values_with_assets: list[bool],
+    values_with_events: list[bool],
+) -> list[Check]:
+    """
+    FONCTION PURE : liste des points à vérifier pour considérer l'atelier 1 complet.
+    Ce n'est pas un blocage (EBIOS RM est itératif) mais un guide pour l'utilisateur.
+    """
+    has_values = bool(values_with_assets)
+    return [
+        Check("Au moins une mission est décrite", missions > 0),
+        Check("Au moins une valeur métier est identifiée", has_values),
+        Check("Au moins un bien support est identifié", assets > 0),
+        Check(
+            "Chaque valeur métier repose sur au moins un bien support",
+            has_values and all(values_with_assets),
+        ),
+        Check(
+            "Chaque valeur métier a au moins un événement redouté",
+            has_values and all(values_with_events),
+        ),
+        Check("Le socle de sécurité contient au moins un référentiel", baseline > 0),
+    ]
+
+
+def workshop1_content(study: RiskStudy) -> dict:
+    """
+    Tout le contenu de l'atelier 1 d'une étude, en un nombre de requêtes FIXE
+    (prefetch_related / select_related évitent le problème « N+1 requêtes » :
+    une requête par ligne affichée).
+    """
+    values = list(
+        BusinessValue.objects.filter(study=study)
+        .select_related("mission")
+        .prefetch_related("supporting_assets", "feared_events")
+    )
+    content = {
+        "missions": list(Mission.objects.filter(study=study)),
+        "business_values": values,
+        "supporting_assets": list(
+            SupportingAsset.objects.filter(study=study).prefetch_related("business_values")
+        ),
+        "feared_events": list(
+            FearedEvent.objects.filter(study=study).select_related("business_value")
+        ),
+        "baseline": list(SecurityBaselineItem.objects.filter(study=study)),
+    }
+    content["checks"] = evaluate_completeness(
+        missions=len(content["missions"]),
+        assets=len(content["supporting_assets"]),
+        baseline=len(content["baseline"]),
+        values_with_assets=[bool(v.supporting_assets.all()) for v in values],
+        values_with_events=[bool(v.feared_events.all()) for v in values],
+    )
+    content["complete"] = all(check.ok for check in content["checks"])
+    content["done_count"] = sum(check.ok for check in content["checks"])
+    return content

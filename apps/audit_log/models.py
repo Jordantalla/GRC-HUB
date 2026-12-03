@@ -51,6 +51,10 @@ class AuditAction(models.TextChoices):
     STUDY_VERSION_CREATED = "study.version_created", "Nouvelle version d'étude"
     STUDY_ARCHIVED = "study.archived", "Étude archivée"
     STUDY_RESTORED = "study.restored", "Étude restaurée"
+    # --- Ateliers EBIOS RM ---
+    WORKSHOP_ITEM_CREATED = "workshop.item_created", "Élément d'atelier créé"
+    WORKSHOP_ITEM_UPDATED = "workshop.item_updated", "Élément d'atelier modifié"
+    WORKSHOP_ITEM_DELETED = "workshop.item_deleted", "Élément d'atelier supprimé"
 
 
 class AuditEventQuerySet(models.QuerySet):

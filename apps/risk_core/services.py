@@ -13,6 +13,8 @@ Un refus métier lève StudyError (message destiné à l'utilisateur) ; un refus
 droits lève PermissionDenied (page 403).
 """
 
+from collections.abc import Callable
+
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -31,6 +33,22 @@ class StudyError(Exception):
 
 
 # --------------------------------------------------------------------------- #
+# Copie du contenu des méthodes lors d'une nouvelle version                   #
+# --------------------------------------------------------------------------- #
+# Le noyau ne connaît PAS les méthodes (EBIOS RM, MEHARI...) : il ne les importe
+# jamais. Chaque méthode ENREGISTRE ici une fonction qui copie son propre contenu
+# (voir apps/ebios/apps.py). Le noyau reste ainsi indépendant (ADR-002).
+VersionCopier = Callable[[RiskStudy, RiskStudy, Membership], None]
+_version_copiers: list[VersionCopier] = []
+
+
+def register_version_copier(copier: VersionCopier) -> None:
+    """Enregistre une fonction copier(source, nouvelle_etude, acteur)."""
+    if copier not in _version_copiers:  # idempotent : pas de double copie
+        _version_copiers.append(copier)
+
+
+# --------------------------------------------------------------------------- #
 # Outils internes                                                             #
 # --------------------------------------------------------------------------- #
 
@@ -45,6 +63,18 @@ def _lock(actor: Membership, study: RiskStudy) -> RiskStudy:
     if locked is None:
         raise PermissionDenied  # ne devrait jamais arriver : les sélecteurs filtrent déjà
     return locked
+
+
+def lock_editable_study(actor: Membership, study: RiskStudy) -> RiskStudy:
+    """
+    Pour les méthodes (ateliers EBIOS RM...) : vérifie le droit de modifier, relit
+    et verrouille l'étude, et refuse si elle est figée ou archivée. À appeler dans
+    une transaction, AVANT toute modification du contenu de l'étude.
+    """
+    require_permission(actor, Perm.STUDY_EDIT)
+    study = _lock(actor, study)
+    _ensure_editable(study)
+    return study
 
 
 def _ensure_editable(study: RiskStudy) -> None:
@@ -230,8 +260,8 @@ def create_new_version(*, actor: Membership, study: RiskStudy) -> RiskStudy:
     Crée la version suivante d'une étude VALIDÉE (RM-8 : on ne modifie jamais une
     étude validée, on en crée une copie de travail).
 
-    À compléter aux étapes suivantes : la copie devra aussi reprendre le contenu
-    des ateliers EBIOS RM.
+    Le contenu des méthodes (ateliers EBIOS RM...) est copié par les fonctions
+    enregistrées avec register_version_copier().
     """
     require_permission(actor, Perm.STUDY_EDIT)
     source = _lock(actor, study)
@@ -269,6 +299,10 @@ def create_new_version(*, actor: Membership, study: RiskStudy) -> RiskStudy:
         matrix=source_scales.matrix,
         acceptance_threshold=source_scales.acceptance_threshold,
     )
+    # Copie du contenu des méthodes (ateliers...), dans la MÊME transaction :
+    # si une copie échoue, la nouvelle version n'est pas créée du tout.
+    for copier in _version_copiers:
+        copier(source, new_study, actor)
     _audit(
         AuditAction.STUDY_VERSION_CREATED,
         actor,

@@ -68,12 +68,19 @@
 
     <h2>Parcours EBIOS Risk Manager</h2>
     <ol class="workshops">
-        {% for number, title, description in workshops %}
-            <li class="card card-soon">
-                <h3 class="card-title">Atelier {{ number }} — {{ title }}</h3>
-                <p>{{ description }}</p>
-                <p class="muted small">Disponible dans une prochaine étape.</p>
-            </li>
+        {% for number, title, description, url_name in workshops %}
+            {% if url_name %}
+                <li class="card">
+                    <h3 class="card-title"><a href="{% url url_name org_id=organization.id study_id=study.id %}">Atelier {{ number }} — {{ title }}</a></h3>
+                    <p>{{ description }}</p>
+                </li>
+            {% else %}
+                <li class="card card-soon">
+                    <h3 class="card-title">Atelier {{ number }} — {{ title }}</h3>
+                    <p>{{ description }}</p>
+                    <p class="muted small">Disponible dans une prochaine étape.</p>
+                </li>
+            {% endif %}
         {% endfor %}
     </ol>
 

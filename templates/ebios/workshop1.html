@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Atelier 1 — {{ study }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a> ›
+       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> › Atelier 1</p>
+    <h1>Atelier 1 — Cadrage et socle de sécurité</h1>
+
+    {% if not study.is_editable %}
+        <div class="alert alert-info"><p><span class="alert-label">Lecture seule :</span> cette étude est validée ou archivée.</p></div>
+    {% endif %}
+
+    {# Complétude : guide l'utilisateur sans le bloquer (la méthode est itérative). #}
+    <section class="card completeness" aria-labelledby="completude">
+        <h2 id="completude" class="card-title">Avancement : {{ done_count }} / {{ checks|length }} points
+            {% if complete %}<span class="badge badge-ok">Atelier complet</span>{% endif %}</h2>
+        <ul class="checklist">
+            {% for check in checks %}
+                <li class="{% if check.ok %}check-ok{% else %}check-todo{% endif %}">
+                    {# Le symbole est décoratif ; l'état est donné en texte pour les lecteurs d'écran. #}
+                    <span aria-hidden="true">{% if check.ok %}✓{% else %}○{% endif %}</span>
+                    <span class="visually-hidden">{% if check.ok %}Fait :{% else %}À faire :{% endif %}</span>
+                    {{ check.label }}
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <nav aria-label="Sections de l'atelier" class="section-nav">
+        <a href="#missions">Missions</a> · <a href="#valeurs-metier">Valeurs métier</a> ·
+        <a href="#biens-supports">Biens supports</a> · <a href="#evenements-redoutes">Événements redoutés</a> ·
+        <a href="#socle">Socle de sécurité</a>
+    </nav>
+
+    {# ------------------------------------------------------------------ #}
+    {% include "ebios/_section_header.html" with slug="missions" title="Missions" %}
+    {% if missions %}
+        <div class="table-wrapper"><table>
+            <caption class="visually-hidden">Missions</caption>
+            <thead><tr><th scope="col">Mission</th><th scope="col">Description</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>{% for item in missions %}<tr>
+                <td>{{ item.name }}</td>
+                <td class="prewrap">{{ item.description|default:"—" }}</td>
+                <td>{% include "ebios/_row_actions.html" with slug="missions" %}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    {% else %}{% include "ebios/_empty.html" with text="Aucune mission pour le moment." %}{% endif %}
+
+    {# ------------------------------------------------------------------ #}
+    {% include "ebios/_section_header.html" with slug="valeurs-metier" title="Valeurs métier" %}
+    {% if business_values %}
+        <div class="table-wrapper"><table>
+            <caption class="visually-hidden">Valeurs métier</caption>
+            <thead><tr><th scope="col">Valeur métier</th><th scope="col">Nature</th><th scope="col">Responsable</th><th scope="col">Mission</th><th scope="col">Biens supports</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>{% for item in business_values %}<tr>
+                <td>{{ item.name }}</td>
+                <td>{{ item.get_nature_display }}</td>
+                <td>{{ item.owner }}</td>
+                <td>{{ item.mission|default:"—" }}</td>
+                <td>{% for asset in item.supporting_assets.all %}{{ asset }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="badge badge-warning">Aucun</span>{% endfor %}</td>
+                <td>{% include "ebios/_row_actions.html" with slug="valeurs-metier" %}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    {% else %}{% include "ebios/_empty.html" with text="Aucune valeur métier pour le moment." %}{% endif %}
+
+    {# ------------------------------------------------------------------ #}
+    {% include "ebios/_section_header.html" with slug="biens-supports" title="Biens supports" %}
+    {% if supporting_assets %}
+        <div class="table-wrapper"><table>
+            <caption class="visually-hidden">Biens supports</caption>
+            <thead><tr><th scope="col">Bien support</th><th scope="col">Type</th><th scope="col">Responsable</th><th scope="col">Valeurs métier supportées</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>{% for item in supporting_assets %}<tr>
+                <td>{{ item.name }}</td>
+                <td>{{ item.get_asset_type_display }}</td>
+                <td>{{ item.owner }}</td>
+                <td>{{ item.business_values.all|join:", "|default:"—" }}</td>
+                <td>{% include "ebios/_row_actions.html" with slug="biens-supports" %}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    {% else %}{% include "ebios/_empty.html" with text="Aucun bien support pour le moment." %}{% endif %}
+
+    {# ------------------------------------------------------------------ #}
+    {% include "ebios/_section_header.html" with slug="evenements-redoutes" title="Événements redoutés" %}
+    {% if feared_events %}
+        <div class="table-wrapper"><table>
+            <caption class="visually-hidden">Événements redoutés, du plus grave au moins grave</caption>
+            <thead><tr><th scope="col">Valeur métier</th><th scope="col">Critère</th><th scope="col">Événement redouté</th><th scope="col">Impacts</th><th scope="col">Gravité</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>{% for item in feared_events %}<tr>
+                <td>{{ item.business_value }}</td>
+                <td>{{ item.get_criterion_display }}</td>
+                <td class="prewrap">{{ item.description }}</td>
+                <td>{{ item.impact_labels|join:", " }}{% if item.impacts %}<br><span class="muted small prewrap">{{ item.impacts }}</span>{% endif %}</td>
+                <td class="nowrap"><span class="gravity gravity-{{ item.gravity }}">G{{ item.gravity }}</span> {{ item.gravity_label }}</td>
+                <td>{% include "ebios/_row_actions.html" with slug="evenements-redoutes" %}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    {% else %}
+        {% if business_values %}{% include "ebios/_empty.html" with text="Aucun événement redouté pour le moment." %}
+        {% else %}{% include "ebios/_empty.html" with text="Identifiez d'abord les valeurs métier : chaque événement redouté porte sur l'une d'elles." %}{% endif %}
+    {% endif %}
+
+    {# ------------------------------------------------------------------ #}
+    {% include "ebios/_section_header.html" with slug="socle" title="Socle de sécurité" %}
+    {% if baseline %}
+        <div class="table-wrapper"><table>
+            <caption class="visually-hidden">Référentiels du socle de sécurité</caption>
+            <thead><tr><th scope="col">Référentiel</th><th scope="col">Type</th><th scope="col">État d'application</th><th scope="col">Écarts</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>{% for item in baseline %}<tr>
+                <td>{{ item.name }}</td>
+                <td>{{ item.get_baseline_type_display }}</td>
+                <td>{% if item.application_status == "APPLIED" %}<span class="badge badge-ok">{% elif item.application_status == "PARTIAL" %}<span class="badge badge-warning">{% else %}<span class="badge badge-danger">{% endif %}{{ item.get_application_status_display }}</span></td>
+                <td class="prewrap">{{ item.gaps|default:"—" }}</td>
+                <td>{% include "ebios/_row_actions.html" with slug="socle" %}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    {% else %}{% include "ebios/_empty.html" with text="Aucun référentiel pour le moment." %}{% endif %}
+
+    <p class="form-actions"><a class="btn" href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">← Retour à l'étude</a></p>
+{% endblock %}

@@ -1,0 +1,10 @@
+{# En-tête de section : titre, bouton d'ajout (si autorisé) et aide méthodologique repliable. #}
+<div class="page-header section-header">
+    <h2 id="{{ slug }}" tabindex="-1">{{ title }}</h2>
+    {% if can.study_edit and study.is_editable %}
+        <a class="btn btn-small" href="{% url 'ebios:item_create' org_id=organization.id study_id=study.id kind=slug %}">Ajouter<span class="visually-hidden"> : {{ title|lower }}</span></a>
+    {% endif %}
+</div>
+{% for key, text in help.items %}{% if key == slug %}
+    <details class="help-box"><summary>Aide méthodologique</summary><p>{{ text }}</p></details>
+{% endif %}{% endfor %}

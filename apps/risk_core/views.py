@@ -21,16 +21,19 @@ from .models import StudyStatus
 from .scales import RiskLevel
 
 # Ateliers EBIOS RM, affichés comme un parcours guidé (EF-20 à EF-24).
+# Le dernier élément est le nom de la page de l'atelier (None : pas encore disponible).
+# C'est un simple NOM de route (texte) : le noyau n'importe pas le code d'EBIOS RM.
 WORKSHOPS = [
     (
         1,
         "Cadrage et socle de sécurité",
         "Missions, valeurs métier, biens supports, événements redoutés.",
+        "ebios:workshop1",
     ),
-    (2, "Sources de risque", "Qui pourrait attaquer, et dans quel but ?"),
-    (3, "Scénarios stratégiques", "Écosystème, parties prenantes et chemins d'attaque."),
-    (4, "Scénarios opérationnels", "Modes opératoires techniques et vraisemblance."),
-    (5, "Traitement du risque", "Synthèse des risques et stratégie de traitement."),
+    (2, "Sources de risque", "Qui pourrait attaquer, et dans quel but ?", None),
+    (3, "Scénarios stratégiques", "Écosystème, parties prenantes et chemins d'attaque.", None),
+    (4, "Scénarios opérationnels", "Modes opératoires techniques et vraisemblance.", None),
+    (5, "Traitement du risque", "Synthèse des risques et stratégie de traitement.", None),
 ]
 
 
@@ -40,7 +43,7 @@ def study_url(study, name: str = "detail") -> str:
     )
 
 
-class _StudyMixin(OrganizationAccessMixin):
+class StudyMixin(OrganizationAccessMixin):
     """Récupère l'étude ciblée EN LA CHERCHANT DANS L'ORGANISATION COURANTE (anti-IDOR)."""
 
     def get_study(self):
@@ -57,7 +60,7 @@ class _StudyMixin(OrganizationAccessMixin):
         return context
 
 
-class _EditableStudyMixin(_StudyMixin):
+class EditableStudyMixin(StudyMixin):
     """Pages de modification : une étude figée renvoie vers sa fiche, avec explication."""
 
     required_permission = Perm.STUDY_EDIT
@@ -110,7 +113,7 @@ class StudyCreateView(OrganizationAccessMixin, FormView):
         return HttpResponseRedirect(study_url(study))
 
 
-class StudyDetailView(_StudyMixin, TemplateView):
+class StudyDetailView(StudyMixin, TemplateView):
     required_permission = Perm.STUDY_VIEW
     template_name = "risk_core/study_detail.html"
 
@@ -131,7 +134,7 @@ class StudyDetailView(_StudyMixin, TemplateView):
 # --------------------------------------------------------------------------- #
 
 
-class StudyUpdateView(_EditableStudyMixin, FormView):
+class StudyUpdateView(EditableStudyMixin, FormView):
     template_name = "risk_core/study_form.html"
     form_class = StudyForm
 
@@ -151,7 +154,7 @@ class StudyUpdateView(_EditableStudyMixin, FormView):
         return HttpResponseRedirect(study_url(self.get_study()))
 
 
-class StudyScalesView(_EditableStudyMixin, FormView):
+class StudyScalesView(EditableStudyMixin, FormView):
     template_name = "risk_core/study_scales.html"
     form_class = ScalesForm
 
@@ -183,7 +186,7 @@ class StudyScalesView(_EditableStudyMixin, FormView):
 # --------------------------------------------------------------------------- #
 
 
-class _StudyActionView(_StudyMixin, View):
+class _StudyActionView(StudyMixin, View):
     """
     Action déclenchée par un bouton (formulaire POST). Une requête GET est refusée
     (405) : une simple visite de lien ne doit jamais modifier de données.
@@ -227,7 +230,7 @@ class StudyRestoreView(_StudyActionView):
     success_message = "L'étude a été restaurée."
 
 
-class StudyValidateView(_StudyMixin, TemplateView):
+class StudyValidateView(StudyMixin, TemplateView):
     """
     Validation : action lourde de conséquences (l'étude devient figée).
     GET affiche une page de confirmation ; seul le POST valide.

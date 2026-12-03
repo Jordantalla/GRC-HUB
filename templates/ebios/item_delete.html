@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Supprimer {{ item }} — {{ study }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
+{% block content %}
+    {# Suppression définitive : page de confirmation obligatoire (ENF-SEC-8). #}
+    <h1>Supprimer « {{ item }} » ?</h1>
+    {% if dependents %}
+        <div class="alert alert-warning" role="alert">
+            <p><span class="alert-label">Suppression impossible pour l'instant :</span> cet élément est utilisé par :</p>
+            <ul>{% for dependent in dependents %}<li>{{ dependent }}</li>{% endfor %}</ul>
+            <p>Modifiez ou supprimez d'abord ces éléments.</p>
+        </div>
+        <p><a class="btn" href="{{ cancel_url }}">Retour à l'atelier</a></p>
+    {% else %}
+        <p>Cette suppression est <strong>définitive</strong>. Elle sera enregistrée à votre nom dans le journal d'audit.</p>
+        <form method="post" class="form-actions">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Supprimer définitivement</button>
+            <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+        </form>
+    {% endif %}
+{% endblock %}

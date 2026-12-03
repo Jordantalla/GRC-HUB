@@ -113,7 +113,10 @@ Contrainte : unicité `(user, organization)` sur `MEMBERSHIP`.
 ```mermaid
 erDiagram
     RISK_STUDY ||--|| RATING_SCALE_SET : "utilise"
+    RISK_STUDY ||--o{ MISSION : "atelier 1"
+    MISSION ||--o{ BUSINESS_VALUE : "contribue à"
     RISK_STUDY ||--o{ BUSINESS_VALUE : "atelier 1"
+    RISK_STUDY ||--o{ SECURITY_BASELINE_ITEM : "atelier 1 (socle)"
     RISK_STUDY ||--o{ SUPPORTING_ASSET : "atelier 1"
     BUSINESS_VALUE }o--o{ SUPPORTING_ASSET : "reposent sur"
     BUSINESS_VALUE ||--o{ FEARED_EVENT : "atelier 1"
@@ -132,9 +135,11 @@ erDiagram
 |--------|-------------------|
 | `RiskStudy` | nom, périmètre, méthode (`EBIOS_RM`, `MEHARI` en V2), statut, version, version précédente (chaîne linéaire), validée par / le ; archivage hérité |
 | `RatingScaleSet` | une par étude : niveaux de gravité et de vraisemblance (libellés, descriptions), matrice de risque 4×4 (JSON validé), seuil d'acceptation |
-| `BusinessValue` | nom, nature (processus / information), description, responsable |
+| `Mission` | intitulé, description |
+| `BusinessValue` | nom, nature (processus / information), description, responsable, mission (optionnelle) |
 | `SupportingAsset` | nom, type (matériel, logiciel, réseau, personne, site, prestataire), responsable |
-| `FearedEvent` | valeur métier, description, impacts, gravité |
+| `FearedEvent` | valeur métier, critère de sécurité (DICT), description, catégories d'impacts, description des impacts, gravité (G1-G4 de l'étude) |
+| `SecurityBaselineItem` | référentiel, type (norme, réglementation, règle interne), état d'application, écarts |
 | `RiskOriginPair` | source de risque, objectif visé, motivation, ressources, activité, retenu, justification |
 | `Stakeholder` | nom, catégorie, dépendance, pénétration, maturité cyber, confiance (1–4), valeurs résiduelles ; niveau de menace **calculé** |
 | `StrategicScenario` | couple SR/OV, événement redouté, chemin d'attaque ; gravité **dérivée** |
@@ -302,4 +307,19 @@ Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
 | Gel des études | Vérifié dans les services après relecture verrouillée (`select_for_update`) ; contrainte SQL de cohérence de la validation | Un objet périmé chargé par une vue ne peut pas contourner le gel. Pas de déclencheur SQL : risque résiduel RR10. |
 | Unicité du nom | Comparaison `casefold()` en Python | Sous SQLite, `iexact` ignore la casse des seules lettres ASCII (« Étude » ≠ « étude ») : bogue détecté par les tests. |
 | Administration Django | Études non enregistrées dans l'administration | L'administrateur de plateforme n'accède pas au contenu métier (I5). |
+
+### Étape 3b — EBIOS RM, atelier 1 (2026-12-03)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Application | `apps/ebios`, dépend du noyau `risk_core` ; le noyau ne l'importe jamais | ADR-002 : MEHARI pourra s'ajouter sans modifier le noyau. |
+| Copie des versions | Le noyau expose `register_version_copier()` ; EBIOS y enregistre `copy_workshop1` (dans `apps.py`) | Copie dans la même transaction, liens reconstruits vers les copies ; le noyau reste indépendant. |
+| Gestion des 5 types d'éléments | Catalogue `kinds.py` (liste blanche des champs, relations) + services et vues génériques | Un seul code pour créer, modifier, supprimer (DRY) ; type d'URL inconnu → 404. |
+| Relations | Toute relation (mission, valeur métier) doit appartenir à la MÊME étude : listes de choix filtrées dans les formulaires ET contrôle dans les services | Empêche de relier un élément d'une autre étude ou organisation (IDOR). |
+| Affectation de masse | Formulaires limités à la liste blanche ; services refusant tout autre champ | Impossible d'imposer `organization`, `study` ou l'auteur via la requête. |
+| Suppression | Définitive, confirmée, réservée aux rôles d'édition, impossible dans une étude figée, tracée ; refusée si l'élément est encore utilisé (`PROTECT`) | Contenu de travail d'une étude non validée ; cas « suppression définitive réservée et confirmée » d'ENF-SEC-8. |
+| Responsables | Texte libre (entité ou fonction) | Minimisation des données personnelles ; ce sont souvent des entités. |
+| Gravité | Entier 1-4 contraint en base ; libellés de l'échelle de l'étude affichés | Cohérence avec les échelles de l'étape 3a. |
+| Complétude | Liste de contrôle calculée par une fonction pure, non bloquante | EBIOS RM est itératif : on guide sans bloquer. |
+| Lien socle ↔ conformité (EF-20 CA3) | Reporté | Le module conformité n'existe pas encore. |
 

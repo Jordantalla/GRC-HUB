@@ -128,7 +128,7 @@ ateliers (la méthode est itérative).
 **EF-20 — Atelier 1 : cadrage et socle de sécurité**
 - CA1 : saisie des missions, **valeurs métier** (avec responsable) et **biens supports** (avec responsable), et liaison valeurs métier ↔ biens supports.
 - CA2 : saisie des **événements redoutés** par valeur métier, avec impacts et gravité.
-- CA3 : socle de sécurité : liste des référentiels applicables et de leurs écarts (lien avec le module conformité).
+- CA3 : socle de sécurité : liste des référentiels applicables et de leurs écarts (lien avec le module conformité : à réaliser avec ce module).
 
 **EF-21 — Atelier 2 : sources de risque**
 - CA1 : saisie de sources de risque (SR) et d'objectifs visés (OV).

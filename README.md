@@ -16,7 +16,7 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 2a | Journal d'audit infalsifiable (ajout seul, chaînage HMAC) | ✅ Fait |
 | 2b | Système de design (CSS à jetons) + htmx (mises à jour sans rechargement) | ✅ Fait |
 | 3a | Noyau commun : études de risques, échelles de cotation, matrice, validation et versions | ✅ Fait |
-| 3b | EBIOS RM — atelier 1 : valeurs métier, biens supports, événements redoutés | À venir |
+| 3b | EBIOS RM — atelier 1 : missions, valeurs métier, biens supports, événements redoutés, socle de sécurité | ✅ Fait |
 | 3c | EBIOS RM — ateliers 2 et 3 : sources de risque, parties prenantes, scénarios stratégiques | À venir |
 | 3d | EBIOS RM — ateliers 4 et 5, registre des risques | À venir |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 | |
