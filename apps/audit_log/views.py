@@ -27,6 +27,10 @@ def describe_changes(event: AuditEvent) -> str:
     element = f"{changes['element'].capitalize()} — " if "element" in changes else ""
     if "champs" in changes:
         return element + "Modifié : " + ", ".join(changes["champs"])
+    if "avancement" in changes:
+        return f"{element}Statut : {changes['statut']}, avancement {changes['avancement']} %"
+    if changes.get("risques"):
+        return element + "Risques couverts : " + ", ".join(changes["risques"])
     if element:
         return element.removesuffix(" — ")
     if "statut" in changes:

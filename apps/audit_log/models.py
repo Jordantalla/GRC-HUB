@@ -62,6 +62,12 @@ class AuditAction(models.TextChoices):
     # --- Registre des risques ---
     RISK_REGISTER_UPDATED = "risk.register_updated", "Registre des risques mis à jour"
     RISK_UPDATED = "risk.updated", "Risque modifié"
+    # --- Plan de traitement ---
+    MEASURE_CREATED = "measure.created", "Mesure créée"
+    MEASURE_UPDATED = "measure.updated", "Mesure modifiée"
+    MEASURE_PROGRESS_UPDATED = "measure.progress_updated", "Avancement d'une mesure mis à jour"
+    MEASURE_ARCHIVED = "measure.archived", "Mesure archivée"
+    MEASURE_RESTORED = "measure.restored", "Mesure restaurée"
 
 
 class AuditEventQuerySet(models.QuerySet):

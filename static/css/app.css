@@ -365,3 +365,14 @@ tbody tr:last-child td { border-bottom: none; }
 .filters { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; margin-bottom: var(--space-3); }
 .filters .field { margin: 0; min-width: 10rem; }
 .filters-actions { display: flex; gap: var(--space-2); }
+
+/* ---------- Plan de traitement ---------- */
+/* Case à cocher dans une barre de filtres : case puis libellé, alignés. */
+.field-check { display: flex; align-items: center; gap: var(--space-2); align-self: end; }
+.field-check input { width: auto; }
+.field-check label { margin: 0; font-weight: 400; }
+/* Barre d'avancement native ; la valeur est aussi écrite en texte à côté. */
+.measure-title { min-width: 14rem; }
+.table-wrapper .badge { white-space: nowrap; }
+.progress-cell { display: inline-flex; align-items: center; gap: var(--space-2); }
+.progress-cell progress { width: 5rem; height: 0.75rem; accent-color: var(--color-primary); }

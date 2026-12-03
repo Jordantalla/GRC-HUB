@@ -19,6 +19,8 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 3b | EBIOS RM — atelier 1 : missions, valeurs métier, biens supports, événements redoutés, socle de sécurité | ✅ Fait |
 | 3c | EBIOS RM — ateliers 2 et 3 : sources de risque, parties prenantes, cartographie de menace, scénarios stratégiques | ✅ Fait |
 | 3d | EBIOS RM — ateliers 4 et 5 : scénarios opérationnels, registre des risques, traitement et évaluation résiduelle | ✅ Fait |
+| 4a | Plan de traitement : mesures de sécurité reliées aux risques, responsables, échéances, avancement, « Mes actions », retards signalés | ✅ Fait |
+| 4b | Acceptation formelle des risques résiduels par le RSSI (date de revue, ajout seul) | À venir |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 | |
 
 ## Documentation

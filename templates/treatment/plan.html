@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Plan de traitement — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="treatment" %}{% endblock %}
+{% block content %}
+    <div class="page-header">
+        <h1>Plan de traitement</h1>
+        {% if can.treatment_edit %}<a class="btn btn-primary" href="{% url 'treatment:create' org_id=organization.id %}">Nouvelle mesure</a>{% endif %}
+    </div>
+    <p class="muted">Mesures de sécurité de l'organisation, reliées aux risques qu'elles réduisent.</p>
+
+    <dl class="summary">
+        <div><dt>Mesures</dt><dd>{{ summary.total }}</dd></div>
+        <div><dt>Ouvertes</dt><dd>{{ summary.open }}</dd></div>
+        <div><dt>En retard</dt><dd>{% if summary.overdue %}<span class="badge badge-danger">{{ summary.overdue }} en retard</span>{% else %}Aucune{% endif %}</dd></div>
+    </dl>
+
+    {% if summary.total or archived or filtered %}
+        <form method="get" class="filters" aria-label="Filtrer le plan de traitement">
+            {% for field in filter_form %}
+                {% if field.name == "overdue" or field.name == "archived" %}
+                    <div class="field field-check">{{ field }} <label for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+                {% else %}
+                    <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>
+                {% endif %}
+            {% endfor %}
+            <div class="filters-actions">
+                <button type="submit" class="btn">Appliquer</button>
+                {% if filtered %}<a class="btn btn-ghost" href="{% url 'treatment:plan' org_id=organization.id %}">Réinitialiser</a>{% endif %}
+            </div>
+        </form>
+        <p role="status">{{ measures|length }} mesure{{ measures|length|pluralize }} affichée{{ measures|length|pluralize }}{% if archived %} (archivées){% endif %}.</p>
+    {% endif %}
+
+    {% if measures %}
+        {% include "treatment/_measure_table.html" with caption="Mesures du plan de traitement" %}
+    {% elif summary.total or archived or filtered %}
+        <div class="empty-state empty-state-small"><p class="muted">Aucune mesure ne correspond à ces filtres.</p></div>
+    {% else %}
+        <div class="empty-state">
+            <p>Le plan de traitement est vide.</p>
+            <p class="muted">Créez une mesure ici, ou depuis l'atelier 5 d'une étude (lien « Ajouter une mesure » sur chaque risque).</p>
+        </div>
+    {% endif %}
+{% endblock %}

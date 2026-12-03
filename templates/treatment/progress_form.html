@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Avancement de {{ measure.reference }} — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="my_actions" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{{ cancel_url }}">{{ measure }}</a></p>
+    <h1>Avancement de {{ measure.reference }}</h1>
+    <p>{{ measure.title }} — échéance le {{ measure.due_date|date:"d/m/Y" }}.</p>
+    <form method="post" class="form" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_errors.html" %}
+        {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

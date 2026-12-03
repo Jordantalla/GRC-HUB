@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Mes actions — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="my_actions" %}{% endblock %}
+{% block content %}
+    <h1>Mes actions</h1>
+    <p class="muted">Mesures de sécurité dont vous êtes responsable. Mettez à jour leur avancement depuis leur fiche.</p>
+
+    {% if overdue %}
+        <h2>En retard</h2>
+        <div class="alert alert-warning" role="status"><p><span class="alert-label">Attention :</span> {{ overdue|length }} action{{ overdue|length|pluralize }} {{ overdue|length|pluralize:"a,ont" }} dépassé {{ overdue|length|pluralize:"son,leur" }} échéance.</p></div>
+        {% include "treatment/_measure_table.html" with measures=overdue caption="Mes actions en retard" hide_owner=True %}
+    {% endif %}
+    <h2>À réaliser</h2>
+    {% if open %}
+        {% include "treatment/_measure_table.html" with measures=open caption="Mes actions à réaliser" hide_owner=True %}
+    {% else %}
+        <div class="empty-state empty-state-small"><p class="muted">Aucune action en cours{% if overdue %} en dehors des actions en retard{% endif %}.</p></div>
+    {% endif %}
+    {% if closed %}
+        <h2>Terminées ou abandonnées</h2>
+        {% include "treatment/_measure_table.html" with measures=closed caption="Mes actions terminées ou abandonnées" hide_owner=True %}
+    {% endif %}
+{% endblock %}

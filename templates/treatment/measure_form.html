@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="treatment" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'treatment:plan' org_id=organization.id %}">Plan de traitement</a></p>
+    <h1>{{ title }}</h1>
+    <details class="help-box"><summary>Aide méthodologique</summary>
+        <p>Gouvernance : organisation, politiques, sensibilisation. Protection : empêcher l'attaque (contrôle d'accès, durcissement, chiffrement). Défense : détecter et réagir (supervision, gestion des incidents). Résilience : continuer et reprendre l'activité (sauvegardes, plan de continuité).</p>
+    </details>
+    <form method="post" class="form" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_errors.html" %}
+        {% for section in form.sections %}
+            <fieldset class="fieldset form-section">
+                <legend>{{ section.title }}</legend>
+                {% for field in section.fields %}{% include "includes/field.html" %}{% endfor %}
+                {% if section.title == "Risques couverts" and not form.risks.field.queryset.exists %}<p class="muted small">Aucun risque disponible : remplissez d'abord le registre d'une étude (atelier 5).</p>{% endif %}
+            </fieldset>
+        {% endfor %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

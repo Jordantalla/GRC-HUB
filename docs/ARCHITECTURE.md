@@ -155,7 +155,7 @@ traitement communs.
 
 | Entité | Champs principaux |
 |--------|-------------------|
-| `SecurityMeasure` | titre, description, type, responsable, échéance, coût, statut, avancement ; M2M vers `Risk` et `Requirement` |
+| `SecurityMeasure` | numéro (M1, M2… par organisation), titre, description, type (gouvernance, protection, défense, résilience), responsable (**adhésion** d'un membre), échéance, coût estimé (facultatif), statut, avancement (0-100), commentaire d'avancement ; M2M vers `Risk` (réalisé, étape 4a) et `Requirement` (avec le module conformité) ; appartient à l'**organisation**, pas à une étude |
 | `RiskAcceptance` | risque, accepté par, date, commentaire, date de revue — **ajout seul**, jamais modifié |
 
 ### 5.4 Conformité
@@ -353,3 +353,19 @@ Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
 | Tri par niveau | Annotation `Case/When` sur le rang du niveau ; « non évalué » = -1 | Un risque non évalué ne se confond pas avec un risque « Faible ». |
 | Copie des versions | Le noyau copie les risques (même numéro) ; la copie EBIOS relie les scénarios aux **nouveaux** risques par numéro et copie l'atelier 4 | Une nouvelle version est cohérente : son registre est « à jour » dès la copie. |
 | Plan de traitement (EF-24 CA3, EF-30) | Non réalisé : la stratégie est choisie, les mesures viendront avec le module traitement | Découpage en incréments. |
+
+### Étape 4a — plan de traitement (2026-12-03)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Découpage de l'étape 4 | 4a mesures et plan de traitement (EF-30) ; 4b acceptation formelle des risques résiduels (EF-31 CA2-CA3, RM-5) | Incréments livrables et testés séparément. |
+| Rattachement | Une mesure appartient à l'**organisation** ; elle couvre des risques de plusieurs études (M2M) | Une mesure (ex. sauvegardes) réduit souvent plusieurs risques, et couvrira aussi des exigences de conformité (EF-30 CA2). |
+| Responsable | Clé étrangère vers l'**adhésion** (membre de l'organisation), pas vers l'utilisateur ; nouveau responsable = membre actif ayant la permission `action.update_assigned` (pas un lecteur) ; un responsable devenu inactif est conservé et signalé « à remplacer » | « Mes actions » (EF-30 CA3) ; cloisonnement par organisation ; pas de perte d'information au départ d'un membre. |
+| Deux niveaux d'écriture | `update_measure` (définition : rôles `treatment.edit`) et `update_progress` (statut, avancement, commentaire : le **responsable**, ou un rôle `treatment.edit`) | Matrice des permissions (REQUIREMENTS §3) ; contrôle de propriété dans le service ET à l'affichage du formulaire (403). |
+| Statut / avancement | « À faire » = 0 %, « Terminée » = 100 % (normalisés par le service), abandon justifié ; contraintes SQL équivalentes | Pas d'état incohérent, même en écriture directe en base. |
+| Retard (EF-30 CA4) | Fonction pure `days_overdue` (mesure ouverte, échéance **strictement** passée) ; filtre en base équivalent ; affiché en texte (« En retard de 13 jours ») et en couleur | WCAG 1.4.1 : jamais la couleur seule. Le jour de l'échéance n'est pas un retard. |
+| Suppression | Archivage / restauration (POST), pas de suppression | ENF-SEC-8 : l'historique d'un plan de traitement se conserve. |
+| Risques liables | Risques des études **non archivées** de l'organisation, y compris d'une étude validée | Le traitement suit justement la validation de l'étude ; la mesure ne modifie pas l'étude figée. |
+| Nouvelle version d'étude | Copieur enregistré par `treatment` : une mesure couvrant R1 (v1) couvre aussi R1 (v2) | Le noyau n'importe pas `treatment` ; la couverture n'est pas perdue. |
+| Numérotation | Verrou sur la ligne de l'organisation pendant le calcul de M{n+1} ; contrainte d'unicité en base | Deux créations simultanées n'obtiennent pas le même numéro. |
+| Montants | Champ acceptant « 1 500,50 » (espaces de milliers, virgule décimale) | Saisie naturelle en français ; le champ standard de Django refusait ce format. |

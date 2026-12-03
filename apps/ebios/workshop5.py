@@ -13,6 +13,7 @@ from django.db.models import Max, Prefetch
 from apps.risk_core import risks as rules
 from apps.risk_core.models import Risk, RiskStudy, TreatmentStrategy
 from apps.risk_core.scales import is_acceptable
+from apps.treatment.models import SecurityMeasure
 
 from .models import OperationalScenario, StrategicScenario
 from .workshop1 import Check
@@ -236,7 +237,12 @@ def workshop5_content(study: RiskStudy) -> dict:
             Prefetch(
                 "strategic_scenario__operational_scenarios",
                 queryset=OperationalScenario.objects.only("id", "strategic_scenario_id"),
-            )
+            ),
+            # Mesures du plan de traitement qui couvrent chaque risque (EF-24 CA3).
+            Prefetch(
+                "measures",
+                queryset=SecurityMeasure.objects.filter(is_archived=False).order_by("number"),
+            ),
         )
         .order_by("number")
     )
