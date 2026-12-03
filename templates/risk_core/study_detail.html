@@ -83,6 +83,7 @@
             {% endif %}
         {% endfor %}
     </ol>
+    <p><a class="btn" href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">Registre des risques de l'étude</a></p>
 
     <div class="page-header section-header">
         <h2>Échelles de cotation</h2>

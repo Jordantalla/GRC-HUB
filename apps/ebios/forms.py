@@ -22,6 +22,7 @@ from .models import (
     FearedEvent,
     ImpactCategory,
     Mission,
+    OperationalScenario,
     RiskOriginPair,
     SecurityBaselineItem,
     Stakeholder,
@@ -272,6 +273,47 @@ class StrategicScenarioForm(_StudyItemForm):
         self.fields["stakeholders"].queryset = Stakeholder.objects.filter(study=self.study)
 
 
+# --------------------------------------------------------------------------- #
+# Atelier 4                                                                   #
+# --------------------------------------------------------------------------- #
+
+
+class OperationalScenarioForm(_StudyItemForm):
+    likelihood = forms.TypedChoiceField(label="Vraisemblance", coerce=int)
+
+    class Meta:
+        model = OperationalScenario
+        fields = KINDS["scenarios-operationnels"].fields
+        widgets = {
+            "operating_mode": TEXTAREA,
+            "likelihood_justification": TEXTAREA,
+            "supporting_assets": forms.CheckboxSelectMultiple,
+        }
+        help_texts = {
+            "name": "Exemple : « Hameçonnage du compte de télémaintenance puis chiffrement ».",
+            "operating_mode": "Étapes techniques : reconnaissance, intrusion, propagation, "
+            "action sur l'objectif.",
+            "supporting_assets": "Cochez les biens supports que l'attaquant exploite ou atteint.",
+            "likelihood_justification": "Facilité d'exécution, vulnérabilités connues, mesures "
+            "déjà en place...",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["strategic_scenario"].queryset = StrategicScenario.objects.filter(
+            study=self.study
+        )
+        self.fields["supporting_assets"].queryset = SupportingAsset.objects.filter(study=self.study)
+        # Niveaux et libellés de l'ÉCHELLE DE L'ÉTUDE.
+        self.fields["likelihood"].choices = [
+            ("", "— Choisir —"),
+            *[
+                (n, f"V{n} — {level['label']}")
+                for n, level in enumerate(self.study.scales.likelihood_levels, start=1)
+            ],
+        ]
+
+
 class ThresholdsForm(forms.Form):
     """Seuils de zone de la cartographie de menace (EF-22 CA2)."""
 
@@ -316,4 +358,5 @@ FORMS: dict[str, type[_StudyItemForm]] = {
     "sources-de-risque": RiskOriginPairForm,
     "parties-prenantes": StakeholderForm,
     "scenarios-strategiques": StrategicScenarioForm,
+    "scenarios-operationnels": OperationalScenarioForm,
 }

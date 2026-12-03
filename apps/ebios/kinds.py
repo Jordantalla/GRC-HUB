@@ -135,5 +135,23 @@ KINDS: dict[str, ItemKind] = {
             foreign_keys=("risk_origin_pair", "feared_event"),
             many_to_many=("stakeholders",),
         ),
+        # --- Atelier 4 ---
+        ItemKind(
+            "scenarios-operationnels",
+            m.OperationalScenario,
+            "scénario opérationnel",
+            False,
+            (
+                "name",
+                "strategic_scenario",
+                "operating_mode",
+                "supporting_assets",
+                "likelihood",
+                "likelihood_justification",
+            ),
+            workshop=4,
+            foreign_keys=("strategic_scenario",),
+            many_to_many=("supporting_assets",),
+        ),
     ]
 }

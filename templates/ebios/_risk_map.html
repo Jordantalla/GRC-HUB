@@ -1,0 +1,12 @@
+{# Matrice de synthèse : vrai tableau HTML ; chaque case donne son niveau EN TEXTE et les risques qui s'y trouvent. #}
+<div class="table-wrapper matrix-wrapper">
+    <table class="matrix risk-map">
+        <caption>{{ caption }}</caption>
+        <thead><tr><td></td>{% for level in study.scales.likelihood_levels %}<th scope="col">V{{ forloop.counter }}<br><span class="small">{{ level.label }}</span></th>{% endfor %}</tr></thead>
+        <tbody>{% for row in rows %}<tr>
+            <th scope="row">G{{ row.gravity }}<br><span class="small">{{ row.label }}</span></th>
+            {% for cell in row.cells %}<td><span class="risk risk-{{ cell.level }}">{{ cell.level.label }}</span>
+                {% if cell.risks %}<span class="map-risks">{{ cell.risks|join:", " }}</span>{% endif %}</td>{% endfor %}
+        </tr>{% endfor %}</tbody>
+    </table>
+</div>

@@ -354,3 +354,14 @@ tbody tr:last-child td { border-bottom: none; }
 .legend-swatch.radar-zone-DANGER { background: #fbd9c6; }
 .legend-dot { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--color-text); }
 .legend-ring { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 3px solid var(--color-text); }
+
+/* ---------- Ateliers 4 et 5, registre des risques ---------- */
+.op-group { margin-bottom: var(--space-4); }
+.op-group .card-title { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.risk-maps { display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 40rem), 1fr));
+    margin-bottom: var(--space-6); }
+.risk-map td { vertical-align: top; }
+.map-risks { display: block; margin-top: var(--space-1); font-weight: 700; font-size: var(--text-sm); }
+.filters { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; margin-bottom: var(--space-3); }
+.filters .field { margin: 0; min-width: 10rem; }
+.filters-actions { display: flex; gap: var(--space-2); }

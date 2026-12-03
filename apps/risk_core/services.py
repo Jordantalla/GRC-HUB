@@ -1,5 +1,6 @@
 """
-Règles métier des études de risques (EF-10, EF-11, RM-8).
+Règles métier des études de risques et du registre des risques
+(EF-10, EF-11, EF-12, EF-24, EF-31 CA1, RM-1, RM-4, RM-8).
 
 Même schéma que apps/organizations/services.py — chaque fonction :
 1. vérifie la permission de l'ACTEUR (défense en profondeur) ;
@@ -24,8 +25,9 @@ from apps.audit_log.services import record_event
 from apps.organizations.models import Membership
 from apps.organizations.permissions import Perm, require_permission
 
+from . import risks as rules
 from . import scales
-from .models import RatingScaleSet, RiskStudy, StudyStatus
+from .models import RatingScaleSet, Risk, RiskStudy, StudyStatus, TreatmentStrategy
 
 
 class StudyError(Exception):
@@ -211,6 +213,10 @@ def update_scales(
         for field, value in new_values.items():
             setattr(scale_set, field, value)
         scale_set.save()
+        # La matrice a pu changer : les niveaux STOCKÉS des risques sont recalculés.
+        for risk in Risk.objects.filter(study=study).select_for_update():
+            if _refresh_levels(risk, scale_set):
+                risk.save()
         _touch(study, actor, [])
         _audit(AuditAction.STUDY_SCALES_UPDATED, actor, study, {"champs": changed})
     return scale_set
@@ -299,6 +305,20 @@ def create_new_version(*, actor: Membership, study: RiskStudy) -> RiskStudy:
         matrix=source_scales.matrix,
         acceptance_threshold=source_scales.acceptance_threshold,
     )
+    # Registre des risques : même numéro (R1, R2...) dans la nouvelle version, ce
+    # qui permet aux méthodes de relier leurs propres objets aux risques copiés.
+    for old in Risk.objects.filter(study=source).order_by("number"):
+        Risk.objects.create(
+            **{
+                f.name: getattr(old, f.name)
+                for f in Risk._meta.concrete_fields
+                if f.name in RISK_COPIED_FIELDS
+            },
+            organization=new_study.organization,
+            study=new_study,
+            created_by=actor.user,
+            updated_by=actor.user,
+        )
     # Copie du contenu des méthodes (ateliers...), dans la MÊME transaction :
     # si une copie échoue, la nouvelle version n'est pas créée du tout.
     for copier in _version_copiers:
@@ -335,3 +355,169 @@ def restore_study(*, actor: Membership, study: RiskStudy) -> RiskStudy:
     _touch(study, actor, ["is_archived"])
     _audit(AuditAction.STUDY_RESTORED, actor, study)
     return study
+
+
+# --------------------------------------------------------------------------- #
+# Registre des risques                                                        #
+# --------------------------------------------------------------------------- #
+
+# Champs saisis par l'analyste (LISTE BLANCHE) ; les autres sont calculés.
+RISK_EDITABLE_FIELDS = (
+    "owner",
+    "likelihood_override",
+    "override_justification",
+    "treatment_strategy",
+    "treatment_justification",
+    "residual_gravity",
+    "residual_likelihood",
+    "residual_justification",
+)
+RISK_COPIED_FIELDS = (
+    "number",
+    "name",
+    "gravity",
+    "computed_likelihood",
+    "likelihood",
+    "level",
+    "is_archived",
+    "residual_level",
+    *RISK_EDITABLE_FIELDS,
+)
+
+
+def _refresh_levels(risk: Risk, scale_set: RatingScaleSet) -> bool:
+    """
+    Recalcule les valeurs dérivées (vraisemblance effective, niveaux).
+    Renvoie True si quelque chose a changé.
+    """
+    before = (risk.likelihood, risk.level, risk.residual_level)
+    risk.likelihood = rules.effective_likelihood(risk.computed_likelihood, risk.likelihood_override)
+    level = rules.level_or_none(scale_set.matrix, risk.gravity, risk.likelihood)
+    risk.level = level or ""
+    residual = rules.level_or_none(
+        scale_set.matrix, risk.residual_gravity, risk.residual_likelihood
+    )
+    risk.residual_level = residual or ""
+    return before != (risk.likelihood, risk.level, risk.residual_level)
+
+
+def _residual_still_valid(risk: Risk) -> bool:
+    """L'évaluation résiduelle ne peut pas dépasser une évaluation initiale qui a baissé."""
+    if risk.residual_gravity is None:
+        return True
+    return (
+        risk.likelihood is not None
+        and risk.residual_gravity <= risk.gravity
+        and risk.residual_likelihood <= risk.likelihood
+    )
+
+
+def create_method_risk(
+    *, actor: Membership, study: RiskStudy, name: str, gravity: int, computed_likelihood
+) -> Risk:
+    """
+    Crée un risque à partir de l'évaluation d'une méthode (EBIOS RM...).
+    À appeler DANS la transaction de la méthode, étude déjà verrouillée ; la trace
+    d'audit est écrite par l'appelant (une seule pour toute la mise à jour).
+    """
+    last = Risk.objects.filter(study=study).order_by("-number").first()
+    risk = Risk(
+        organization=study.organization,
+        study=study,
+        number=(last.number + 1) if last else 1,
+        name=name[:200],
+        gravity=gravity,
+        computed_likelihood=computed_likelihood,
+        created_by=actor.user,
+        updated_by=actor.user,
+    )
+    _refresh_levels(risk, study.scales)
+    risk.save()
+    return risk
+
+
+def refresh_method_risk(
+    *, actor: Membership, risk: Risk, name: str, gravity: int, computed_likelihood
+) -> list[str]:
+    """
+    Met à jour l'évaluation initiale d'un risque depuis sa méthode. Renvoie les
+    changements (texte lisible) ; une évaluation résiduelle devenue incohérente est
+    effacée et signalée (sa justification est conservée pour être revue).
+    """
+    changes = []
+    if risk.name != name[:200]:
+        risk.name = name[:200]
+        changes.append("intitulé")
+    if risk.gravity != gravity:
+        changes.append(f"gravité G{risk.gravity} → G{gravity}")
+        risk.gravity = gravity
+    if risk.computed_likelihood != computed_likelihood:
+        old = f"V{risk.computed_likelihood}" if risk.computed_likelihood else "non évaluée"
+        new = f"V{computed_likelihood}" if computed_likelihood else "non évaluée"
+        changes.append(f"vraisemblance calculée {old} → {new}")
+        risk.computed_likelihood = computed_likelihood
+    _refresh_levels(risk, risk.study.scales)
+    if not _residual_still_valid(risk):
+        risk.residual_gravity = risk.residual_likelihood = None
+        risk.residual_level = ""
+        changes.append("évaluation résiduelle à refaire")
+    if changes:
+        risk.updated_by = actor.user
+        risk.save()
+    return changes
+
+
+@transaction.atomic
+def update_risk(*, actor: Membership, study: RiskStudy, risk: Risk, data: dict) -> Risk:
+    """Saisie de l'analyste : vraisemblance retenue, traitement, évaluation résiduelle."""
+    study = lock_editable_study(actor, study)
+    risk = Risk.objects.select_for_update().filter(study=study, pk=risk.pk).first()
+    if risk is None:
+        raise PermissionDenied
+    unexpected = set(data) - set(RISK_EDITABLE_FIELDS)
+    if unexpected:
+        raise PermissionDenied(f"Champs non autorisés : {sorted(unexpected)}")
+    data = {
+        key: (value.strip() if isinstance(value, str) else value) for key, value in data.items()
+    }
+    merged = {f: data.get(f, getattr(risk, f)) for f in RISK_EDITABLE_FIELDS}
+    try:
+        rules.check_override(merged["likelihood_override"], merged["override_justification"])
+        likelihood = rules.effective_likelihood(
+            risk.computed_likelihood, merged["likelihood_override"]
+        )
+        rules.check_strategy(
+            merged["treatment_strategy"],
+            merged["treatment_justification"],
+            TreatmentStrategy.values,
+        )
+        rules.check_residual(
+            gravity=risk.gravity,
+            likelihood=likelihood,
+            residual_gravity=merged["residual_gravity"],
+            residual_likelihood=merged["residual_likelihood"],
+            justification=merged["residual_justification"],
+        )
+    except rules.RiskRuleError as error:
+        raise StudyError(str(error)) from error
+
+    changed = [f for f in RISK_EDITABLE_FIELDS if getattr(risk, f) != merged[f]]
+    if not changed:
+        return risk
+    for field in changed:
+        setattr(risk, field, merged[field])
+    _refresh_levels(risk, study.scales)
+    risk.updated_by = actor.user
+    risk.save()
+    record_event(
+        action=AuditAction.RISK_UPDATED,
+        actor=actor.user,
+        organization=actor.organization,
+        target=risk,
+        target_repr=str(risk),
+        changes={
+            "element": "risque",
+            "champs": [str(Risk._meta.get_field(f).verbose_name) for f in changed],
+        },
+    )
+    return risk

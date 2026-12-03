@@ -120,3 +120,135 @@ class ScalesForm(forms.Form):
             # Erreur générale affichée en haut du formulaire ; la saisie est conservée.
             raise forms.ValidationError(str(error)) from error
         return data
+
+
+# --------------------------------------------------------------------------- #
+# Registre des risques                                                        #
+# --------------------------------------------------------------------------- #
+
+TEXTAREA = forms.Textarea(attrs={"rows": 3})
+
+
+def _scale_choices(levels, prefix: str, empty: str):
+    return [("", empty)] + [
+        (n, f"{prefix}{n} — {level['label']}") for n, level in enumerate(levels, start=1)
+    ]
+
+
+def _optional_level(label: str, help_text: str = "") -> forms.TypedChoiceField:
+    return forms.TypedChoiceField(
+        label=label, coerce=int, empty_value=None, required=False, help_text=help_text
+    )
+
+
+class RiskForm(forms.Form):
+    """Décisions de l'analyste sur un risque (atelier 5, EF-24 CA2, EF-31 CA1)."""
+
+    section_layout = [
+        ("Vraisemblance", ("likelihood_override", "override_justification")),
+        ("Traitement", ("owner", "treatment_strategy", "treatment_justification")),
+        (
+            "Risque résiduel (après traitement)",
+            ("residual_gravity", "residual_likelihood", "residual_justification"),
+        ),
+    ]
+
+    likelihood_override = _optional_level(
+        "Vraisemblance retenue",
+        "Laissez « Calculée » pour reprendre le scénario opérationnel le plus vraisemblable.",
+    )
+    override_justification = forms.CharField(
+        label="Justification de la vraisemblance retenue",
+        required=False,
+        max_length=4000,
+        widget=TEXTAREA,
+    )
+    owner = forms.CharField(
+        label="Propriétaire du risque",
+        required=False,
+        max_length=150,
+        help_text="Entité ou fonction responsable, par exemple « Direction des soins ».",
+    )
+    treatment_strategy = forms.ChoiceField(label="Stratégie de traitement", required=False)
+    treatment_justification = forms.CharField(
+        label="Justification de la stratégie",
+        required=False,
+        max_length=4000,
+        widget=TEXTAREA,
+        help_text="Obligatoire pour « Accepter ».",
+    )
+    residual_gravity = _optional_level("Gravité résiduelle")
+    residual_likelihood = _optional_level("Vraisemblance résiduelle")
+    residual_justification = forms.CharField(
+        label="Justification du risque résiduel",
+        required=False,
+        max_length=4000,
+        widget=TEXTAREA,
+        help_text="Mesures prises en compte pour estimer le risque après traitement.",
+    )
+
+    def __init__(self, *args, scale_set: RatingScaleSet, computed_likelihood=None, **kwargs):
+        from .models import TreatmentStrategy  # import local : modèles chargés
+
+        super().__init__(*args, **kwargs)
+        computed = f"V{computed_likelihood}" if computed_likelihood else "non évaluée"
+        self.fields["likelihood_override"].choices = _scale_choices(
+            scale_set.likelihood_levels, "V", f"— Calculée ({computed}) —"
+        )
+        self.fields["residual_gravity"].choices = _scale_choices(
+            scale_set.gravity_levels, "G", "— Non évaluée —"
+        )
+        self.fields["residual_likelihood"].choices = _scale_choices(
+            scale_set.likelihood_levels, "V", "— Non évaluée —"
+        )
+        self.fields["treatment_strategy"].choices = [
+            ("", "— À décider —"),
+            *TreatmentStrategy.choices,
+        ]
+
+    def sections(self):
+        return [
+            {"title": title, "fields": [self[name] for name in names]}
+            for title, names in self.section_layout
+        ]
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("likelihood_override") and not cleaned.get("override_justification"):
+            self.add_error("override_justification", "Justifiez la vraisemblance retenue.")
+        if cleaned.get("treatment_strategy") == "ACCEPT" and not cleaned.get(
+            "treatment_justification"
+        ):
+            self.add_error("treatment_justification", "Justifiez l'acceptation de ce risque.")
+        residual = [cleaned.get("residual_gravity"), cleaned.get("residual_likelihood")]
+        if any(v is not None for v in residual) and None in residual:
+            missing = "residual_gravity" if residual[0] is None else "residual_likelihood"
+            self.add_error(missing, "Renseignez la gravité ET la vraisemblance résiduelles.")
+        return cleaned
+
+
+class RegisterFilterForm(forms.Form):
+    """Filtres et tri du registre (EF-12 CA2), transmis dans l'adresse (GET)."""
+
+    SORTS = [
+        ("number", "Référence"),
+        ("level", "Niveau initial (du plus élevé)"),
+        ("residual", "Niveau résiduel (du plus élevé)"),
+        ("owner", "Propriétaire"),
+    ]
+    level = forms.ChoiceField(label="Niveau initial", required=False)
+    strategy = forms.ChoiceField(label="Traitement", required=False)
+    owner = forms.ChoiceField(label="Propriétaire", required=False)
+    sort = forms.ChoiceField(label="Trier par", required=False, choices=SORTS)
+
+    def __init__(self, *args, owners=(), **kwargs):
+        from .models import TreatmentStrategy
+
+        super().__init__(*args, **kwargs)
+        self.fields["level"].choices = [("", "Tous"), *RiskLevel.choices]
+        self.fields["strategy"].choices = [
+            ("", "Toutes"),
+            ("NONE", "À décider"),
+            *TreatmentStrategy.choices,
+        ]
+        self.fields["owner"].choices = [("", "Tous"), *[(o, o) for o in owners]]

@@ -4,5 +4,7 @@
         <li><a href="{% url 'ebios:workshop1' org_id=organization.id study_id=study.id %}"{% if workshop_number == 1 %} aria-current="page"{% endif %}>1. Cadrage et socle</a></li>
         <li><a href="{% url 'ebios:workshop2' org_id=organization.id study_id=study.id %}"{% if workshop_number == 2 %} aria-current="page"{% endif %}>2. Sources de risque</a></li>
         <li><a href="{% url 'ebios:workshop3' org_id=organization.id study_id=study.id %}"{% if workshop_number == 3 %} aria-current="page"{% endif %}>3. Scénarios stratégiques</a></li>
+        <li><a href="{% url 'ebios:workshop4' org_id=organization.id study_id=study.id %}"{% if workshop_number == 4 %} aria-current="page"{% endif %}>4. Scénarios opérationnels</a></li>
+        <li><a href="{% url 'ebios:workshop5' org_id=organization.id study_id=study.id %}"{% if workshop_number == 5 %} aria-current="page"{% endif %}>5. Traitement du risque</a></li>
     </ol>
 </nav>

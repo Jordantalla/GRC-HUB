@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Modifier {{ risk.reference }} — {{ study }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> ›
+       <a href="{{ cancel_url }}">Registre des risques</a></p>
+    <h1>{{ risk }}</h1>
+    <dl class="summary">
+        <div><dt>Gravité (événement redouté)</dt><dd><span class="gravity gravity-{{ risk.gravity }}">G{{ risk.gravity }}</span></dd></div>
+        <div><dt>Vraisemblance calculée</dt><dd>{% if risk.computed_likelihood %}V{{ risk.computed_likelihood }}{% else %}Non évaluée (aucun scénario opérationnel){% endif %}</dd></div>
+        <div><dt>Niveau initial</dt><dd>{% include "risk_core/_risk_level.html" with level=risk.level %}</dd></div>
+    </dl>
+    <details class="help-box"><summary>Aide méthodologique</summary>
+        <p>Réduire : mettre en place des mesures. Transférer : partager le risque (assurance, contrat). Éviter : renoncer à l'activité à l'origine du risque. Accepter : conserver le risque en l'état, de façon justifiée. Le risque résiduel est celui qui subsiste une fois le traitement appliqué ; il ne peut pas dépasser le risque initial.</p>
+    </details>
+    <form method="post" class="form" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_errors.html" %}
+        {% for section in form.sections %}
+            <fieldset class="fieldset form-section">
+                <legend>{{ section.title }}</legend>
+                {% for field in section.fields %}{% include "includes/field.html" %}{% endfor %}
+            </fieldset>
+        {% endfor %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

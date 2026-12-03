@@ -24,7 +24,7 @@ from django.db import models
 from django.db.models import F, Q
 
 from apps.organizations.models import OrganizationScopedModel
-from apps.risk_core.models import RiskStudy
+from apps.risk_core.models import Risk, RiskStudy
 from apps.risk_core.scales import LEVEL_COUNT
 
 
@@ -439,6 +439,16 @@ class StrategicScenario(StudyItem):
         blank=True,
         verbose_name="parties prenantes empruntées",
     )
+    # Risque du registre issu de ce scénario (atelier 5). La méthode pointe vers le
+    # noyau, jamais l'inverse ; rempli par la mise à jour du registre.
+    risk = models.OneToOneField(
+        Risk,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="strategic_scenario",
+        verbose_name="risque",
+    )
 
     class Meta:
         verbose_name = "scénario stratégique"
@@ -480,3 +490,46 @@ class ThreatThresholds(OrganizationScopedModel):
 
     def __str__(self) -> str:
         return f"Seuils : danger ≥ {self.danger}, contrôle ≥ {self.control}"
+
+
+# =========================================================================== #
+# Atelier 4 — Scénarios opérationnels (EF-23)                                 #
+# =========================================================================== #
+#
+# Un SCÉNARIO OPÉRATIONNEL décrit techniquement COMMENT un scénario stratégique se
+# réalise : mode opératoire (étapes d'attaque) et biens supports visés. Sa
+# VRAISEMBLANCE (V1 à V4) est cotée et justifiée ; le risque prendra la plus forte
+# vraisemblance de ses scénarios opérationnels (RM-4).
+
+
+class OperationalScenario(StudyItem):
+    name = models.CharField("intitulé", max_length=200)
+    strategic_scenario = models.ForeignKey(
+        StrategicScenario,
+        on_delete=models.PROTECT,
+        related_name="operational_scenarios",
+        verbose_name="scénario stratégique",
+    )
+    operating_mode = models.TextField("mode opératoire")
+    supporting_assets = models.ManyToManyField(
+        SupportingAsset,
+        related_name="operational_scenarios",
+        blank=True,
+        verbose_name="biens supports visés",
+    )
+    likelihood = models.PositiveSmallIntegerField("vraisemblance")
+    likelihood_justification = models.TextField("justification de la vraisemblance")
+
+    class Meta:
+        verbose_name = "scénario opérationnel"
+        verbose_name_plural = "scénarios opérationnels"
+        ordering = ["strategic_scenario__name", "-likelihood", "name"]
+        constraints = [
+            _level_range("likelihood", "op_likelihood_range"),
+            models.CheckConstraint(
+                condition=~Q(likelihood_justification=""), name="op_likelihood_justified"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name

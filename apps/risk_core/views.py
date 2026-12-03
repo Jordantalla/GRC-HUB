@@ -15,9 +15,9 @@ from django.views.generic import FormView, TemplateView
 from apps.organizations.access import OrganizationAccessMixin
 from apps.organizations.permissions import Perm
 
-from . import selectors, services
-from .forms import ScalesForm, StudyForm
-from .models import StudyStatus
+from . import scales, selectors, services
+from .forms import RegisterFilterForm, RiskForm, ScalesForm, StudyForm
+from .models import Risk, StudyStatus
 from .scales import RiskLevel
 
 # Ateliers EBIOS RM, affichés comme un parcours guidé (EF-20 à EF-24).
@@ -37,8 +37,18 @@ WORKSHOPS = [
         "Écosystème, parties prenantes et chemins d'attaque.",
         "ebios:workshop3",
     ),
-    (4, "Scénarios opérationnels", "Modes opératoires techniques et vraisemblance.", None),
-    (5, "Traitement du risque", "Synthèse des risques et stratégie de traitement.", None),
+    (
+        4,
+        "Scénarios opérationnels",
+        "Modes opératoires techniques et vraisemblance.",
+        "ebios:workshop4",
+    ),
+    (
+        5,
+        "Traitement du risque",
+        "Synthèse des risques et stratégie de traitement.",
+        "ebios:workshop5",
+    ),
 ]
 
 
@@ -253,3 +263,92 @@ class StudyValidateView(StudyMixin, TemplateView):
         else:
             messages.success(request, "L'étude est validée. Elle est désormais figée.")
         return HttpResponseRedirect(study_url(study))
+
+
+# --------------------------------------------------------------------------- #
+# Registre des risques (EF-12)                                                #
+# --------------------------------------------------------------------------- #
+
+
+def register_url(study) -> str:
+    return study_url(study, "register")
+
+
+class RegisterView(StudyMixin, TemplateView):
+    """Registre d'une étude : consultation par tous les membres, filtres et tri (GET)."""
+
+    required_permission = Perm.STUDY_VIEW
+    template_name = "risk_core/register.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        study = context["study"]
+        owners = sorted(
+            {o for o in Risk.objects.filter(study=study).values_list("owner", flat=True) if o}
+        )
+        form = RegisterFilterForm(self.request.GET or None, owners=owners)
+        filters = form.cleaned_data if form.is_valid() else {}
+        risks = list(
+            selectors.risks_of(
+                study,
+                level=filters.get("level", ""),
+                strategy=filters.get("strategy", ""),
+                owner=filters.get("owner", ""),
+                sort=filters.get("sort") or "number",
+            )
+        )
+        scale_set = study.scales
+        for risk in risks:
+            risk.acceptable = bool(risk.level) and scales.is_acceptable(
+                risk.level, scale_set.acceptance_threshold
+            )
+        context.update(
+            filter_form=form,
+            risks=risks,
+            total=Risk.objects.filter(study=study).count(),
+            filtered=bool(self.request.GET),
+            threshold=RiskLevel(scale_set.acceptance_threshold),
+        )
+        return context
+
+
+class RiskUpdateView(EditableStudyMixin, FormView):
+    template_name = "risk_core/risk_form.html"
+    form_class = RiskForm
+
+    def get_risk(self):
+        if not hasattr(self, "_risk"):
+            risk = selectors.get_risk(self.get_study(), self.kwargs["risk_id"])
+            if risk is None:
+                raise Http404("Risque introuvable.")
+            self._risk = risk
+        return self._risk
+
+    def success_url(self) -> str:
+        return f"{register_url(self.get_study())}#{self.get_risk().reference}"
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        risk = self.get_risk()
+        kwargs["scale_set"] = self.get_study().scales
+        kwargs["computed_likelihood"] = risk.computed_likelihood
+        kwargs["initial"] = {f: getattr(risk, f) for f in services.RISK_EDITABLE_FIELDS}
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["risk"] = self.get_risk()
+        context["cancel_url"] = self.success_url()
+        return context
+
+    def form_valid(self, form):
+        data = {f: form.cleaned_data[f] for f in services.RISK_EDITABLE_FIELDS}
+        try:
+            services.update_risk(
+                actor=self.membership, study=self.get_study(), risk=self.get_risk(), data=data
+            )
+        except services.StudyError as error:
+            form.add_error(None, str(error))
+            return self.form_invalid(form)
+        messages.success(self.request, f"Le risque {self.get_risk().reference} a été enregistré.")
+        return HttpResponseRedirect(self.success_url())

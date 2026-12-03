@@ -144,8 +144,8 @@ erDiagram
 | `Stakeholder` | nom, catégorie, rôle, dépendance, pénétration, maturité cyber, confiance (1–4), mesures sur l'écosystème, cotation résiduelle (4 valeurs, tout ou rien) ; niveau de menace **calculé** à l'affichage |
 | `ThreatThresholds` | une par étude (facultative) : seuils des zones de danger et de contrôle ; valeurs par défaut 2,5 et 1 |
 | `StrategicScenario` | intitulé, couple SR/OV **retenu**, événement redouté, chemin d'attaque, parties prenantes empruntées ; gravité **dérivée** (RM-3) |
-| `OperationalScenario` | scénario stratégique, mode opératoire, vraisemblance, justification |
-| `Risk` | étude, scénario source, gravité, vraisemblance, niveau (calculés), stratégie de traitement, valeurs résiduelles, statut |
+| `OperationalScenario` | intitulé, scénario stratégique, mode opératoire, biens supports visés, vraisemblance (V1-V4), justification (obligatoire) |
+| `Risk` | étude, numéro (R1, R2… stable entre versions), intitulé, gravité, vraisemblance calculée (RM-4), vraisemblance retenue + justification, vraisemblance et niveau **stockés** (recalculés), propriétaire, stratégie de traitement + justification, gravité / vraisemblance / niveau résiduels + justification. Le lien vers la méthode est porté par la méthode : `StrategicScenario.risk` (un pour un) |
 
 Le modèle `Risk` est **indépendant de la méthode** : en V2, MEHARI alimentera le même registre
 (lien générique vers son objet source), ce qui permet un tableau de bord et un plan de
@@ -339,3 +339,17 @@ Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
 | Mesures sur l'écosystème (EF-22 CA4) | Champ « mesures » et cotation résiduelle portés par la partie prenante | Suffisant pour recalculer la menace résiduelle (YAGNI) ; un objet « mesure » séparé pourra venir avec le plan de traitement (atelier 5). |
 | Copie des versions | `copy_ebios_content` remplace `copy_workshop1` : ateliers 1 à 3 et seuils, liens reconstruits (couples, événements redoutés, parties prenantes) | Une nouvelle version reste complète et indépendante de la version figée. |
 
+### Étape 3d — EBIOS RM, ateliers 4 et 5, registre des risques (2026-12-03)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Indépendance du registre | `Risk` vit dans `risk_core` ; le lien vers EBIOS est `StrategicScenario.risk` (un pour un, `SET_NULL`) | Le noyau n'importe jamais `ebios` : MEHARI (V2) pourra alimenter le même registre. |
+| Génération du registre | Fonction pure `plan_register_sync` (créations, mises à jour, retraits) ; la page de l'atelier 5 **affiche le plan**, un bouton (POST) l'applique en une transaction et **une** trace d'audit | Aucune création ou suppression implicite de risques pendant la saisie des ateliers ; l'analyste voit et décide. |
+| Vraisemblance (RM-4) | Maximum des scénarios opérationnels (agrégat `Max` en base) ; valeur retenue possible avec justification | Règle de la méthode ; le calcul reste visible à côté de la valeur retenue. |
+| Valeurs dérivées stockées | `likelihood`, `level`, `residual_level` stockés et recalculés à chaque décision, mise à jour du registre et changement de matrice | Tri et filtres en base (EF-12 CA2) ; conforme au §7. |
+| Évaluation résiduelle (EF-31 CA1, partiel) | Gravité ET vraisemblance, justifiées, jamais pires que l'initial ; si une mise à jour du registre la rend incohérente, elle est effacée et signalée (justification conservée) | Pas de résiduel « plus grave » qu'avant traitement ; pas de donnée périmée silencieuse. |
+| Décisions de l'analyste | `update_risk` : liste blanche de 8 champs (gravité, niveau, numéro jamais saisis) ; « accepter » exige une justification | Pas d'affectation massive ; décision d'acceptation argumentée (préparation de `RiskAcceptance`). |
+| Verrouillage | La ligne de l'**étude** est verrouillée par toute écriture ; pas de `FOR UPDATE` sur les requêtes avec agrégat | PostgreSQL refuse `FOR UPDATE` avec `GROUP BY` ; le verrou d'étude sérialise déjà les écrivains. |
+| Tri par niveau | Annotation `Case/When` sur le rang du niveau ; « non évalué » = -1 | Un risque non évalué ne se confond pas avec un risque « Faible ». |
+| Copie des versions | Le noyau copie les risques (même numéro) ; la copie EBIOS relie les scénarios aux **nouveaux** risques par numéro et copie l'atelier 4 | Une nouvelle version est cohérente : son registre est « à jour » dès la copie. |
+| Plan de traitement (EF-24 CA3, EF-30) | Non réalisé : la stratégie est choisie, les mesures viendront avec le module traitement | Découpage en incréments. |

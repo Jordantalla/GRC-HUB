@@ -22,4 +22,10 @@ urlpatterns = [
     ),
     path("<uuid:study_id>/archiver/", views.StudyArchiveView.as_view(), name="archive"),
     path("<uuid:study_id>/restaurer/", views.StudyRestoreView.as_view(), name="restore"),
+    path("<uuid:study_id>/registre/", views.RegisterView.as_view(), name="register"),
+    path(
+        "<uuid:study_id>/registre/<uuid:risk_id>/modifier/",
+        views.RiskUpdateView.as_view(),
+        name="risk_update",
+    ),
 ]

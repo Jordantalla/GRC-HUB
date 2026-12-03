@@ -165,3 +165,108 @@ class RatingScaleSet(models.Model):
                 }
             )
         return rows
+
+
+# =========================================================================== #
+# Registre des risques (EF-12, EF-24)                                         #
+# =========================================================================== #
+#
+# Le risque est INDÉPENDANT DE LA MÉTHODE : c'est la méthode (EBIOS RM ici) qui
+# pointe vers lui (ebios.StrategicScenario.risk), jamais l'inverse. MEHARI pourra
+# alimenter le même registre sans modifier le noyau.
+
+
+class TreatmentStrategy(models.TextChoices):
+    REDUCE = "REDUCE", "Réduire"
+    TRANSFER = "TRANSFER", "Transférer"
+    AVOID = "AVOID", "Éviter"
+    ACCEPT = "ACCEPT", "Accepter"
+
+
+def _rating_range(field: str) -> Q:
+    return Q(**{f"{field}__isnull": True}) | Q(
+        **{f"{field}__gte": 1, f"{field}__lte": scales.LEVEL_COUNT}
+    )
+
+
+class Risk(OrganizationScopedModel):
+    study = models.ForeignKey(
+        RiskStudy, on_delete=models.PROTECT, related_name="risks", verbose_name="étude"
+    )
+    number = models.PositiveIntegerField("numéro")  # R1, R2... stable dans l'étude
+    name = models.CharField("intitulé", max_length=200)
+
+    # --- Évaluation initiale (alimentée par la méthode) ---
+    gravity = models.PositiveSmallIntegerField("gravité")
+    computed_likelihood = models.PositiveSmallIntegerField(
+        "vraisemblance calculée", null=True, blank=True
+    )
+    likelihood_override = models.PositiveSmallIntegerField(
+        "vraisemblance retenue", null=True, blank=True
+    )
+    override_justification = models.TextField(
+        "justification de la vraisemblance retenue", blank=True
+    )
+    # Valeurs DÉRIVÉES, stockées pour trier et filtrer le registre (ARCHITECTURE §7) ;
+    # toujours recalculées par les services (jamais saisies).
+    likelihood = models.PositiveSmallIntegerField("vraisemblance", null=True, blank=True)
+    level = models.CharField(
+        "niveau de risque", max_length=10, choices=RiskLevel.choices, blank=True
+    )
+
+    # --- Traitement (atelier 5) ---
+    owner = models.CharField("propriétaire du risque", max_length=150, blank=True)
+    treatment_strategy = models.CharField(
+        "stratégie de traitement", max_length=10, choices=TreatmentStrategy.choices, blank=True
+    )
+    treatment_justification = models.TextField("justification de la stratégie", blank=True)
+
+    # --- Évaluation résiduelle (EF-31 CA1) ---
+    residual_gravity = models.PositiveSmallIntegerField("gravité résiduelle", null=True, blank=True)
+    residual_likelihood = models.PositiveSmallIntegerField(
+        "vraisemblance résiduelle", null=True, blank=True
+    )
+    residual_justification = models.TextField("justification du risque résiduel", blank=True)
+    residual_level = models.CharField(
+        "niveau résiduel", max_length=10, choices=RiskLevel.choices, blank=True
+    )
+
+    class Meta:
+        verbose_name = "risque"
+        verbose_name_plural = "risques"
+        ordering = ["study", "number"]
+        constraints = [
+            models.UniqueConstraint(fields=["study", "number"], name="risk_number_unique"),
+            models.CheckConstraint(
+                condition=Q(gravity__gte=1, gravity__lte=scales.LEVEL_COUNT),
+                name="risk_gravity_range",
+            ),
+            *[
+                models.CheckConstraint(condition=_rating_range(f), name=f"risk_{f}_range")
+                for f in (
+                    "computed_likelihood",
+                    "likelihood_override",
+                    "likelihood",
+                    "residual_gravity",
+                    "residual_likelihood",
+                )
+            ],
+            models.CheckConstraint(
+                condition=Q(treatment_strategy="")
+                | Q(treatment_strategy__in=TreatmentStrategy.values),
+                name="risk_strategy_valid",
+            ),
+            # Évaluation résiduelle : les deux valeurs, ou aucune.
+            models.CheckConstraint(
+                condition=Q(residual_gravity__isnull=True, residual_likelihood__isnull=True)
+                | Q(residual_gravity__isnull=False, residual_likelihood__isnull=False),
+                name="risk_residual_complete",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"R{self.number} — {self.name}"
+
+    @property
+    def reference(self) -> str:
+        return f"R{self.number}"

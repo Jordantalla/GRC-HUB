@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Atelier 5 — {{ study }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a> ›
+       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> › Atelier 5</p>
+    {% include "ebios/_workshop_nav.html" %}
+    <h1>Atelier 5 — Traitement du risque</h1>
+
+    {% if not study.is_editable %}
+        <div class="alert alert-info"><p><span class="alert-label">Lecture seule :</span> cette étude est validée ou archivée.</p></div>
+    {% endif %}
+
+    {% include "ebios/_completeness.html" %}
+
+    {# ------------------------------------------------------------------ #}
+    <h2 id="registre" tabindex="-1">Mise à jour du registre</h2>
+    <details class="help-box"><summary>Aide méthodologique</summary><p>Chaque scénario stratégique donne un risque. Sa gravité est celle de l'événement redouté ; sa vraisemblance, celle du scénario opérationnel le plus vraisemblable. Quand les ateliers changent, mettez le registre à jour : vos décisions (traitement, propriétaire, risque résiduel) sont conservées.</p></details>
+    {% if plan.has_changes %}
+        <div class="alert alert-warning">
+            <p><span class="alert-label">Le registre n'est pas à jour.</span> Changements prévus :</p>
+            {% if plan.creations %}<p>À créer :</p><ul>{% for c in plan.creations %}<li>{{ c.label }} ({{ c.details|join:", " }})</li>{% endfor %}</ul>{% endif %}
+            {% if plan.updates %}<p>À mettre à jour :</p><ul>{% for c in plan.updates %}<li>{{ c.label }} : {{ c.details|join:" ; " }}</li>{% endfor %}</ul>{% endif %}
+            {% if plan.removals %}<p>À retirer (définitivement, avec les décisions associées) :</p><ul>{% for c in plan.removals %}<li>{{ c.label }} — {{ c.details|join:", " }}</li>{% endfor %}</ul>{% endif %}
+            {% if can.study_edit and study.is_editable %}
+                <form method="post" action="{% url 'ebios:register_sync' org_id=organization.id study_id=study.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary">Appliquer ces changements</button>
+                </form>
+            {% endif %}
+        </div>
+    {% elif risks %}
+        <p><span class="badge badge-ok">À jour</span> Le registre correspond aux scénarios des ateliers 3 et 4.</p>
+    {% else %}
+        {% include "ebios/_empty.html" with text="Aucun scénario stratégique : le registre est vide. Commencez par l'atelier 3." %}
+    {% endif %}
+
+    {# ------------------------------------------------------------------ #}
+    {% if risks %}
+        <h2 id="synthese" tabindex="-1">Synthèse des risques</h2>
+        <div class="risk-maps">
+            {% include "ebios/_risk_map.html" with rows=initial_map caption="Risques initiaux (avant traitement)" %}
+            {% if has_residual %}{% include "ebios/_risk_map.html" with rows=residual_map caption="Risques résiduels (après traitement)" %}{% endif %}
+        </div>
+
+        <h2 id="risques" tabindex="-1">Risques et traitement</h2>
+        <div class="table-wrapper"><table>
+            <caption class="visually-hidden">Risques de l'étude et stratégie de traitement</caption>
+            <thead><tr><th scope="col">Réf.</th><th scope="col">Risque</th><th scope="col">Niveau initial</th><th scope="col">Traitement</th><th scope="col">Niveau résiduel</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>{% for risk in risks %}<tr>
+                <th scope="row">{{ risk.reference }}</th>
+                <td>{{ risk.name }}</td>
+                <td class="nowrap">{% include "risk_core/_risk_level.html" with level=risk.level %}{% if risk.level and not risk.acceptable %}<br><span class="small">Au-dessus du seuil</span>{% endif %}</td>
+                <td>{{ risk.get_treatment_strategy_display|default:"À décider" }}</td>
+                <td class="nowrap">{% include "risk_core/_risk_level.html" with level=risk.residual_level %}</td>
+                <td>{% if can.study_edit and study.is_editable %}<a href="{% url 'risk_core:risk_update' org_id=organization.id study_id=study.id risk_id=risk.id %}">Décider<span class="visually-hidden"> du traitement de {{ risk.reference }}</span></a>{% endif %}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+        <p class="muted small">Le plan de traitement (mesures, échéances, responsables) arrivera avec le module « Plan de traitement ».</p>
+    {% endif %}
+
+    <p class="form-actions">
+        <a class="btn" href="{% url 'ebios:workshop4' org_id=organization.id study_id=study.id %}">← Atelier 4</a>
+        <a class="btn btn-primary" href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">Registre des risques complet</a>
+    </p>
+{% endblock %}

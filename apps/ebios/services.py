@@ -1,5 +1,5 @@
 """
-Règles métier des ateliers 1 à 3 d'EBIOS RM (EF-20, EF-21, EF-22).
+Règles métier des ateliers 1 à 5 d'EBIOS RM (EF-20 à EF-24).
 
 Toute modification :
 1. passe par risk_core.services.lock_editable_study() : droit de modifier,
@@ -20,7 +20,8 @@ from django.db.models import ProtectedError
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
 from apps.organizations.models import Membership
-from apps.risk_core.models import RiskStudy
+from apps.risk_core import services as core
+from apps.risk_core.models import Risk, RiskStudy
 from apps.risk_core.scales import LEVEL_COUNT
 from apps.risk_core.services import StudyError, lock_editable_study
 
@@ -33,6 +34,7 @@ from .models import (
     FearedEvent,
     ImpactCategory,
     Mission,
+    OperationalScenario,
     RiskOriginPair,
     SecurityBaselineItem,
     Stakeholder,
@@ -129,12 +131,23 @@ def _check_scenario(study: RiskStudy, data: dict, item) -> None:
         raise StudyError("Choisissez un couple source de risque / objectif visé retenu.")
 
 
+def _check_operational(study: RiskStudy, data: dict, item) -> None:
+    """Atelier 4 : vraisemblance V1 à V4, toujours justifiée (EF-23 CA2)."""
+    value = data.get("likelihood")
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= LEVEL_COUNT:
+        raise StudyError("La vraisemblance doit être un niveau de l'échelle (V1 à V4).")
+    data["likelihood_justification"] = (data.get("likelihood_justification") or "").strip()
+    if not data["likelihood_justification"]:
+        raise StudyError("Justifiez la vraisemblance de ce scénario opérationnel.")
+
+
 # Règles propres à certains types, appliquées après les contrôles communs.
 _RULES = {
     FearedEvent: lambda study, data, item: _check_feared_event(data),
     RiskOriginPair: _check_pair,
     Stakeholder: _check_stakeholder,
     StrategicScenario: _check_scenario,
+    OperationalScenario: _check_operational,
 }
 
 
@@ -299,6 +312,8 @@ def dependents_of(item) -> list[str]:
         return [str(fe) for fe in item.feared_events.all()]
     if isinstance(item, (FearedEvent, RiskOriginPair)):
         return [str(scenario) for scenario in item.scenarios.all()]
+    if isinstance(item, StrategicScenario):
+        return [str(op) for op in item.operational_scenarios.all()]
     return []
 
 
@@ -359,13 +374,87 @@ def update_thresholds(*, actor: Membership, study: RiskStudy, danger, control) -
 
 
 # --------------------------------------------------------------------------- #
+# Atelier 5 : mise à jour du registre des risques                             #
+# --------------------------------------------------------------------------- #
+
+
+@transaction.atomic
+def sync_register(*, actor: Membership, study: RiskStudy) -> dict:
+    """
+    Met le registre en accord avec les scénarios (EF-24 CA1) : un risque par scénario
+    stratégique, gravité de l'événement redouté (RM-3), vraisemblance du scénario
+    opérationnel le plus vraisemblable (RM-4). Les décisions de l'analyste
+    (traitement, propriétaire...) sont conservées. Une seule trace d'audit.
+    """
+    from .workshop5 import (  # import local : évite un cycle
+        plan_register_sync,
+        register_inputs,
+        scenario_inputs,
+    )
+
+    study = lock_editable_study(actor, study)
+    scenarios, risks = register_inputs(study)  # étude déjà verrouillée
+    plan = plan_register_sync(scenario_inputs(scenarios), risks)
+    if not plan.has_changes:
+        raise StudyError("Le registre est déjà à jour.")
+
+    by_id = {scenario.pk: scenario for scenario in scenarios}
+    created, updated = [], []
+    for change in plan.creations:
+        scenario = by_id[change.scenario_id]
+        scenario.risk = core.create_method_risk(
+            actor=actor,
+            study=study,
+            name=scenario.name,
+            gravity=scenario.gravity,
+            computed_likelihood=scenario.computed_likelihood,
+        )
+        scenario.save(update_fields=["risk", "updated_at"])
+        created.append(str(scenario.risk))
+    for change in plan.updates:
+        scenario = by_id[change.scenario_id]
+        details = core.refresh_method_risk(
+            actor=actor,
+            risk=scenario.risk,
+            name=scenario.name,
+            gravity=scenario.gravity,
+            computed_likelihood=scenario.computed_likelihood,
+        )
+        updated.append(f"{scenario.risk.reference} ({', '.join(details)})")
+    removed = []
+    for change in plan.removals:
+        risk = Risk.objects.get(pk=change.risk_id, study=study)
+        removed.append(str(risk))
+        risk.delete()
+
+    summary = {
+        "registre": (
+            f"{len(created)} risque(s) créé(s), {len(updated)} mis à jour, {len(removed)} retiré(s)"
+        ),
+        "crees": created,
+        "mis_a_jour": updated,
+        "retires": removed,
+    }
+    record_event(
+        action=AuditAction.RISK_REGISTER_UPDATED,
+        actor=actor.user,
+        organization=actor.organization,
+        target=study,
+        target_repr=str(study),
+        changes=summary,
+    )
+    return summary
+
+
+# --------------------------------------------------------------------------- #
 # Copie lors d'une nouvelle version d'étude                                   #
 # --------------------------------------------------------------------------- #
 
 
 def copy_ebios_content(source: RiskStudy, target: RiskStudy, actor: Membership) -> None:
     """
-    Copie tout le contenu EBIOS RM (ateliers 1 à 3) dans la nouvelle version.
+    Copie tout le contenu EBIOS RM (ateliers 1 à 4, liens vers le registre) dans la
+    nouvelle version.
 
     Les liens sont RECONSTRUITS vers les copies : la valeur métier copiée pointe
     vers la mission copiée (et non vers l'originale, qui appartient à la version
@@ -392,8 +481,9 @@ def copy_ebios_content(source: RiskStudy, target: RiskStudy, actor: Membership) 
     values = {
         old.pk: clone(old, mission=missions.get(old.mission_id)) for old in of_source(BusinessValue)
     }
+    assets = {}
     for old in of_source(SupportingAsset).prefetch_related("business_values"):
-        new = clone(old)
+        assets[old.pk] = new = clone(old)
         new.business_values.set([values[bv.pk] for bv in old.business_values.all()])
     events = {
         old.pk: clone(old, business_value=values[old.business_value_id])
@@ -405,13 +495,21 @@ def copy_ebios_content(source: RiskStudy, target: RiskStudy, actor: Membership) 
     pairs = {old.pk: clone(old) for old in of_source(RiskOriginPair)}
     # --- Atelier 3 ---
     stakeholders = {old.pk: clone(old) for old in of_source(Stakeholder)}
-    for old in of_source(StrategicScenario).prefetch_related("stakeholders"):
-        new = clone(
+    # Les risques ont déjà été copiés par le noyau, avec le MÊME numéro (R1, R2...).
+    new_risks = {risk.number: risk for risk in Risk.objects.filter(study=target)}
+    scenarios = {}
+    for old in of_source(StrategicScenario).select_related("risk").prefetch_related("stakeholders"):
+        scenarios[old.pk] = new = clone(
             old,
             risk_origin_pair=pairs[old.risk_origin_pair_id],
             feared_event=events[old.feared_event_id],
+            risk=new_risks.get(old.risk.number) if old.risk else None,
         )
         new.stakeholders.set([stakeholders[sh.pk] for sh in old.stakeholders.all()])
+    # --- Atelier 4 ---
+    for old in of_source(OperationalScenario).prefetch_related("supporting_assets"):
+        new = clone(old, strategic_scenario=scenarios[old.strategic_scenario_id])
+        new.supporting_assets.set([assets[a.pk] for a in old.supporting_assets.all()])
     old_thresholds = ThreatThresholds.objects.filter(study=source).first()
     if old_thresholds is not None:
         clone(old_thresholds)
@@ -423,6 +521,7 @@ __all__ = [
     "create_item",
     "delete_item",
     "get_thresholds",
+    "sync_register",
     "update_item",
     "update_thresholds",
 ]

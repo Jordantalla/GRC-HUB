@@ -59,6 +59,9 @@ class AuditAction(models.TextChoices):
         "workshop.thresholds_updated",
         "Seuils de la cartographie de menace modifiés",
     )
+    # --- Registre des risques ---
+    RISK_REGISTER_UPDATED = "risk.register_updated", "Registre des risques mis à jour"
+    RISK_UPDATED = "risk.updated", "Risque modifié"
 
 
 class AuditEventQuerySet(models.QuerySet):

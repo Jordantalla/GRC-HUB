@@ -10,6 +10,7 @@ d'éléments : le type est lu dans l'URL et cherché dans le catalogue KINDS
 from django.contrib import messages
 from django.http import Http404, HttpResponseRedirect
 from django.urls import reverse
+from django.views import View
 from django.views.generic import FormView, TemplateView
 
 from apps.organizations.permissions import Perm
@@ -22,6 +23,8 @@ from .kinds import KINDS
 from .workshop1 import workshop1_content
 from .workshop2 import workshop2_content
 from .workshop3 import workshop3_content
+from .workshop4 import workshop4_content
+from .workshop5 import workshop5_content
 
 # Aide méthodologique de chaque section (ENF-UX-5), rédigée pour l'application.
 HELP = {
@@ -50,6 +53,10 @@ HELP = {
     "scenarios-strategiques": "Un scénario stratégique décrit, à haut niveau, comment un couple "
     "source de risque / objectif visé retenu atteint un événement redouté, directement ou via "
     "des parties prenantes. Sa gravité est celle de l'événement redouté visé.",
+    "scenarios-operationnels": "Un scénario opérationnel décrit techniquement comment un "
+    "scénario stratégique se réalise : mode opératoire et biens supports visés. Sa "
+    "vraisemblance (V1 à V4) doit être justifiée ; le risque reprendra la plus forte "
+    "vraisemblance de ses scénarios opérationnels.",
 }
 
 
@@ -105,6 +112,31 @@ class Workshop3View(_WorkshopView):
         for scenario in context["scenarios"]:
             scenario.gravity_label = labels[scenario.gravity - 1]["label"]
         return context
+
+
+class Workshop4View(_WorkshopView):
+    number = 4
+    content = staticmethod(workshop4_content)
+
+
+class Workshop5View(_WorkshopView):
+    number = 5
+    content = staticmethod(workshop5_content)
+
+
+class RegisterSyncView(EditableStudyMixin, View):
+    """POST uniquement : applique le plan de mise à jour affiché sur la page de l'atelier 5."""
+
+    http_method_names = ["post"]
+
+    def post(self, request, *args, **kwargs):
+        try:
+            summary = services.sync_register(actor=self.membership, study=self.get_study())
+        except StudyError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(request, f"Registre mis à jour : {summary['registre']}.")
+        return HttpResponseRedirect(f"{workshop_url(self.get_study(), 5)}#registre")
 
 
 class ThresholdsView(EditableStudyMixin, FormView):
