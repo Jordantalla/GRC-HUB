@@ -1,0 +1,523 @@
+"""
+Contenu du jeu de démonstration (EF-60). ENTIÈREMENT FICTIF (CA3) : aucune organisation,
+personne ou donnée réelle. Les noms de personnes portent le nom « Démo », les adresses
+utilisent le domaine réservé « .test » (RFC 2606), qui n'existe pas sur Internet.
+
+Ce module ne contient que des DONNÉES ; la construction passe par les services de
+l'application (builder.py), exactement comme une saisie dans l'interface.
+
+Les éléments se référencent par une clé courte (« dpi », « rancon »...) que le
+constructeur remplace par l'objet créé.
+"""
+
+from apps.organizations.models import Nis2Category, Role
+
+ORGANIZATION = {
+    "name": "Clinique des Tilleuls (fictive, démonstration)",
+    "sector": "Santé (fictif)",
+    # Une clinique privée est une entité « importante » au sens de NIS2 (annexe I, santé).
+    "nis2_category": Nis2Category.IMPORTANT,
+}
+
+EMAIL_DOMAIN = "demo-grc.test"
+
+# Un compte par rôle (CA2). Ordre : le RSSI d'abord (il crée l'organisation).
+ACCOUNTS = (
+    (Role.RSSI, "rssi", "Camille Démo"),
+    (Role.RISK_MANAGER, "risques", "Dominique Démo"),
+    (Role.CONTRIBUTOR, "contributeur", "Sacha Démo"),
+    (Role.READER, "lecteur", "Lou Démo"),
+)
+
+# --------------------------------------------------------------------------- #
+# Étude EBIOS RM                                                              #
+# --------------------------------------------------------------------------- #
+
+STUDY = {
+    "name": "Système d'information clinique (démonstration)",
+    "scope": (
+        "Dossier patient informatisé, portail de rendez-vous et échanges avec le "
+        "laboratoire partenaire. Données fictives."
+    ),
+}
+
+MISSIONS = {
+    "soigner": {"name": "Soigner les patients hospitalisés", "description": ""},
+    "consulter": {"name": "Assurer les consultations externes", "description": ""},
+}
+
+BUSINESS_VALUES = {
+    "dossier": {
+        "name": "Dossier patient informatisé",
+        "nature": "INFORMATION",
+        "owner": "Direction des soins",
+        "mission": "soigner",
+        "description": "Antécédents, prescriptions et comptes rendus.",
+    },
+    "rdv": {
+        "name": "Prise de rendez-vous",
+        "nature": "PROCESS",
+        "owner": "Accueil",
+        "mission": "consulter",
+        "description": "",
+    },
+    "analyses": {
+        "name": "Résultats d'analyses",
+        "nature": "INFORMATION",
+        "owner": "Laboratoire",
+        "mission": "soigner",
+        "description": "",
+    },
+}
+
+SUPPORTING_ASSETS = {
+    "serveur": {
+        "name": "Serveur du dossier patient",
+        "asset_type": "HARDWARE",
+        "owner": "DSI",
+        "business_values": ["dossier", "analyses"],
+        "description": "",
+    },
+    "logiciel": {
+        "name": "Logiciel de dossier patient",
+        "asset_type": "SOFTWARE",
+        "owner": "DSI",
+        "business_values": ["dossier"],
+        "description": "",
+    },
+    "portail": {
+        "name": "Portail de rendez-vous en ligne",
+        "asset_type": "SOFTWARE",
+        "owner": "DSI",
+        "business_values": ["rdv"],
+        "description": "",
+    },
+    "reseau": {
+        "name": "Réseau interne",
+        "asset_type": "NETWORK",
+        "owner": "DSI",
+        "business_values": ["dossier", "rdv", "analyses"],
+        "description": "",
+    },
+    "infogerance": {
+        "name": "Prestataire d'infogérance",
+        "asset_type": "PROVIDER",
+        "owner": "DSI",
+        "business_values": ["dossier"],
+        "description": "Administration à distance des serveurs.",
+    },
+}
+
+FEARED_EVENTS = {
+    "dpi_indispo": {
+        "business_value": "dossier",
+        "criterion": "AVAILABILITY",
+        "description": "Dossier patient indisponible plus de 4 heures",
+        "impact_categories": ["HUMAN", "MISSIONS"],
+        "impacts": "Retards de prise en charge, retour au papier.",
+        "gravity": 4,
+    },
+    "dpi_fuite": {
+        "business_value": "dossier",
+        "criterion": "CONFIDENTIALITY",
+        "description": "Divulgation de dossiers patients",
+        "impact_categories": ["LEGAL", "REPUTATION"],
+        "impacts": "Notification à l'autorité de contrôle, perte de confiance.",
+        "gravity": 3,
+    },
+    "rdv_indispo": {
+        "business_value": "rdv",
+        "criterion": "AVAILABILITY",
+        "description": "Portail de rendez-vous indisponible plus de 2 jours",
+        "impact_categories": ["MISSIONS", "FINANCIAL"],
+        "impacts": "Report de consultations.",
+        "gravity": 2,
+    },
+    "analyses_alterees": {
+        "business_value": "analyses",
+        "criterion": "INTEGRITY",
+        "description": "Résultats d'analyses altérés",
+        "impact_categories": ["HUMAN"],
+        "impacts": "Erreur de diagnostic ou de traitement.",
+        "gravity": 4,
+    },
+}
+
+BASELINE = (
+    {
+        "name": "ISO/IEC 27001:2022",
+        "baseline_type": "STANDARD",
+        "application_status": "PARTIAL",
+        "gaps": "Continuité d'activité et sauvegardes à renforcer.",
+    },
+    {
+        "name": "Règlement général sur la protection des données (RGPD)",
+        "baseline_type": "REGULATION",
+        "application_status": "PARTIAL",
+        "gaps": "Registre des traitements incomplet.",
+    },
+    {
+        "name": "Politique interne de mots de passe",
+        "baseline_type": "INTERNAL",
+        "application_status": "APPLIED",
+        "gaps": "",
+    },
+)
+
+RISK_ORIGIN_PAIRS = {
+    "cybercrime": {
+        "risk_source": "Groupe cybercriminel",
+        "source_category": "ORGANIZED_CRIME",
+        "target_objective": "Extorquer une rançon",
+        "motivation": 4,
+        "resources": 3,
+        "activity": 4,
+        "retained": True,
+        "justification": "Le secteur de la santé est très ciblé par les rançongiciels.",
+    },
+    "vengeur": {
+        "risk_source": "Employé mécontent",
+        "source_category": "AVENGER",
+        "target_objective": "Divulguer des données pour nuire",
+        "motivation": 2,
+        "resources": 2,
+        "activity": 2,
+        "retained": True,
+        "justification": "Accès étendus aux dossiers patients.",
+    },
+    "hacktiviste": {
+        "risk_source": "Hacktiviste",
+        "source_category": "ACTIVIST",
+        "target_objective": "Défigurer le portail",
+        "motivation": 1,
+        "resources": 2,
+        "activity": 1,
+        "retained": False,
+        "justification": "",
+    },
+}
+
+STAKEHOLDERS = {
+    "infogereur": {
+        "name": "Prestataire d'infogérance",
+        "category": "PROVIDER",
+        "description": "Administre les serveurs à distance.",
+        "dependency": 4,
+        "penetration": 4,
+        "cyber_maturity": 2,
+        "trust": 2,
+        "measures": "Accès par bastion, authentification multifacteur, revue trimestrielle.",
+        "residual_dependency": 4,
+        "residual_penetration": 2,
+        "residual_cyber_maturity": 3,
+        "residual_trust": 3,
+    },
+    "laboratoire": {
+        "name": "Laboratoire partenaire",
+        "category": "PARTNER",
+        "description": "Transmet les résultats d'analyses.",
+        "dependency": 3,
+        "penetration": 2,
+        "cyber_maturity": 2,
+        "trust": 3,
+        "measures": "",
+        "residual_dependency": None,
+        "residual_penetration": None,
+        "residual_cyber_maturity": None,
+        "residual_trust": None,
+    },
+}
+
+# Chaque scénario stratégique donne un risque du registre (EF-24).
+STRATEGIC_SCENARIOS = {
+    "rancon": {
+        "name": "Rançongiciel via l'infogéreur",
+        "risk_origin_pair": "cybercrime",
+        "feared_event": "dpi_indispo",
+        "attack_path": "Compromission du prestataire puis chiffrement du dossier patient.",
+        "stakeholders": ["infogereur"],
+    },
+    "fuite": {
+        "name": "Fuite de dossiers par un employé",
+        "risk_origin_pair": "vengeur",
+        "feared_event": "dpi_fuite",
+        "attack_path": "Export massif de dossiers puis publication.",
+        "stakeholders": [],
+    },
+    "laboratoire": {
+        "name": "Altération des résultats via le laboratoire",
+        "risk_origin_pair": "cybercrime",
+        "feared_event": "analyses_alterees",
+        "attack_path": "Compromission de l'interface d'échange avec le laboratoire.",
+        "stakeholders": ["laboratoire"],
+    },
+    "portail": {
+        "name": "Blocage du portail de rendez-vous",
+        "risk_origin_pair": "cybercrime",
+        "feared_event": "rdv_indispo",
+        "attack_path": "Saturation du portail pour exiger une rançon.",
+        "stakeholders": [],
+    },
+}
+
+OPERATIONAL_SCENARIOS = (
+    {
+        "name": "Hameçonnage d'un technicien de l'infogéreur",
+        "strategic_scenario": "rancon",
+        "operating_mode": "Courriel piégé, vol d'identifiants, rebond par le bastion.",
+        "supporting_assets": ["infogerance", "serveur"],
+        "likelihood": 3,
+        "likelihood_justification": "Technique très répandue, prestataire peu mature.",
+    },
+    {
+        "name": "Exploitation d'une faille du VPN",
+        "strategic_scenario": "rancon",
+        "operating_mode": "Vulnérabilité publiée non corrigée sur le VPN.",
+        "supporting_assets": ["reseau"],
+        "likelihood": 2,
+        "likelihood_justification": "Correctifs appliqués sous un mois.",
+    },
+    {
+        "name": "Export massif depuis le dossier patient",
+        "strategic_scenario": "fuite",
+        "operating_mode": "Requêtes d'export répétées avec un compte légitime.",
+        "supporting_assets": ["logiciel"],
+        "likelihood": 3,
+        "likelihood_justification": "Exports non journalisés, comptes parfois partagés.",
+    },
+    {
+        "name": "Compromission de l'interface laboratoire",
+        "strategic_scenario": "laboratoire",
+        "operating_mode": "Injection de résultats falsifiés dans le flux d'échange.",
+        "supporting_assets": ["serveur", "reseau"],
+        "likelihood": 2,
+        "likelihood_justification": "Flux chiffré mais sans contrôle d'intégrité.",
+    },
+    {
+        "name": "Saturation du portail (déni de service)",
+        "strategic_scenario": "portail",
+        "operating_mode": "Attaque par déni de service distribué.",
+        "supporting_assets": ["portail"],
+        "likelihood": 3,
+        "likelihood_justification": "Attaques fréquentes et peu coûteuses.",
+    },
+)
+
+# Décisions de l'analyste sur chaque risque (atelier 5). « fuite » n'a volontairement
+# pas d'évaluation résiduelle : le tableau de bord le signale par un astérisque.
+RISK_DECISIONS = {
+    "rancon": {
+        "owner": "Directeur des systèmes d'information",
+        "treatment_strategy": "REDUCE",
+        "treatment_justification": "Risque critique pour la continuité des soins.",
+        "residual_gravity": 4,
+        "residual_likelihood": 1,
+        "residual_justification": "Authentification multifacteur et sauvegardes hors ligne.",
+    },
+    "fuite": {
+        "owner": "Déléguée à la protection des données",
+        "treatment_strategy": "REDUCE",
+        "treatment_justification": "Obligation de confidentialité des données de santé.",
+    },
+    "laboratoire": {
+        "owner": "Responsable du laboratoire",
+        "treatment_strategy": "REDUCE",
+        "treatment_justification": "Conséquences directes sur les patients.",
+        "residual_gravity": 4,
+        "residual_likelihood": 1,
+        "residual_justification": "Contrôle d'intégrité des résultats reçus.",
+    },
+    "portail": {
+        "owner": "Responsable de l'accueil",
+        "treatment_strategy": "ACCEPT",
+        "treatment_justification": "Prise de rendez-vous par téléphone en secours.",
+    },
+}
+
+# Acceptation formelle par le RSSI (RM-5), revue dans un an.
+ACCEPTANCE = {
+    "risk": "portail",
+    "review_in_days": 365,
+    "comment": "Mode dégradé par téléphone éprouvé ; risque revu dans un an.",
+}
+
+# --------------------------------------------------------------------------- #
+# Plan de traitement                                                          #
+# --------------------------------------------------------------------------- #
+# « due_in_days » est relatif au jour du chargement : un nombre négatif donne une
+# échéance passée (mesure en retard si elle est encore ouverte).
+
+MEASURES = {
+    "mfa": {
+        "title": "Authentification multifacteur pour les accès de l'infogéreur",
+        "measure_type": "PROTECTION",
+        "owner": Role.RSSI,
+        "due_in_days": -60,
+        "estimated_cost": 8000,
+        "status": "DONE",
+        "progress": 100,
+        "risks": ["rancon"],
+    },
+    "sauvegardes": {
+        "title": "Sauvegardes hors ligne du dossier patient",
+        "measure_type": "RESILIENCE",
+        "owner": Role.RISK_MANAGER,
+        "due_in_days": -20,
+        "estimated_cost": 15000,
+        "status": "IN_PROGRESS",
+        "progress": 60,
+        "risks": ["rancon"],
+    },
+    "journaux": {
+        "title": "Journalisation des exports du dossier patient",
+        "measure_type": "DEFENSE",
+        "owner": Role.CONTRIBUTOR,
+        "due_in_days": 45,
+        "estimated_cost": None,
+        "status": "IN_PROGRESS",
+        "progress": 20,
+        "risks": ["fuite"],
+    },
+    "integrite": {
+        "title": "Contrôle d'intégrité des résultats d'analyses",
+        "measure_type": "PROTECTION",
+        "owner": Role.CONTRIBUTOR,
+        "due_in_days": -10,
+        "estimated_cost": 5000,
+        "status": "TODO",
+        "progress": 0,
+        "risks": ["laboratoire"],
+    },
+    "sensibilisation": {
+        "title": "Sensibilisation du personnel à l'hameçonnage",
+        "measure_type": "GOVERNANCE",
+        "owner": Role.RISK_MANAGER,
+        "due_in_days": 120,
+        "estimated_cost": 3000,
+        "status": "TODO",
+        "progress": 0,
+        "risks": ["rancon", "fuite"],
+    },
+    "continuite": {
+        "title": "Plan de continuité informatique",
+        "measure_type": "RESILIENCE",
+        "owner": Role.RISK_MANAGER,
+        "due_in_days": 200,
+        "estimated_cost": None,
+        "status": "TODO",
+        "progress": 0,
+        "risks": ["rancon", "laboratoire"],
+    },
+    "revue_annuelle": {
+        "title": "Revue annuelle manuelle des habilitations",
+        "measure_type": "GOVERNANCE",
+        "owner": Role.RSSI,
+        "due_in_days": -90,
+        "estimated_cost": None,
+        "status": "ABANDONED",
+        "progress": 0,
+        "progress_note": "Remplacée par une revue trimestrielle outillée.",
+        "risks": ["fuite"],
+    },
+}
+
+# Le contributeur met lui-même à jour une mesure dont il est responsable (EF-30 CA3).
+CONTRIBUTOR_UPDATE = {
+    "measure": "journaux",
+    "data": {"progress": 40, "progress_note": "Journalisation active sur deux services."},
+}
+
+# --------------------------------------------------------------------------- #
+# Conformité                                                                  #
+# --------------------------------------------------------------------------- #
+
+ISO_ASSESSMENT = {
+    "framework": "ISO27001",
+    "name": "Évaluation ISO 27001 (démonstration)",
+    "scope": "Système d'information clinique. Constats fictifs.",
+}
+
+# Par défaut, une mesure de l'annexe A est « conforme » avec cette justification ;
+# les exceptions ci-dessous en font un échantillon varié (et réaliste) d'écarts.
+ISO_DEFAULT = {
+    "status": "COMPLIANT",
+    "justification": "Bonne pratique retenue pour protéger les données de santé.",
+}
+ISO_EXCEPTIONS = {
+    "A.5.24": {
+        "status": "NON_COMPLIANT",
+        "comment": "Aucune procédure écrite de gestion des incidents.",
+        "justification": "Obligation de notification (NIS2, RGPD).",
+    },
+    "A.5.30": {
+        "status": "NON_COMPLIANT",
+        "comment": "Pas de plan de continuité informatique testé.",
+        "justification": "Risque « rançongiciel via l'infogéreur ».",
+        "measures": ["continuite"],
+    },
+    "A.8.13": {
+        "status": "NON_COMPLIANT",
+        "comment": "Sauvegardes accessibles depuis le réseau de production.",
+        "justification": "Risque « rançongiciel via l'infogéreur ».",
+        "measures": ["sauvegardes"],
+    },
+    "A.5.19": {
+        "status": "PARTIAL",
+        "comment": "Clauses de sécurité absentes de deux contrats.",
+        "justification": "Dépendance forte au prestataire d'infogérance.",
+    },
+    "A.6.3": {
+        "status": "PARTIAL",
+        "comment": "Sensibilisation limitée aux nouveaux arrivants.",
+        "justification": "L'hameçonnage est le premier vecteur d'attaque.",
+        "measures": ["sensibilisation"],
+    },
+    "A.8.5": {
+        "status": "COMPLIANT",
+        "comment": "Authentification multifacteur pour les accès à distance.",
+        "justification": "Risque « rançongiciel via l'infogéreur ».",
+        "measures": ["mfa"],
+    },
+    "A.8.15": {
+        "status": "PARTIAL",
+        "comment": "Exports du dossier patient non journalisés.",
+        "justification": "Risque « fuite de dossiers par un employé ».",
+        "measures": ["journaux"],
+    },
+    "A.8.25": {
+        "status": "NOT_APPLICABLE",
+        "justification": "Aucun développement logiciel en interne : logiciels acquis.",
+    },
+    "A.8.28": {
+        "status": "NOT_APPLICABLE",
+        "justification": "Aucun développement logiciel en interne : logiciels acquis.",
+    },
+    "A.8.29": {
+        "status": "NOT_APPLICABLE",
+        "justification": "Aucun développement logiciel en interne : logiciels acquis.",
+    },
+}
+
+SOA_COMMENT = "Version initiale (démonstration, données fictives)."
+
+# NIS2 : évaluation EN COURS (exigences restantes « non évaluées »).
+NIS2_ASSESSMENT = {
+    "framework": "NIS2",
+    "name": "Évaluation NIS2 (démonstration)",
+    "scope": "Mesures de l'article 21. Évaluation en cours.",
+}
+NIS2_ITEMS = {
+    "21.2.a": {"status": "PARTIAL", "comment": "Analyse de risques en cours de validation."},
+    "21.2.b": {"status": "NON_COMPLIANT", "comment": "Procédure d'incident à rédiger."},
+    "21.2.c": {
+        "status": "NON_COMPLIANT",
+        "comment": "Continuité non formalisée.",
+        "measures": ["sauvegardes", "continuite"],
+    },
+    "21.2.d": {"status": "PARTIAL", "comment": "Clauses fournisseurs incomplètes."},
+    "21.2.j": {
+        "status": "COMPLIANT",
+        "comment": "Authentification multifacteur pour les accès sensibles.",
+        "measures": ["mfa"],
+    },
+}

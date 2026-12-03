@@ -1,0 +1,250 @@
+"""
+Construction du jeu de démonstration (EF-60 CA1).
+
+Tout passe par les SERVICES de l'application, avec le rôle qui ferait l'action dans la
+réalité (le risk manager mène l'étude, le RSSI valide et accepte, le contributeur met à
+jour sa mesure). Conséquences :
+- les règles métier sont appliquées (une donnée de démonstration incohérente échoue) ;
+- chaque action laisse sa trace dans le journal d'audit chaîné, comme en vrai.
+
+L'appelant fournit la transaction : en cas d'erreur, rien n'est créé (pas de demi-jeu).
+"""
+
+import datetime
+from dataclasses import dataclass, field
+
+from apps.accounts.models import User
+from apps.accounts.services import create_user
+from apps.compliance import services as compliance_services
+from apps.compliance.models import Framework
+from apps.ebios import services as ebios_services
+from apps.ebios.kinds import KINDS
+from apps.ebios.models import StrategicScenario
+from apps.organizations import services as org_services
+from apps.organizations.models import Membership, Organization, Role
+from apps.risk_core import services as study_services
+from apps.risk_core.models import RiskStudy
+from apps.treatment import services as treatment_services
+
+from . import content
+from .credentials import Credential, generate_password
+
+
+class DemoError(Exception):
+    """Le jeu ne peut pas être chargé ; le message est destiné à l'utilisateur."""
+
+
+@dataclass
+class DemoResult:
+    organization: Organization
+    study: RiskStudy
+    credentials: list[Credential] = field(default_factory=list)
+
+
+def demo_emails() -> list[str]:
+    return [f"{local}@{content.EMAIL_DOMAIN}" for _, local, _ in content.ACCOUNTS]
+
+
+def check_absent() -> None:
+    """Refuse un second chargement : on ne complète ni n'écrase jamais un jeu existant."""
+    if Organization.objects.filter(name=content.ORGANIZATION["name"]).exists():
+        raise DemoError("L'organisation de démonstration existe déjà.")
+    taken = User.objects.filter(email__in=demo_emails()).values_list("email", flat=True)
+    if taken:
+        raise DemoError(f"Ces comptes de démonstration existent déjà : {', '.join(taken)}.")
+
+
+def build(*, today: datetime.date) -> DemoResult:
+    """Crée l'organisation fictive et tout son contenu. À appeler dans une transaction."""
+    check_absent()
+    members, credentials = _accounts()
+    study = _study(members)
+    risks = _risks(members, study)
+    measures = _measures(members, risks, today)
+    _accept(members, risks, today)
+    study = study_services.validate_study(actor=members[Role.RSSI], study=study)
+    _iso(members, measures)
+    _nis2(members, measures)
+    return DemoResult(organization=members[Role.RSSI].organization, study=study,
+                      credentials=credentials)  # fmt: skip
+
+
+# --------------------------------------------------------------------------- #
+# Organisation et comptes (CA2)                                               #
+# --------------------------------------------------------------------------- #
+
+
+def _accounts():
+    users, credentials = {}, []
+    for role, local, full_name in content.ACCOUNTS:
+        email = f"{local}@{content.EMAIL_DOMAIN}"
+        user = User(email=email, full_name=full_name)
+        password = generate_password(user)
+        users[role] = create_user(
+            email=email, password=password, full_name=full_name, email_verified=True
+        )
+        credentials.append(Credential(role=role, email=email, password=password))
+
+    organization = org_services.create_organization(
+        first_rssi=users[Role.RSSI], created_by=users[Role.RSSI], **content.ORGANIZATION
+    )
+    rssi = Membership.objects.get(user=users[Role.RSSI], organization=organization)
+    members = {Role.RSSI: rssi}
+    for role, user in users.items():
+        if role != Role.RSSI:
+            members[role] = org_services.add_member(actor=rssi, email=user.email, role=role)
+    return members, credentials
+
+
+# --------------------------------------------------------------------------- #
+# Étude EBIOS RM (ateliers 1 à 5)                                             #
+# --------------------------------------------------------------------------- #
+
+
+def _resolve(data: dict, refs: dict) -> dict:
+    """Remplace les clés courtes (« dossier »...) par les objets déjà créés."""
+    resolved = dict(data)
+    for name, created in refs.items():
+        if name in resolved:
+            value = resolved[name]
+            resolved[name] = [created[k] for k in value] if isinstance(value, list) else (
+                created[value]
+            )  # fmt: skip
+    return resolved
+
+
+def _create_all(actor, study, slug: str, items: dict, refs: dict | None = None) -> dict:
+    return {
+        key: ebios_services.create_item(
+            actor=actor, study=study, kind=KINDS[slug], data=_resolve(data, refs or {})
+        )
+        for key, data in items.items()
+    }
+
+
+def _study(members) -> RiskStudy:
+    manager = members[Role.RISK_MANAGER]
+    study = study_services.create_study(actor=manager, **content.STUDY)
+    study = study_services.start_study(actor=manager, study=study)
+
+    missions = _create_all(manager, study, "missions", content.MISSIONS)
+    values = _create_all(
+        manager, study, "valeurs-metier", content.BUSINESS_VALUES, {"mission": missions}
+    )
+    assets = _create_all(
+        manager, study, "biens-supports", content.SUPPORTING_ASSETS, {"business_values": values}
+    )
+    events = _create_all(
+        manager, study, "evenements-redoutes", content.FEARED_EVENTS, {"business_value": values}
+    )
+    _create_all(manager, study, "socle", dict(enumerate(content.BASELINE)))
+    pairs = _create_all(manager, study, "sources-de-risque", content.RISK_ORIGIN_PAIRS)
+    stakeholders = _create_all(manager, study, "parties-prenantes", content.STAKEHOLDERS)
+    scenarios = _create_all(
+        manager,
+        study,
+        "scenarios-strategiques",
+        content.STRATEGIC_SCENARIOS,
+        {"risk_origin_pair": pairs, "feared_event": events, "stakeholders": stakeholders},
+    )
+    _create_all(
+        manager,
+        study,
+        "scenarios-operationnels",
+        dict(enumerate(content.OPERATIONAL_SCENARIOS)),
+        {"strategic_scenario": scenarios, "supporting_assets": assets},
+    )
+    ebios_services.sync_register(actor=manager, study=study)
+    return study
+
+
+def _risks(members, study: RiskStudy) -> dict:
+    """Décisions de l'atelier 5 ; renvoie les risques par clé de scénario stratégique."""
+    manager = members[Role.RISK_MANAGER]
+    names = {data["name"]: key for key, data in content.STRATEGIC_SCENARIOS.items()}
+    risks = {}
+    for scenario in StrategicScenario.objects.filter(study=study).select_related("risk"):
+        key = names[scenario.name]
+        risks[key] = study_services.update_risk(
+            actor=manager, study=study, risk=scenario.risk, data=content.RISK_DECISIONS[key]
+        )
+    return risks
+
+
+# --------------------------------------------------------------------------- #
+# Plan de traitement                                                          #
+# --------------------------------------------------------------------------- #
+
+
+def _measures(members, risks: dict, today: datetime.date) -> dict:
+    manager = members[Role.RISK_MANAGER]
+    measures = {}
+    for key, spec in content.MEASURES.items():
+        data = {k: v for k, v in spec.items() if k not in ("owner", "due_in_days", "risks")}
+        data["owner"] = members[spec["owner"]]
+        data["due_date"] = today + datetime.timedelta(days=spec["due_in_days"])
+        data["risks"] = [risks[k] for k in spec["risks"]]
+        measures[key] = treatment_services.create_measure(actor=manager, data=data)
+
+    update = content.CONTRIBUTOR_UPDATE
+    measures[update["measure"]] = treatment_services.update_progress(
+        actor=members[Role.CONTRIBUTOR], measure=measures[update["measure"]], data=update["data"]
+    )
+    return measures
+
+
+def _accept(members, risks: dict, today: datetime.date) -> None:
+    spec = content.ACCEPTANCE
+    treatment_services.accept_risk(
+        actor=members[Role.RSSI],
+        risk=risks[spec["risk"]],
+        data={
+            "review_date": today + datetime.timedelta(days=spec["review_in_days"]),
+            "comment": spec["comment"],
+        },
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Conformité                                                                  #
+# --------------------------------------------------------------------------- #
+
+
+def _assessment(manager, spec: dict):
+    framework = Framework.objects.filter(code=spec["framework"]).order_by("-version").first()
+    if framework is None:
+        raise DemoError(
+            f"Référentiel {spec['framework']} absent : lancez d'abord « load_referentials »."
+        )
+    data = {**spec, "framework": framework}
+    return compliance_services.create_assessment(actor=manager, data=data)
+
+
+def _assess(manager, assessment, specs: dict, measures: dict, default: dict | None) -> None:
+    items = {item.requirement.ref: item for item in assessment.items.select_related("requirement")}
+    unknown = set(specs) - set(items)
+    if unknown:  # le contenu ne correspond plus au référentiel chargé
+        raise DemoError(f"Exigences inconnues dans le jeu de démonstration : {sorted(unknown)}.")
+    for ref, item in items.items():
+        spec = specs.get(ref, default)
+        if spec is None:
+            continue  # laissée « non évaluée »
+        data = dict(spec)
+        if "measures" in data:
+            data["measures"] = [measures[k] for k in data["measures"]]
+        compliance_services.assess_requirement(actor=manager, item=item, data=data)
+
+
+def _iso(members, measures: dict) -> None:
+    manager = members[Role.RISK_MANAGER]
+    assessment = _assessment(manager, content.ISO_ASSESSMENT)
+    _assess(manager, assessment, content.ISO_EXCEPTIONS, measures, content.ISO_DEFAULT)
+    compliance_services.validate_soa(
+        actor=members[Role.RSSI], assessment=assessment, data={"comment": content.SOA_COMMENT}
+    )
+
+
+def _nis2(members, measures: dict) -> None:
+    manager = members[Role.RISK_MANAGER]
+    assessment = _assessment(manager, content.NIS2_ASSESSMENT)
+    _assess(manager, assessment, content.NIS2_ITEMS, measures, None)

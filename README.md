@@ -24,6 +24,7 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 5a | Conformité : référentiels ISO/IEC 27001:2022 (annexe A) et NIS2 (art. 21 §2) chargés à l'installation, évaluations, taux par référentiel et par thème, mesures associées, création d'une mesure en un clic | ✅ Fait |
 | 5b | Déclaration d'applicabilité (SoA) : applicabilité, justification, mise en œuvre ; validation par le RSSI en versions figées (ajout seul, empreinte SHA-256) | ✅ Fait |
 | 6 | Tableau de bord : matrices des risques initiaux et résiduels côte à côte, répartition par niveau, plan de traitement (statuts, retards), taux de conformité et SoA ; valeurs en texte pour chaque graphique | ✅ Fait |
+| 7 | Jeu de démonstration : organisation fictive complète (étude EBIOS RM validée, plan de traitement, acceptation, ISO 27001 avec SoA validée, NIS2 en cours) et un compte par rôle, identifiants générés localement | ✅ Fait |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 | |
 
 ## Documentation
@@ -76,6 +77,24 @@ python manage.py runserver
 Ouvrez <http://127.0.0.1:8000>. Pour créer une organisation, passez par l'administration
 (<http://127.0.0.1:8000/admin-plateforme/>) et ajoutez au moins un RSSI dans le tableau
 « Adhésions ».
+
+### Jeu de démonstration (développement uniquement)
+
+```powershell
+python manage.py load_demo
+```
+
+Crée la « Clinique des Tilleuls », organisation **fictive** (entité importante au sens de
+NIS2), avec une étude EBIOS RM validée, un plan de traitement, une acceptation de risque,
+une évaluation ISO 27001 (SoA validée) et une évaluation NIS2 en cours. Un compte est créé
+par rôle (domaine réservé `demo-grc.test`).
+
+- Les mots de passe sont générés au hasard et **ajoutés** au fichier
+  `demo_credentials.txt` (ignoré par git), jamais affichés. Option `--output` : un chemin
+  **hors** du projet.
+- Le compte RSSI doit activer la double authentification à sa première connexion.
+- La commande refuse de s'exécuter hors développement (`DEBUG=False`) et si le jeu existe
+  déjà.
 
 ## Tests et contrôles qualité
 

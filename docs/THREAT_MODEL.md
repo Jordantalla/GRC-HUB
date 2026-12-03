@@ -141,7 +141,8 @@ automatisés :
 | RR1 | Un administrateur disposant d'un accès direct au serveur ou à la base peut lire toutes les données (pas de chiffrement de bout en bout). | Accepté pour un projet de portfolio ; chiffrement au repos de la base à prévoir en déploiement réel. |
 | RR2 | La sécurité en production dépend de l'hébergement (TLS, proxy, sauvegardes, correctifs du système). | Hors périmètre V1 ; traité dans `DEPLOYMENT.md` en V3. |
 | RR3 | MFA facultatif pour les rôles autres que RSSI. | Accepté ; configurable par organisation en V2. |
-| H1 | L'application de démonstration ne contient que des données fictives. | Hypothèse de départ. |
+| H1 | L'application de démonstration ne contient que des données fictives. | Hypothèse de départ. Jeu `load_demo` (étape 7) : domaine `.test`, noms « Démo » ; commande refusée hors développement. |
+| RR11 | Les mots de passe des comptes de démonstration sont stockés en clair dans un fichier local. | Accepté en développement : fichier ignoré par git, créé avec des droits restreints, jamais écrasé ; commande refusée si `DEBUG=False`. |
 | RR4 | Perte de `MFA_ENCRYPTION_KEY` = secrets MFA illisibles (les utilisateurs doivent réactiver leur MFA). | Accepté ; la clé doit être sauvegardée avec les autres secrets, séparément de la base. |
 | ~~RR5~~ | ~~Journal d'audit non implémenté~~ | Traité à l'étape 2a. |
 | RR6 | Troncature des derniers événements du journal non détectable sans ancre externe. | Accepté : relever le dernier maillon hors plateforme ; automatisation prévue en V3. |

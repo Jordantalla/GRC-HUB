@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "apps.treatment",
     "apps.compliance",
     "apps.dashboard",
+    "apps.demo",
 ]
 
 # Les middlewares s'exécutent, dans cet ordre, autour de CHAQUE requête.

@@ -57,6 +57,7 @@ D:\Projet\
 │   ├── treatment/            # mesures, plan de traitement, risques résiduels, acceptations
 │   ├── compliance/           # référentiels, exigences, évaluations, SoA
 │   ├── dashboard/            # indicateurs et graphiques
+│   ├── demo/                 # jeu de démonstration fictif (commande load_demo)
 │   └── audit_log/            # journal d'événements de sécurité
 ├── referentials/             # référentiels versionnés (JSON, intitulés reformulés)
 ├── templates/                # gabarits partagés et composants
@@ -420,3 +421,15 @@ Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
 | Accessibilité (EF-50 CA4) | Matrices en vrais tableaux HTML avec niveaux en texte ; barres `<progress>` masquées aux lecteurs d'écran (`aria-hidden`) et **valeur écrite à côté** ; légendes de tableau | Aucun graphique sans alternative textuelle ; aucune information portée par la seule couleur ; compatible avec la CSP stricte (pas de style en ligne). |
 | Performance | Nombre de requêtes fixe (≤ 20), quel que soit le volume ; 5 mesures en retard affichées, lien vers le plan filtré | Page d'accueil fréquente. |
 
+### Étape 7 — jeu de démonstration (2026-12-03)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Application | `apps/demo` sans modèle : `content.py` (données seules), `builder.py` (construction), `credentials.py` (mots de passe et fichier), commande `load_demo` | Séparer le contenu fictif, facile à relire, de la mécanique. |
+| Construction (EF-60 CA1) | **Uniquement par les services**, chacun avec le rôle qui ferait l'action (risk manager : étude, mesures, évaluations ; RSSI : validation, acceptation, SoA ; contributeur : avancement de sa mesure) | Les règles métier s'appliquent aux données de démonstration et chaque action est tracée dans le journal chaîné, comme en usage réel. |
+| Atomicité | Toute la construction **et l'écriture du fichier d'identifiants** dans une seule transaction | Pas de demi-jeu ; pas de comptes dont le mot de passe serait perdu. |
+| Rejeu | Refus si l'organisation ou un compte de démonstration existe déjà | On ne complète ni n'écrase jamais des données existantes. |
+| Identifiants (CA2) | `secrets.token_urlsafe(24)` vérifié par les règles de mot de passe du projet ; **ajout** (`O_APPEND`, droits 0o600) dans `demo_credentials.txt` (ignoré par git) ou un fichier hors du projet ; jamais affichés | Aucun secret dans le dépôt, le terminal ou son historique. |
+| Environnement | Refus si `DEBUG=False` | Des comptes aux mots de passe stockés en clair dans un fichier n'ont pas leur place en production. |
+| Données fictives (CA3) | Domaine réservé `.test` (RFC 2606), noms « Démo », organisation marquée « fictive » | Aucune adresse ne peut atteindre une vraie personne. |
+| Dates | Échéances et date de revue relatives au jour du chargement | Le jeu montre toujours des mesures en retard et à venir, quel que soit le jour. |
