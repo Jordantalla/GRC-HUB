@@ -126,6 +126,15 @@ class MeasureDetailView(MeasureMixin, TemplateView):
             measure.status, measure.due_date, timezone.localdate()
         )
         context["can_update_progress"] = can_update_progress(self.membership, measure)
+        # Exigences de conformité couvertes (lien inverse défini par l'application
+        # compliance), évaluations non archivées de l'organisation uniquement.
+        context["requirements"] = (
+            measure.requirement_assessments.filter(
+                assessment__organization=self.organization, assessment__is_archived=False
+            )
+            .select_related("requirement", "assessment")
+            .order_by("assessment__name", "requirement__order")
+        )
         return context
 
 

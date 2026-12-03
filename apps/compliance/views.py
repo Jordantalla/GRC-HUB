@@ -1,0 +1,269 @@
+"""
+Vues de conformité. Fines : autorisation (mixin) → formulaire → service.
+"""
+
+from django.contrib import messages
+from django.http import Http404, HttpResponseRedirect
+from django.urls import reverse
+from django.views import View
+from django.views.generic import FormView, TemplateView
+
+from apps.organizations.access import OrganizationAccessMixin
+from apps.organizations.permissions import Perm
+
+from . import rates, selectors, services
+from .forms import AssessmentForm, ItemFilterForm, RequirementAssessmentForm
+from .models import ComplianceStatus
+
+
+class AssessmentListView(OrganizationAccessMixin, TemplateView):
+    required_permission = Perm.ORG_VIEW
+    template_name = "compliance/assessment_list.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        archived = self.request.GET.get("archivees") == "1"
+        assessments = list(selectors.assessments_of(self.organization, archived=archived))
+        summaries = selectors.summaries(assessments)
+        for assessment in assessments:
+            assessment.summary = summaries[assessment.pk]
+            assessment.rate_text = rates.format_rate(assessment.summary.rate)
+        context.update(assessments=assessments, archived=archived)
+        return context
+
+
+class FrameworkCatalogueView(OrganizationAccessMixin, TemplateView):
+    required_permission = Perm.ORG_VIEW
+    template_name = "compliance/frameworks.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["catalogue"] = selectors.framework_catalogue()
+        return context
+
+
+class AssessmentMixin(OrganizationAccessMixin):
+    def get_assessment(self):
+        if not hasattr(self, "_assessment"):
+            assessment = selectors.get_assessment(self.organization, self.kwargs["assessment_id"])
+            if assessment is None:
+                raise Http404("Évaluation introuvable.")
+            self._assessment = assessment
+        return self._assessment
+
+    def assessment_url(self) -> str:
+        return reverse(
+            "compliance:detail",
+            kwargs={"org_id": self.organization.id, "assessment_id": self.get_assessment().id},
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["assessment"] = self.get_assessment()
+        return context
+
+
+class AssessmentDetailView(AssessmentMixin, TemplateView):
+    required_permission = Perm.ORG_VIEW
+    template_name = "compliance/assessment_detail.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        assessment = context["assessment"]
+        # Les taux décrivent TOUTE l'évaluation ; les filtres ne changent que les lignes.
+        summary, themes = selectors.assessment_overview(assessment)
+        form = ItemFilterForm(self.request.GET or None, themes=[t.theme for t in themes])
+        filters = form.cleaned_data if form.is_valid() else {}
+        if filters.get("status") or filters.get("theme"):
+            for theme_view in themes:
+                theme_view.items = [
+                    item
+                    for item in theme_view.items
+                    if (not filters.get("theme") or theme_view.theme.ref == filters["theme"])
+                    and (not filters.get("status") or item.status == filters["status"])
+                ]
+        shown = sum(len(t.items) for t in themes)
+        context.update(
+            summary=summary,
+            rate_text=rates.format_rate(summary.rate),
+            themes=themes,
+            filter_form=form,
+            filtered=bool(self.request.GET),
+            shown=shown,
+            status_labels=[
+                (label, summary.counts[value]) for value, label in ComplianceStatus.choices
+            ],
+            gap_statuses=services.GAP_STATUSES,
+        )
+        return context
+
+
+class AssessmentCreateView(OrganizationAccessMixin, FormView):
+    required_permission = Perm.COMPLIANCE_EDIT
+    template_name = "compliance/assessment_form.html"
+    form_class = AssessmentForm
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(
+            title="Nouvelle évaluation de conformité",
+            cancel_url=reverse("compliance:list", kwargs={"org_id": self.organization.id}),
+        )
+        return context
+
+    def form_valid(self, form):
+        data = {f: form.cleaned_data[f] for f in services.ASSESSMENT_FIELDS}
+        try:
+            assessment = services.create_assessment(actor=self.membership, data=data)
+        except services.ComplianceError as error:
+            form.add_error(None, str(error))
+            return self.form_invalid(form)
+        messages.success(self.request, f"L'évaluation « {assessment} » a été créée.")
+        return HttpResponseRedirect(
+            reverse(
+                "compliance:detail",
+                kwargs={"org_id": self.organization.id, "assessment_id": assessment.id},
+            )
+        )
+
+
+class AssessmentUpdateView(AssessmentMixin, FormView):
+    required_permission = Perm.COMPLIANCE_EDIT
+    template_name = "compliance/assessment_form.html"
+    form_class = AssessmentForm
+
+    def get(self, request, *args, **kwargs):
+        if self.get_assessment().is_archived:
+            messages.error(request, "Cette évaluation est archivée. Restaurez-la d'abord.")
+            return HttpResponseRedirect(self.assessment_url())
+        return super().get(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["editing"] = True
+        return kwargs
+
+    def get_initial(self):
+        assessment = self.get_assessment()
+        return {"name": assessment.name, "scope": assessment.scope}
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(
+            title=f"Modifier « {self.get_assessment()} »", cancel_url=self.assessment_url()
+        )
+        return context
+
+    def form_valid(self, form):
+        data = {f: form.cleaned_data[f] for f in services.ASSESSMENT_EDIT_FIELDS}
+        try:
+            services.update_assessment(
+                actor=self.membership, assessment=self.get_assessment(), data=data
+            )
+        except services.ComplianceError as error:
+            form.add_error(None, str(error))
+            return self.form_invalid(form)
+        messages.success(self.request, "L'évaluation a été enregistrée.")
+        return HttpResponseRedirect(self.assessment_url())
+
+
+class AssessmentArchiveView(AssessmentMixin, View):
+    """Archivage ou restauration (POST uniquement)."""
+
+    required_permission = Perm.COMPLIANCE_EDIT
+    http_method_names = ["post"]
+    archived = True
+
+    def post(self, request, *args, **kwargs):
+        assessment = self.get_assessment()
+        try:
+            services.set_archived(
+                actor=self.membership, assessment=assessment, archived=self.archived
+            )
+        except services.ComplianceError as error:
+            messages.error(request, str(error))
+        else:
+            verb = "archivée" if self.archived else "restaurée"
+            messages.success(request, f"L'évaluation « {assessment} » a été {verb}.")
+        return HttpResponseRedirect(self.assessment_url())
+
+
+class ItemMixin(AssessmentMixin):
+    def get_item(self):
+        if not hasattr(self, "_item"):
+            # L'évaluation est d'abord cherchée DANS l'organisation, puis la ligne
+            # DANS l'évaluation : un identifiant forgé donne une 404.
+            item = selectors.get_item(self.get_assessment(), self.kwargs["item_id"])
+            if item is None:
+                raise Http404("Exigence introuvable.")
+            self._item = item
+        return self._item
+
+    def item_anchor_url(self) -> str:
+        return f"{self.assessment_url()}#{self.get_item().requirement.ref}"
+
+
+class ItemUpdateView(ItemMixin, FormView):
+    """Évaluer une exigence : statut, commentaire, mesures associées (EF-41 CA1)."""
+
+    required_permission = Perm.COMPLIANCE_EDIT
+    template_name = "compliance/item_form.html"
+    form_class = RequirementAssessmentForm
+
+    def get(self, request, *args, **kwargs):
+        if self.get_assessment().is_archived:
+            messages.error(request, "Cette évaluation est archivée. Restaurez-la d'abord.")
+            return HttpResponseRedirect(self.assessment_url())
+        return super().get(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs.update(organization=self.organization, item=self.get_item())
+        return kwargs
+
+    def get_initial(self):
+        item = self.get_item()
+        return {"status": item.status, "comment": item.comment, "measures": item.measures.all()}
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(item=self.get_item(), cancel_url=self.item_anchor_url())
+        return context
+
+    def form_valid(self, form):
+        data = {f: form.cleaned_data[f] for f in services.ITEM_FIELDS}
+        data["measures"] = list(data["measures"])
+        try:
+            services.assess_requirement(actor=self.membership, item=self.get_item(), data=data)
+        except services.ComplianceError as error:
+            form.add_error(None, str(error))
+            return self.form_invalid(form)
+        messages.success(
+            self.request, f"L'exigence {self.get_item().requirement.ref} a été évaluée."
+        )
+        return HttpResponseRedirect(self.item_anchor_url())
+
+
+class CreateMeasureView(ItemMixin, View):
+    """Crée en un clic une mesure pour une non-conformité (EF-41 CA3), POST uniquement."""
+
+    required_permission = Perm.COMPLIANCE_EDIT
+    http_method_names = ["post"]
+
+    def post(self, request, *args, **kwargs):
+        try:
+            measure = services.create_measure_for(actor=self.membership, item=self.get_item())
+        except services.ComplianceError as error:
+            messages.error(request, str(error))
+            return HttpResponseRedirect(self.item_anchor_url())
+        messages.success(
+            request,
+            f"La mesure {measure.reference} a été créée et associée à "
+            f"{self.get_item().requirement.ref}. Complétez-la : responsable, échéance, type.",
+        )
+        return HttpResponseRedirect(
+            reverse(
+                "treatment:update",
+                kwargs={"org_id": self.organization.id, "measure_id": measure.id},
+            )
+        )

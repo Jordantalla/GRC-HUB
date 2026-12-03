@@ -1,0 +1,407 @@
+{
+  "schema_version": 1,
+  "code": "ISO27001",
+  "version": "2022",
+  "name": "ISO/IEC 27001:2022 — annexe A",
+  "source_type": "STANDARD",
+  "source_url": "https://www.iso.org/standard/27001",
+  "license_note": "Identifiants de l'annexe A et intitulés REFORMULÉS par l'auteur du projet. Aucun extrait du texte normatif, protégé par le droit d'auteur (RM-PI-1). Consultez la norme officielle pour le texte exact.",
+  "themes": [
+    {
+      "ref": "A.5",
+      "title": "Mesures organisationnelles",
+      "requirements": [
+        {
+          "ref": "A.5.1",
+          "title": "Définir, approuver et diffuser les règles de sécurité de l'organisation"
+        },
+        {
+          "ref": "A.5.2",
+          "title": "Attribuer clairement les responsabilités de sécurité"
+        },
+        {
+          "ref": "A.5.3",
+          "title": "Séparer les tâches incompatibles pour limiter la fraude et l'erreur"
+        },
+        {
+          "ref": "A.5.4",
+          "title": "Obtenir l'engagement de l'encadrement dans l'application des règles"
+        },
+        {
+          "ref": "A.5.5",
+          "title": "Entretenir les contacts avec les autorités compétentes"
+        },
+        {
+          "ref": "A.5.6",
+          "title": "Entretenir les contacts avec les communautés et groupes spécialisés"
+        },
+        {
+          "ref": "A.5.7",
+          "title": "Collecter et exploiter le renseignement sur les menaces"
+        },
+        {
+          "ref": "A.5.8",
+          "title": "Intégrer la sécurité dans la conduite des projets"
+        },
+        {
+          "ref": "A.5.9",
+          "title": "Tenir l'inventaire des informations et des biens associés"
+        },
+        {
+          "ref": "A.5.10",
+          "title": "Encadrer l'usage autorisé des informations et des biens"
+        },
+        {
+          "ref": "A.5.11",
+          "title": "Récupérer les biens confiés au départ ou en fin de mission"
+        },
+        {
+          "ref": "A.5.12",
+          "title": "Classer les informations selon leur sensibilité"
+        },
+        {
+          "ref": "A.5.13",
+          "title": "Marquer les informations selon leur classification"
+        },
+        {
+          "ref": "A.5.14",
+          "title": "Sécuriser les échanges d'informations"
+        },
+        {
+          "ref": "A.5.15",
+          "title": "Définir les règles de contrôle d'accès"
+        },
+        {
+          "ref": "A.5.16",
+          "title": "Gérer le cycle de vie des identités"
+        },
+        {
+          "ref": "A.5.17",
+          "title": "Gérer les secrets d'authentification (mots de passe, clés...)"
+        },
+        {
+          "ref": "A.5.18",
+          "title": "Attribuer, revoir et retirer les droits d'accès"
+        },
+        {
+          "ref": "A.5.19",
+          "title": "Maîtriser la sécurité dans les relations avec les fournisseurs"
+        },
+        {
+          "ref": "A.5.20",
+          "title": "Inscrire les exigences de sécurité dans les contrats fournisseurs"
+        },
+        {
+          "ref": "A.5.21",
+          "title": "Sécuriser la chaîne d'approvisionnement numérique"
+        },
+        {
+          "ref": "A.5.22",
+          "title": "Surveiller les services des fournisseurs et leurs évolutions"
+        },
+        {
+          "ref": "A.5.23",
+          "title": "Sécuriser l'usage des services en nuage (cloud)"
+        },
+        {
+          "ref": "A.5.24",
+          "title": "Préparer et planifier la gestion des incidents"
+        },
+        {
+          "ref": "A.5.25",
+          "title": "Qualifier les événements de sécurité et décider de leur traitement"
+        },
+        {
+          "ref": "A.5.26",
+          "title": "Répondre aux incidents de sécurité"
+        },
+        {
+          "ref": "A.5.27",
+          "title": "Tirer les enseignements des incidents"
+        },
+        {
+          "ref": "A.5.28",
+          "title": "Collecter et préserver les preuves"
+        },
+        {
+          "ref": "A.5.29",
+          "title": "Maintenir la sécurité en situation de crise ou de perturbation"
+        },
+        {
+          "ref": "A.5.30",
+          "title": "Préparer les moyens numériques à la continuité d'activité"
+        },
+        {
+          "ref": "A.5.31",
+          "title": "Identifier et respecter les obligations légales, réglementaires et contractuelles"
+        },
+        {
+          "ref": "A.5.32",
+          "title": "Respecter les droits de propriété intellectuelle"
+        },
+        {
+          "ref": "A.5.33",
+          "title": "Protéger les enregistrements"
+        },
+        {
+          "ref": "A.5.34",
+          "title": "Protéger la vie privée et les données personnelles"
+        },
+        {
+          "ref": "A.5.35",
+          "title": "Faire revoir la sécurité de façon indépendante"
+        },
+        {
+          "ref": "A.5.36",
+          "title": "Vérifier le respect des politiques et des règles de sécurité"
+        },
+        {
+          "ref": "A.5.37",
+          "title": "Documenter les procédures d'exploitation"
+        }
+      ]
+    },
+    {
+      "ref": "A.6",
+      "title": "Mesures relatives aux personnes",
+      "requirements": [
+        {
+          "ref": "A.6.1",
+          "title": "Vérifier les antécédents des candidats"
+        },
+        {
+          "ref": "A.6.2",
+          "title": "Intégrer la sécurité aux conditions d'emploi"
+        },
+        {
+          "ref": "A.6.3",
+          "title": "Sensibiliser et former à la sécurité"
+        },
+        {
+          "ref": "A.6.4",
+          "title": "Prévoir une procédure disciplinaire en cas de manquement"
+        },
+        {
+          "ref": "A.6.5",
+          "title": "Encadrer les obligations après un départ ou un changement de poste"
+        },
+        {
+          "ref": "A.6.6",
+          "title": "Faire signer des engagements de confidentialité"
+        },
+        {
+          "ref": "A.6.7",
+          "title": "Sécuriser le travail à distance"
+        },
+        {
+          "ref": "A.6.8",
+          "title": "Permettre et encourager le signalement des événements de sécurité"
+        }
+      ]
+    },
+    {
+      "ref": "A.7",
+      "title": "Mesures physiques",
+      "requirements": [
+        {
+          "ref": "A.7.1",
+          "title": "Délimiter des périmètres de sécurité physique"
+        },
+        {
+          "ref": "A.7.2",
+          "title": "Contrôler les entrées physiques"
+        },
+        {
+          "ref": "A.7.3",
+          "title": "Sécuriser les bureaux, salles et installations"
+        },
+        {
+          "ref": "A.7.4",
+          "title": "Surveiller les locaux"
+        },
+        {
+          "ref": "A.7.5",
+          "title": "Se protéger des menaces physiques et environnementales"
+        },
+        {
+          "ref": "A.7.6",
+          "title": "Encadrer le travail en zone sécurisée"
+        },
+        {
+          "ref": "A.7.7",
+          "title": "Appliquer le bureau rangé et l'écran verrouillé"
+        },
+        {
+          "ref": "A.7.8",
+          "title": "Installer et protéger les équipements"
+        },
+        {
+          "ref": "A.7.9",
+          "title": "Protéger les biens utilisés hors des locaux"
+        },
+        {
+          "ref": "A.7.10",
+          "title": "Gérer les supports de stockage"
+        },
+        {
+          "ref": "A.7.11",
+          "title": "Assurer les services généraux (électricité, climatisation...)"
+        },
+        {
+          "ref": "A.7.12",
+          "title": "Protéger le câblage"
+        },
+        {
+          "ref": "A.7.13",
+          "title": "Entretenir les équipements"
+        },
+        {
+          "ref": "A.7.14",
+          "title": "Effacer ou détruire les équipements avant mise au rebut ou réemploi"
+        }
+      ]
+    },
+    {
+      "ref": "A.8",
+      "title": "Mesures technologiques",
+      "requirements": [
+        {
+          "ref": "A.8.1",
+          "title": "Sécuriser les terminaux des utilisateurs"
+        },
+        {
+          "ref": "A.8.2",
+          "title": "Restreindre et contrôler les accès à privilèges"
+        },
+        {
+          "ref": "A.8.3",
+          "title": "Limiter l'accès aux informations"
+        },
+        {
+          "ref": "A.8.4",
+          "title": "Contrôler l'accès au code source"
+        },
+        {
+          "ref": "A.8.5",
+          "title": "Mettre en place une authentification robuste"
+        },
+        {
+          "ref": "A.8.6",
+          "title": "Gérer les capacités des systèmes"
+        },
+        {
+          "ref": "A.8.7",
+          "title": "Se protéger contre les logiciels malveillants"
+        },
+        {
+          "ref": "A.8.8",
+          "title": "Gérer les vulnérabilités techniques"
+        },
+        {
+          "ref": "A.8.9",
+          "title": "Gérer les configurations"
+        },
+        {
+          "ref": "A.8.10",
+          "title": "Supprimer les informations devenues inutiles"
+        },
+        {
+          "ref": "A.8.11",
+          "title": "Masquer les données sensibles"
+        },
+        {
+          "ref": "A.8.12",
+          "title": "Prévenir les fuites de données"
+        },
+        {
+          "ref": "A.8.13",
+          "title": "Sauvegarder les informations"
+        },
+        {
+          "ref": "A.8.14",
+          "title": "Prévoir la redondance des moyens de traitement"
+        },
+        {
+          "ref": "A.8.15",
+          "title": "Journaliser les événements"
+        },
+        {
+          "ref": "A.8.16",
+          "title": "Surveiller les activités anormales"
+        },
+        {
+          "ref": "A.8.17",
+          "title": "Synchroniser les horloges"
+        },
+        {
+          "ref": "A.8.18",
+          "title": "Encadrer les utilitaires à privilèges"
+        },
+        {
+          "ref": "A.8.19",
+          "title": "Contrôler l'installation de logiciels en production"
+        },
+        {
+          "ref": "A.8.20",
+          "title": "Sécuriser les réseaux"
+        },
+        {
+          "ref": "A.8.21",
+          "title": "Sécuriser les services réseau"
+        },
+        {
+          "ref": "A.8.22",
+          "title": "Cloisonner les réseaux"
+        },
+        {
+          "ref": "A.8.23",
+          "title": "Filtrer l'accès au web"
+        },
+        {
+          "ref": "A.8.24",
+          "title": "Utiliser la cryptographie à bon escient"
+        },
+        {
+          "ref": "A.8.25",
+          "title": "Intégrer la sécurité dans le cycle de développement"
+        },
+        {
+          "ref": "A.8.26",
+          "title": "Définir les exigences de sécurité des applications"
+        },
+        {
+          "ref": "A.8.27",
+          "title": "Appliquer des principes d'architecture et d'ingénierie sécurisées"
+        },
+        {
+          "ref": "A.8.28",
+          "title": "Appliquer des pratiques de codage sécurisé"
+        },
+        {
+          "ref": "A.8.29",
+          "title": "Tester la sécurité pendant le développement et la recette"
+        },
+        {
+          "ref": "A.8.30",
+          "title": "Encadrer le développement externalisé"
+        },
+        {
+          "ref": "A.8.31",
+          "title": "Séparer les environnements de développement, de test et de production"
+        },
+        {
+          "ref": "A.8.32",
+          "title": "Maîtriser les changements"
+        },
+        {
+          "ref": "A.8.33",
+          "title": "Protéger les données de test"
+        },
+        {
+          "ref": "A.8.34",
+          "title": "Limiter l'impact des tests d'audit sur les systèmes en production"
+        }
+      ]
+    }
+  ]
+}

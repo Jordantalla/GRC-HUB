@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Référentiels — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="compliance" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'compliance:list' org_id=organization.id %}">Conformité</a> › Référentiels</p>
+    <h1>Référentiels disponibles</h1>
+    {% for framework, requirements in catalogue %}
+        <section class="framework" aria-labelledby="fw-{{ forloop.counter }}">
+            <h2 id="fw-{{ forloop.counter }}">{{ framework.name }} <span class="muted small">(version {{ framework.version }})</span></h2>
+            <p class="small">{{ framework.get_source_type_display }} — source officielle : <a href="{{ framework.source_url }}" rel="noopener noreferrer" target="_blank">{{ framework.source_url }}<span class="visually-hidden"> (nouvel onglet)</span></a></p>
+            <p class="muted small">{{ framework.license_note }}</p>
+            <details><summary>Voir les exigences</summary>
+                <ul class="requirement-tree">{% for requirement in requirements %}
+                    {% if not requirement.assessable %}{% if not forloop.first %}</ul></li>{% endif %}<li><strong>{{ requirement.ref }} — {{ requirement.title }}</strong><ul>
+                    {% else %}<li><span class="nowrap">{{ requirement.ref }}</span> — {{ requirement.title }}</li>{% endif %}
+                {% endfor %}{% if requirements %}</ul></li>{% endif %}</ul>
+            </details>
+        </section>
+    {% empty %}
+        <div class="empty-state"><p>Aucun référentiel chargé.</p><p class="muted">Lancez « python manage.py load_referentials ».</p></div>
+    {% endfor %}
+{% endblock %}

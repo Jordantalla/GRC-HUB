@@ -16,7 +16,8 @@
             <li><a href="{% url 'treatment:my_actions' org_id=organization.id %}"
                    {% if active == "my_actions" %}aria-current="page"{% endif %}>Mes actions</a></li>
         {% endif %}
-        <li><span class="nav-soon">Conformité <small>(bientôt)</small></span></li>
+        <li><a href="{% url 'compliance:list' org_id=organization.id %}"
+               {% if active == "compliance" %}aria-current="page"{% endif %}>Conformité</a></li>
         {% if can.org_manage_members %}
             <li><a href="{% url 'organizations:members' org_id=organization.id %}"
                    {% if active == "members" %}aria-current="page"{% endif %}>Membres</a></li>

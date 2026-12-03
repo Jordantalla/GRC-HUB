@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Conformité — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="compliance" %}{% endblock %}
+{% block content %}
+    <div class="page-header">
+        <h1>Conformité</h1>
+        {% if can.compliance_edit and not archived %}<a class="btn btn-primary" href="{% url 'compliance:create' org_id=organization.id %}">Nouvelle évaluation</a>{% endif %}
+    </div>
+    <p class="muted">Évaluations de l'organisation au regard des référentiels (<a href="{% url 'compliance:frameworks' org_id=organization.id %}">voir les référentiels disponibles</a>).</p>
+    <details class="help-box"><summary>Comment le taux est-il calculé ?</summary>
+        <p>Taux = (exigences conformes + ½ × partiellement conformes) ÷ exigences applicables. Les exigences « non applicables » sont exclues ; une exigence « non évaluée » compte pour 0, pour qu'une évaluation incomplète n'affiche pas un taux flatteur.</p>
+    </details>
+    <p>{% if archived %}<a href="{% url 'compliance:list' org_id=organization.id %}">← Évaluations en cours</a>{% else %}<a href="?archivees=1">Voir les évaluations archivées</a>{% endif %}</p>
+
+    {% if assessments %}
+        <div class="table-wrapper"><table>
+            <caption class="visually-hidden">Évaluations de conformité{% if archived %} archivées{% endif %}</caption>
+            <thead><tr><th scope="col">Évaluation</th><th scope="col">Référentiel</th><th scope="col">Taux de conformité</th><th scope="col">Exigences évaluées</th></tr></thead>
+            <tbody>{% for assessment in assessments %}<tr>
+                <th scope="row"><a href="{% url 'compliance:detail' org_id=organization.id assessment_id=assessment.id %}">{{ assessment.name }}</a></th>
+                <td>{{ assessment.framework.name }}<br><span class="muted small">version {{ assessment.framework.version }}</span></td>
+                <td class="nowrap">{{ assessment.rate_text }}</td>
+                <td class="nowrap">{{ assessment.summary.assessed }} / {{ assessment.summary.total }}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    {% elif archived %}
+        <div class="empty-state empty-state-small"><p class="muted">Aucune évaluation archivée.</p></div>
+    {% else %}
+        <div class="empty-state">
+            <p>Aucune évaluation de conformité.</p>
+            <p class="muted">{% if can.compliance_edit %}Créez une évaluation : choisissez un référentiel (ISO/IEC 27001 annexe A, NIS2), puis évaluez chaque exigence.{% else %}Le RSSI ou le risk manager peut en créer une.{% endif %}</p>
+        </div>
+    {% endif %}
+{% endblock %}

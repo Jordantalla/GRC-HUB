@@ -155,7 +155,7 @@ traitement communs.
 
 | Entité | Champs principaux |
 |--------|-------------------|
-| `SecurityMeasure` | numéro (M1, M2… par organisation), titre, description, type (gouvernance, protection, défense, résilience), responsable (**adhésion** d'un membre), échéance, coût estimé (facultatif), statut, avancement (0-100), commentaire d'avancement ; M2M vers `Risk` (réalisé, étape 4a) et `Requirement` (avec le module conformité) ; appartient à l'**organisation**, pas à une étude |
+| `SecurityMeasure` | numéro (M1, M2… par organisation), titre, description, type (gouvernance, protection, défense, résilience), responsable (**adhésion** d'un membre), échéance, coût estimé (facultatif), statut, avancement (0-100), commentaire d'avancement ; M2M vers `Risk` (réalisé, étape 4a) ; reliée aux exigences évaluées via `RequirementAssessment.measures` (étape 5a) ; appartient à l'**organisation**, pas à une étude |
 | `RiskAcceptance` | risque, accepté par, date, commentaire, date de revue, **instantané** de l'évaluation acceptée (résiduelle ou initiale, G, V, niveau), seuil et « au-dessus du seuil » — **ajout seul** (code Python + déclencheurs SQL), jamais modifié |
 
 ### 5.4 Conformité
@@ -175,13 +175,14 @@ erDiagram
 | Entité | Champs principaux |
 |--------|-------------------|
 | `Framework` | code (`ISO27001`, `NIS2`), version (`2022`, `2022/2555`), nom, type de source, licence — **global**, non rattaché à une organisation |
-| `Requirement` | référentiel, identifiant (`A.5.15`, `21.2.d`), intitulé reformulé, thème, parent, ordre, texte utilisateur optionnel |
-| `Assessment` | organisation, référentiel, périmètre, statut |
-| `RequirementAssessment` | évaluation, exigence, statut, commentaire, applicabilité, justification |
+| `Requirement` | référentiel, identifiant (`A.5.15`, `21.2.d`), intitulé reformulé, parent (thème), ordre, évaluable (faux pour un thème) ; texte utilisateur optionnel (à venir, RM-PI-2) |
+| `Assessment` | organisation, référentiel (jamais modifié après création), nom (unique dans l'organisation), périmètre, archivage |
+| `RequirementAssessment` | évaluation, exigence, statut (non évaluée, conforme, partielle, non conforme, non applicable), commentaire (**obligatoire** si non applicable, contrainte SQL), mesures associées, modifiée par / le |
 | `SoAVersion` | évaluation, numéro, instantané figé (JSON), validée par / le |
 
-Les référentiels sont chargés depuis `referentials/*.json` par une commande d'import
-**idempotente** (`manage.py load_referentials`), validée par un schéma. Le texte officiel
+Les référentiels sont chargés depuis `referentials/*.json` à l'installation (migration de
+données) puis par une commande **idempotente** (`manage.py load_referentials`), après
+validation de la structure. Le texte officiel
 saisi par un utilisateur (RM-PI-2) est stocké au niveau de son organisation, jamais dans
 `referentials/`.
 
@@ -382,4 +383,18 @@ Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
 | Risques retirés | `Risk.objects` = risques **actifs** ; `Risk.all_objects` (gestionnaire par défaut) = tous ; numérotation sur `all_objects` | Le code applicatif ne voit plus les risques retirés sans changer chaque requête ; un numéro n'est jamais réutilisé ; les liens existants (mesures, acceptations) restent lisibles, signalés « Retiré du registre ». |
 | Nouvelle version d'étude | Les acceptations ne sont **pas** copiées ; les risques retirés non plus | Une nouvelle version est une nouvelle analyse : le RSSI se prononce à nouveau. |
 | Filtres de la page | Calculés en Python (l'état dépend de la date et de l'instantané) | Volume faible (risques d'une organisation) ; 4 requêtes quel que soit le nombre de risques. |
+
+### Étape 5a — conformité : référentiels et évaluations (2026-12-03)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Référentiels | `Framework` / `Requirement` **globaux** (communs à toutes les organisations) ; thèmes et exigences dans la même table (`parent`, `assessable`) | Un référentiel est une donnée de référence, pas une donnée d'organisation ; une seule table simplifie l'ordre et les liens. |
+| Propriété intellectuelle | ISO 27001 : identifiants + intitulés **reformulés**, mention dans `license_note` ; NIS2 : points a) à j) résumés (droit de l'Union réutilisable) | RM-PI-1 et RM-PI-3. |
+| Chargement | Migration de données à l'installation, puis `load_referentials` ; validation de la structure (version de schéma, https, identifiants uniques, longueurs), **transaction** unique | Disponible dès l'installation (EF-40 CA1) ; un fichier invalide ne laisse rien à moitié chargé. |
+| Évolution d'un référentiel | Correction d'intitulé et ajout d'exigence acceptés ; une exigence **disparue** ou un thème devenu exigence arrête le chargement ; la commande ajoute les lignes manquantes aux évaluations existantes | Rien n'est supprimé en silence ; une nouvelle version de norme se charge comme un nouveau référentiel (autre `version`, EF-40 CA2). |
+| Taux (RM-7) | Fonction pure, fractions exactes ; « non applicable » exclu ; « non évaluée » compte pour **0** ; arrondi au plus proche à 0,1 ; « — » si rien n'est applicable | Une évaluation incomplète n'affiche pas un taux flatteur ; le nombre d'exigences évaluées est affiché à côté. Les taux ignorent les filtres d'affichage. |
+| Lignes d'évaluation | Créées pour **toutes** les exigences évaluables à la création de l'évaluation | Le taux et les filtres portent toujours sur le référentiel complet. |
+| Mesure en un clic (EF-41 CA3) | Exigence non conforme ou partiellement conforme ; passe par `treatment.services.create_measure` (intitulé = exigence, responsable = auteur, échéance à 90 jours, type « Protection ») puis redirige vers la modification de la mesure | Aucune règle du plan de traitement n'est contournée ; valeurs proposées, à compléter. Exige aussi la permission `treatment.edit`. |
+| Dépendances | `compliance` dépend de `treatment` (jamais l'inverse) ; la fiche mesure lit les exigences par le lien inverse `requirement_assessments` | Pas d'import circulaire. |
+| Verrous | Évaluation puis ligne (même ordre partout) | Pas d'interblocage ; une évaluation archivée ne peut plus changer. |
 

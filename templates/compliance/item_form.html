@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ item.requirement.ref }} — {{ assessment }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="compliance" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'compliance:list' org_id=organization.id %}">Conformité</a> › <a href="{{ cancel_url }}">{{ assessment }}</a> › {{ item.requirement.ref }}</p>
+    <h1>{{ item.requirement.ref }} — {{ item.requirement.title }}</h1>
+    <p class="muted">{{ item.requirement.parent.ref }} — {{ item.requirement.parent.title }} · {{ assessment.framework.name }}</p>
+    <form method="post" class="form" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_errors.html" %}
+        {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+        {% if not form.measures.field.queryset.exists %}<p class="muted small">Aucune mesure dans le plan de traitement. Après enregistrement d'une non-conformité, utilisez « Créer une mesure » sur la page de l'évaluation.</p>{% endif %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

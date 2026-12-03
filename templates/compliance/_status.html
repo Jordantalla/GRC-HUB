@@ -1,0 +1,5 @@
+{# Statut de conformité : couleur ET texte (WCAG 1.4.1). #}
+{% if item.status == "COMPLIANT" %}<span class="badge badge-ok">{{ item.get_status_display }}</span>
+{% elif item.status == "PARTIAL" %}<span class="badge badge-warning">{{ item.get_status_display }}</span>
+{% elif item.status == "NON_COMPLIANT" %}<span class="badge badge-danger">{{ item.get_status_display }}</span>
+{% else %}<span class="badge badge-muted">{{ item.get_status_display }}</span>{% endif %}

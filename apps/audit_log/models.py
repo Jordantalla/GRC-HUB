@@ -69,6 +69,11 @@ class AuditAction(models.TextChoices):
     MEASURE_ARCHIVED = "measure.archived", "Mesure archivée"
     MEASURE_RESTORED = "measure.restored", "Mesure restaurée"
     RISK_ACCEPTED = "risk.accepted", "Risque accepté (acceptation formelle)"
+    ASSESSMENT_CREATED = "compliance.assessment_created", "Évaluation de conformité créée"
+    ASSESSMENT_UPDATED = "compliance.assessment_updated", "Évaluation de conformité modifiée"
+    ASSESSMENT_ARCHIVED = "compliance.assessment_archived", "Évaluation de conformité archivée"
+    ASSESSMENT_RESTORED = "compliance.assessment_restored", "Évaluation de conformité restaurée"
+    REQUIREMENT_ASSESSED = "compliance.requirement_assessed", "Exigence évaluée"
 
 
 class AuditEventQuerySet(models.QuerySet):

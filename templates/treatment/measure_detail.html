@@ -26,6 +26,15 @@
         <p class="muted">Cette mesure n'est reliée à aucun risque.</p>
     {% endif %}
 
+    <h2>Exigences de conformité</h2>
+    {% if requirements %}
+        <ul>{% for item in requirements %}
+            <li><a href="{% url 'compliance:detail' org_id=organization.id assessment_id=item.assessment_id %}#{{ item.requirement.ref }}">{{ item.requirement.ref }} — {{ item.requirement.title }}</a> <span class="muted small">— {{ item.assessment }}</span> {% include "compliance/_status.html" %}</li>
+        {% endfor %}</ul>
+    {% else %}
+        <p class="muted">Cette mesure n'est associée à aucune exigence de conformité.</p>
+    {% endif %}
+
     <div class="form-actions">
         {% if not measure.is_archived %}
             {% if can_update_progress %}<a class="btn btn-primary" href="{% url 'treatment:progress' org_id=organization.id measure_id=measure.id %}">Mettre à jour l'avancement</a>{% endif %}

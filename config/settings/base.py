@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.risk_core",
     "apps.ebios",
     "apps.treatment",
+    "apps.compliance",
 ]
 
 # Les middlewares s'exécutent, dans cet ordre, autour de CHAQUE requête.

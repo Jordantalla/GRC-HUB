@@ -20,10 +20,9 @@
             <h3 class="card-title"><a href="{% url 'treatment:plan' org_id=organization.id %}">Plan de traitement</a></h3>
             <p>Mesures de sécurité, responsables, échéances et avancement.</p>
         </li>
-        <li class="card card-soon">
-            <h3 class="card-title">Conformité</h3>
-            <p>ISO/IEC 27001 (annexe A), NIS2, déclaration d'applicabilité.</p>
-            <p class="muted">Disponible dans une prochaine étape.</p>
+        <li class="card">
+            <h3 class="card-title"><a href="{% url 'compliance:list' org_id=organization.id %}">Conformité</a></h3>
+            <p>Évaluations ISO/IEC 27001 (annexe A) et NIS2, taux par thème, mesures associées.</p>
         </li>
     </ul>
 {% endblock %}

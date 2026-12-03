@@ -1,0 +1,151 @@
+"""
+Chargement des référentiels depuis referentials/*.json (EF-40 CA1).
+
+Le chargement est IDEMPOTENT : on peut le relancer autant de fois qu'on veut.
+- une exigence nouvelle est créée ;
+- un intitulé corrigé est mis à jour ;
+- une exigence DISPARUE du fichier n'est jamais supprimée en silence : le chargement
+  s'arrête avec une erreur (des évaluations peuvent y faire référence). Une nouvelle
+  version de norme se charge comme un NOUVEAU référentiel (autre « version »).
+"""
+
+import json
+from pathlib import Path
+
+from django.conf import settings
+from django.db import transaction
+
+from .models import Framework, Requirement, SourceType
+
+SCHEMA_VERSION = 1
+FRAMEWORK_KEYS = {"code", "version", "name", "source_type", "source_url", "license_note"}
+
+
+class ReferentialError(Exception):
+    """Fichier de référentiel invalide ou incompatible avec la base."""
+
+
+def referentials_dir() -> Path:
+    return Path(settings.BASE_DIR) / "referentials"
+
+
+def _text(data: dict, key: str, where: str, max_length: int) -> str:
+    value = data.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise ReferentialError(f"{where} : « {key} » manquant ou vide.")
+    if len(value) > max_length:
+        raise ReferentialError(f"{where} : « {key} » dépasse {max_length} caractères.")
+    return value.strip()
+
+
+def parse(data) -> tuple[dict, list[dict]]:
+    """
+    Valide la structure et renvoie (référentiel, lignes). Chaque ligne :
+    {ref, title, order, parent_ref (None pour un thème), assessable}.
+    """
+    if not isinstance(data, dict):
+        raise ReferentialError("Le fichier doit contenir un objet JSON.")
+    if data.get("schema_version") != SCHEMA_VERSION:
+        raise ReferentialError(f"Version de schéma attendue : {SCHEMA_VERSION}.")
+    framework = {
+        "code": _text(data, "code", "Référentiel", 30),
+        "version": _text(data, "version", "Référentiel", 30),
+        "name": _text(data, "name", "Référentiel", 200),
+        "source_type": _text(data, "source_type", "Référentiel", 20),
+        "source_url": _text(data, "source_url", "Référentiel", 200),
+        "license_note": _text(data, "license_note", "Référentiel", 2000),
+    }
+    if framework["source_type"] not in SourceType.values:
+        raise ReferentialError("Référentiel : type de source inconnu.")
+    if not framework["source_url"].startswith("https://"):
+        raise ReferentialError("Référentiel : la source officielle doit être une adresse https.")
+    themes = data.get("themes")
+    if not isinstance(themes, list) or not themes:
+        raise ReferentialError("Référentiel : aucun thème.")
+
+    rows, seen = [], set()
+
+    def add(item, parent_ref, assessable):
+        if not isinstance(item, dict):
+            raise ReferentialError("Thème ou exigence mal formé.")
+        ref = _text(item, "ref", "Exigence", 30)
+        if ref in seen:
+            raise ReferentialError(f"Identifiant en double : {ref}.")
+        seen.add(ref)
+        title = _text(item, "title", ref, 300)
+        rows.append(
+            {
+                "ref": ref,
+                "title": title,
+                "order": len(rows) + 1,
+                "parent_ref": parent_ref,
+                "assessable": assessable,
+            }
+        )
+        return ref
+
+    for theme in themes:
+        theme_ref = add(theme, None, False)
+        requirements = theme.get("requirements")
+        if not isinstance(requirements, list) or not requirements:
+            raise ReferentialError(f"Thème {theme_ref} : aucune exigence.")
+        for requirement in requirements:
+            add(requirement, theme_ref, True)
+    return framework, rows
+
+
+@transaction.atomic
+def load(data, *, framework_model=Framework, requirement_model=Requirement) -> Framework:
+    """
+    Crée ou met à jour un référentiel. Les modèles sont paramétrables pour pouvoir
+    être appelé depuis une migration (modèles « historiques »).
+    """
+    values, rows = parse(data)
+    framework, _ = framework_model.objects.update_or_create(
+        code=values["code"], version=values["version"], defaults=values
+    )
+    existing = {r.ref: r for r in requirement_model.objects.filter(framework=framework)}
+    missing = set(existing) - {row["ref"] for row in rows}
+    if missing:
+        raise ReferentialError(
+            f"{framework.code} {framework.version} : exigences absentes du fichier "
+            f"({', '.join(sorted(missing))}). Une exigence n'est jamais supprimée ; "
+            "chargez une nouvelle version du référentiel."
+        )
+    by_ref = {}
+    for row in rows:  # les thèmes précèdent leurs exigences (ordre du fichier)
+        fields = {
+            "title": row["title"],
+            "order": row["order"],
+            "assessable": row["assessable"],
+            "parent": by_ref.get(row["parent_ref"]),
+        }
+        current = existing.get(row["ref"])
+        if current is None:
+            current = requirement_model.objects.create(
+                framework=framework, ref=row["ref"], **fields
+            )
+        else:
+            changed = [f for f, v in fields.items() if getattr(current, f) != v]
+            if row["assessable"] != current.assessable:
+                raise ReferentialError(
+                    f"{row['ref']} : un thème ne peut pas devenir une exigence (et inversement)."
+                )
+            if changed:
+                for field in changed:
+                    setattr(current, field, fields[field])
+                current.save(update_fields=changed)
+        by_ref[row["ref"]] = current
+    return framework
+
+
+def load_file(path: Path, **models) -> Framework:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ReferentialError(f"{Path(path).name} : lecture impossible ({error}).") from error
+    return load(data, **models)
+
+
+def load_all(**models) -> list[Framework]:
+    return [load_file(path, **models) for path in sorted(referentials_dir().glob("*.json"))]
