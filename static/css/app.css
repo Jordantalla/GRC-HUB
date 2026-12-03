@@ -297,15 +297,60 @@ tbody tr:last-child td { border-bottom: none; }
 .empty-state-small { padding: var(--space-4); }
 .empty-state-small p { margin: 0; }
 .row-actions { display: inline-flex; flex-wrap: wrap; gap: var(--space-3); white-space: nowrap; }
-.gravity { display: inline-block; min-width: 2rem; text-align: center; font-weight: 700;
+.gravity, .level { display: inline-block; min-width: 2rem; text-align: center; font-weight: 700;
     border-radius: var(--radius); padding: 0 var(--space-1); }
-.gravity-1 { background: #e7f5ec; color: #14532d; }
-.gravity-2 { background: #fff6e0; color: #6b4500; }
-.gravity-3 { background: #fde3cf; color: #7a2e0b; }
-.gravity-4 { background: #8a1c12; color: #ffffff; }
+.gravity-1, .level-1 { background: #e7f5ec; color: #14532d; }
+.gravity-2, .level-2 { background: #fff6e0; color: #6b4500; }
+.gravity-3, .level-3 { background: #fde3cf; color: #7a2e0b; }
+.gravity-4, .level-4 { background: #8a1c12; color: #ffffff; }
 
 /* Groupes de cases à cocher (fieldset + legend) */
 .field-group { border: 0; padding: 0; margin: 0 0 var(--space-4); min-width: 0; }
 .field-group legend { font-weight: 600; margin-bottom: var(--space-1); padding: 0; }
 .field-group div div label, .field-group label { display: flex; align-items: center; gap: var(--space-2);
     font-weight: 400; margin: 0; padding: var(--space-1) 0; }
+
+/* ---------- Ateliers 2 et 3 ---------- */
+.workshop-nav { margin: 0 0 var(--space-4); }
+.workshop-nav ol { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2); padding: 0; margin: 0; }
+.workshop-nav a { display: inline-block; padding: var(--space-1) var(--space-3); border: 1px solid var(--color-border);
+    border-radius: var(--radius); text-decoration: none; font-size: var(--text-sm); }
+.workshop-nav a[aria-current="page"] { background: var(--color-info-bg); color: var(--color-info-text);
+    border-color: var(--color-info-text); font-weight: 700; }
+.form-section { margin-bottom: var(--space-4); }
+
+/* Zones de la cartographie : la zone est TOUJOURS écrite en toutes lettres (WCAG 1.4.1). */
+.zone-DANGER  { background: var(--color-error-bg);   color: var(--color-error-text); }
+.zone-CONTROL { background: var(--color-warning-bg); color: var(--color-warning-text); }
+.zone-WATCH   { background: var(--color-success-bg); color: var(--color-success-text); }
+
+.radar-figure { margin: 0 0 var(--space-6); display: grid; gap: var(--space-4);
+    grid-template-columns: minmax(0, 38rem) minmax(14rem, 1fr); align-items: start; }
+@media (max-width: 52rem) { .radar-figure { grid-template-columns: minmax(0, 1fr); } }
+.radar { width: 100%; height: auto; background: var(--color-surface);
+    border: 1px solid var(--color-border); border-radius: var(--radius); }
+.radar-zone { stroke: #8a96a8; stroke-width: 1; }
+.radar-zone-WATCH   { fill: #eef7f1; }
+.radar-zone-CONTROL { fill: #fff3d6; }
+.radar-zone-DANGER  { fill: #fbd9c6; }
+.radar-axis { stroke: #8a96a8; stroke-width: 1; stroke-dasharray: 3 3; }
+.radar-label { font-size: 17px; fill: var(--color-text); }
+.radar-dot { stroke: #ffffff; stroke-width: 2; }
+.radar-dot-DANGER  { fill: #8a1c12; }
+.radar-dot-CONTROL { fill: #6b4500; }
+.radar-dot-WATCH   { fill: #14532d; }
+.radar-number { font-size: 14px; font-weight: 700; fill: #ffffff; pointer-events: none; }
+.radar-move { stroke: #1c2430; stroke-width: 1.5; stroke-dasharray: 4 2; }
+.radar-residual { fill: #ffffff; stroke-width: 3; }
+.radar-residual-DANGER  { stroke: #8a1c12; }
+.radar-residual-CONTROL { stroke: #6b4500; }
+.radar-residual-WATCH   { stroke: #14532d; }
+.radar-legend { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); font-size: var(--text-sm); }
+.radar-legend li { display: flex; align-items: center; gap: var(--space-2); }
+.radar-legend li > span { flex-shrink: 0; }
+.legend-swatch { display: inline-block; width: 1rem; height: 1rem; border: 1px solid #8a96a8; border-radius: 2px; }
+.legend-swatch.radar-zone-WATCH { background: #eef7f1; }
+.legend-swatch.radar-zone-CONTROL { background: #fff3d6; }
+.legend-swatch.radar-zone-DANGER { background: #fbd9c6; }
+.legend-dot { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--color-text); }
+.legend-ring { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 3px solid var(--color-text); }

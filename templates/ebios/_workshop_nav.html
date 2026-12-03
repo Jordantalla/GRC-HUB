@@ -1,0 +1,8 @@
+{# Navigation entre les ateliers ; aria-current signale la page en cours aux lecteurs d'écran. #}
+<nav aria-label="Ateliers de l'étude" class="workshop-nav">
+    <ol>
+        <li><a href="{% url 'ebios:workshop1' org_id=organization.id study_id=study.id %}"{% if workshop_number == 1 %} aria-current="page"{% endif %}>1. Cadrage et socle</a></li>
+        <li><a href="{% url 'ebios:workshop2' org_id=organization.id study_id=study.id %}"{% if workshop_number == 2 %} aria-current="page"{% endif %}>2. Sources de risque</a></li>
+        <li><a href="{% url 'ebios:workshop3' org_id=organization.id study_id=study.id %}"{% if workshop_number == 3 %} aria-current="page"{% endif %}>3. Scénarios stratégiques</a></li>
+    </ol>
+</nav>

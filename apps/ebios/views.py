@@ -1,9 +1,10 @@
 """
-Pages de l'atelier 1 d'EBIOS RM.
+Pages des ateliers 1 à 3 d'EBIOS RM.
 
-Une page de synthèse (lecture, tous les membres) et trois pages génériques
-(ajouter, modifier, supprimer) qui servent aux cinq types d'éléments : le type
-est lu dans l'URL et cherché dans le catalogue KINDS (type inconnu -> 404).
+Une page de synthèse par atelier (lecture, tous les membres) et trois pages
+génériques (ajouter, modifier, supprimer) qui servent à tous les types
+d'éléments : le type est lu dans l'URL et cherché dans le catalogue KINDS
+(type inconnu -> 404).
 """
 
 from django.contrib import messages
@@ -16,9 +17,11 @@ from apps.risk_core.services import StudyError
 from apps.risk_core.views import EditableStudyMixin, StudyMixin
 
 from . import services
-from .forms import FORMS
+from .forms import FORMS, ThresholdsForm
 from .kinds import KINDS
 from .workshop1 import workshop1_content
+from .workshop2 import workshop2_content
+from .workshop3 import workshop3_content
 
 # Aide méthodologique de chaque section (ENF-UX-5), rédigée pour l'application.
 HELP = {
@@ -36,28 +39,105 @@ HELP = {
     "socle": "Le socle de sécurité recense les référentiels applicables (normes, "
     "réglementation, règles internes) et les écarts connus. Il constitue la base de défense "
     "déjà en place avant l'analyse des scénarios.",
+    "sources-de-risque": "Une source de risque (qui ?) poursuit un objectif visé (quoi ?). "
+    "Évaluez chaque couple selon la motivation, les ressources et l'activité de la source, puis "
+    "retenez les plus pertinents : eux seuls seront étudiés aux ateliers suivants. Le score "
+    "affiché (somme des trois cotations) est une aide, pas une décision.",
+    "parties-prenantes": "Les parties prenantes sont les acteurs de l'écosystème (prestataires, "
+    "partenaires, clients...) par lesquels un attaquant peut passer. Leur niveau de menace vaut "
+    "(dépendance × pénétration) / (maturité cyber × confiance). Les mesures sur l'écosystème "
+    "visent à réduire ce niveau : indiquez la cotation résiduelle attendue.",
+    "scenarios-strategiques": "Un scénario stratégique décrit, à haut niveau, comment un couple "
+    "source de risque / objectif visé retenu atteint un événement redouté, directement ou via "
+    "des parties prenantes. Sa gravité est celle de l'événement redouté visé.",
 }
 
 
-def workshop1_url(study) -> str:
+def workshop_url(study, number: int) -> str:
     return reverse(
-        "ebios:workshop1", kwargs={"org_id": study.organization_id, "study_id": study.id}
+        f"ebios:workshop{number}", kwargs={"org_id": study.organization_id, "study_id": study.id}
     )
 
 
-class Workshop1View(StudyMixin, TemplateView):
+class _WorkshopView(StudyMixin, TemplateView):
+    """Page de synthèse d'un atelier (consultation : tous les membres)."""
+
     required_permission = Perm.STUDY_VIEW
-    template_name = "ebios/workshop1.html"
+    number: int
+    content = staticmethod(lambda study: {})
+
+    def get_template_names(self):
+        return [f"ebios/workshop{self.number}.html"]
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context.update(workshop1_content(context["study"]))
+        context.update(self.content(context["study"]))
         context["help"] = HELP
+        context["workshop_number"] = self.number
+        return context
+
+
+class Workshop1View(_WorkshopView):
+    number = 1
+    content = staticmethod(workshop1_content)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
         # Libellé de gravité propre à l'étude (« G3 Grave ») ajouté à chaque événement.
         labels = context["study"].scales.gravity_levels
         for event in context["feared_events"]:
             event.gravity_label = labels[event.gravity - 1]["label"]
         return context
+
+
+class Workshop2View(_WorkshopView):
+    number = 2
+    content = staticmethod(workshop2_content)
+
+
+class Workshop3View(_WorkshopView):
+    number = 3
+    content = staticmethod(workshop3_content)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        labels = context["study"].scales.gravity_levels
+        for scenario in context["scenarios"]:
+            scenario.gravity_label = labels[scenario.gravity - 1]["label"]
+        return context
+
+
+class ThresholdsView(EditableStudyMixin, FormView):
+    """Modification des seuils de zone de la cartographie de menace (EF-22 CA2)."""
+
+    template_name = "ebios/thresholds.html"
+    form_class = ThresholdsForm
+
+    def success_url(self) -> str:
+        return f"{workshop_url(self.get_study(), 3)}#cartographie"
+
+    def get_initial(self):
+        danger, control = services.get_thresholds(self.get_study())
+        return {"danger": danger, "control": control}
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["cancel_url"] = self.success_url()
+        return context
+
+    def form_valid(self, form):
+        try:
+            services.update_thresholds(
+                actor=self.membership,
+                study=self.get_study(),
+                danger=form.cleaned_data["danger"],
+                control=form.cleaned_data["control"],
+            )
+        except StudyError as error:
+            form.add_error(None, str(error))
+            return self.form_invalid(form)
+        messages.success(self.request, "Les seuils de la cartographie ont été enregistrés.")
+        return HttpResponseRedirect(self.success_url())
 
 
 class _ItemMixin(EditableStudyMixin):
@@ -78,7 +158,8 @@ class _ItemMixin(EditableStudyMixin):
         return self._item
 
     def success_url(self) -> str:
-        return f"{workshop1_url(self.get_study())}#{self.get_kind().slug}"
+        kind = self.get_kind()
+        return f"{workshop_url(self.get_study(), kind.workshop)}#{kind.slug}"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

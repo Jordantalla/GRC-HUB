@@ -1,4 +1,9 @@
-"""URL de l'atelier 1, sous /org/<org_id>/etudes/<study_id>/atelier-1/."""
+"""
+URL des ateliers EBIOS RM, sous /org/<org_id>/etudes/<study_id>/.
+
+Les pages d'éléments sont communes à tous les ateliers (« elements/<type>/... ») :
+le type d'élément connaît son atelier.
+"""
 
 from django.urls import path
 
@@ -7,12 +12,19 @@ from . import views
 app_name = "ebios"
 
 urlpatterns = [
-    path("", views.Workshop1View.as_view(), name="workshop1"),
-    path("<slug:kind>/ajouter/", views.ItemCreateView.as_view(), name="item_create"),
+    path("atelier-1/", views.Workshop1View.as_view(), name="workshop1"),
+    path("atelier-2/", views.Workshop2View.as_view(), name="workshop2"),
+    path("atelier-3/", views.Workshop3View.as_view(), name="workshop3"),
+    path("atelier-3/seuils/", views.ThresholdsView.as_view(), name="thresholds"),
+    path("elements/<slug:kind>/ajouter/", views.ItemCreateView.as_view(), name="item_create"),
     path(
-        "<slug:kind>/<uuid:item_id>/modifier/", views.ItemUpdateView.as_view(), name="item_update"
+        "elements/<slug:kind>/<uuid:item_id>/modifier/",
+        views.ItemUpdateView.as_view(),
+        name="item_update",
     ),
     path(
-        "<slug:kind>/<uuid:item_id>/supprimer/", views.ItemDeleteView.as_view(), name="item_delete"
+        "elements/<slug:kind>/<uuid:item_id>/supprimer/",
+        views.ItemDeleteView.as_view(),
+        name="item_delete",
     ),
 ]

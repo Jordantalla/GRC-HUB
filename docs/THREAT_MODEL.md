@@ -79,8 +79,8 @@ mesures. Les mesures renvoient aux exigences `ENF-SEC-*` de `REQUIREMENTS.md`.
 
 | ID | Menace | V | I | Mesures |
 |----|--------|---|---|---------|
-| T1 | Modification de données d'une autre organisation via un UUID forgé (IDOR) | 3 | 4 | Sélecteurs filtrés par organisation, réponse 404, tests d'accès inter-organisation sur chaque vue (ADR-003). Éléments d'atelier cherchés dans l'étude ET l'organisation de l'URL ; relations entre éléments limitées à la même étude (formulaires et services). |
-| T2 | Contributeur qui modifie un risque ou accepte un risque (élévation verticale) | 3 | 4 | Permission déclarée par vue, refus par défaut, vérification côté serveur ; champs non autorisés exclus des formulaires (pas d'affectation massive). |
+| T1 | Modification de données d'une autre organisation via un UUID forgé (IDOR) | 3 | 4 | Sélecteurs filtrés par organisation, réponse 404, tests d'accès inter-organisation sur chaque vue (ADR-003). Éléments d'atelier cherchés dans l'étude ET l'organisation de l'URL ; relations entre éléments limitées à la même étude (formulaires et services), y compris couples SR/OV, événements redoutés et parties prenantes d'un scénario stratégique. |
+| T2 | Contributeur qui modifie un risque ou accepte un risque (élévation verticale) | 3 | 4 | Permission déclarée par vue, refus par défaut, vérification côté serveur ; champs non autorisés exclus des formulaires (pas d'affectation massive). Seuils de la cartographie modifiables uniquement par les rôles d'édition, sur une étude non figée, avec trace d'audit. |
 | T3 | Falsification de requête intersite (CSRF), y compris via HTMX | 2 | 3 | Middleware CSRF Django, jeton dans l'en-tête HTMX, `SameSite`. |
 | T4 | Modification d'une étude validée ou d'une SoA validée | 2 | 3 | États figés vérifiés dans la couche service (RM-8) après relecture verrouillée de l'étude ; validation réservée au RSSI et tracée ; contrainte SQL de cohérence de la validation ; instantané JSON de la SoA (à venir). |
 | T5 | Référentiel importé malformé ou piégé | 1 | 2 | Validation par schéma, import en transaction, commande réservée à l'administrateur système. |
@@ -99,7 +99,7 @@ mesures. Les mesures renvoient aux exigences `ENF-SEC-*` de `REQUIREMENTS.md`.
 |----|--------|---|---|---------|
 | I1 | Lecture des données d'une autre organisation (IDOR en lecture, listes non filtrées, recherche, exports) | 3 | 4 | Identique à T1 ; tests sur listes, filtres, exports et tableaux de bord. |
 | I2 | Fuite d'informations techniques par les pages d'erreur | 2 | 2 | `DEBUG=False` hors dev, pages d'erreur personnalisées, démarrage refusé si configuration de production incomplète. |
-| I3 | Injection de script (XSS) stockée dans un champ libre (description de scénario, commentaire) | 3 | 4 | Échappement automatique des gabarits, interdiction de `|safe` sur des données utilisateur, CSP stricte (pas de script en ligne), bibliothèques JS servies localement. |
+| I3 | Injection de script (XSS) stockée dans un champ libre (description de scénario, commentaire) | 3 | 4 | Échappement automatique des gabarits, interdiction de `|safe` sur des données utilisateur, CSP stricte (pas de script en ligne), bibliothèques JS servies localement. La cartographie SVG est produite côté serveur avec les mêmes gabarits échappés (noms des parties prenantes dans `<title>`), sans script ni style en ligne. |
 | I4 | Secrets commis dans le dépôt | 2 | 4 | `.env` exclu de Git, `.env.example` sans valeur réelle, revue avant chaque commit. |
 | I5 | Administrateur de plateforme consultant le contenu des organisations (A4) | 2 | 3 | L'administrateur gère comptes et organisations mais n'est pas membre par défaut ; interface d'administration Django limitée aux modèles techniques et protégée par MFA. Risque résiduel accepté (voir §7). |
 | I6 | Exposition de données personnelles inutiles | 2 | 2 | Minimisation : nom, e-mail et rôle uniquement ; données de démonstration fictives. |

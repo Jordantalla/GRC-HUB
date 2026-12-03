@@ -55,6 +55,10 @@ class AuditAction(models.TextChoices):
     WORKSHOP_ITEM_CREATED = "workshop.item_created", "Élément d'atelier créé"
     WORKSHOP_ITEM_UPDATED = "workshop.item_updated", "Élément d'atelier modifié"
     WORKSHOP_ITEM_DELETED = "workshop.item_deleted", "Élément d'atelier supprimé"
+    THREAT_THRESHOLDS_UPDATED = (
+        "workshop.thresholds_updated",
+        "Seuils de la cartographie de menace modifiés",
+    )
 
 
 class AuditEventQuerySet(models.QuerySet):

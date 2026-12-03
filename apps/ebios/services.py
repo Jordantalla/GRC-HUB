@@ -1,5 +1,5 @@
 """
-Règles métier de l'atelier 1 (EF-20).
+Règles métier des ateliers 1 à 3 d'EBIOS RM (EF-20, EF-21, EF-22).
 
 Toute modification :
 1. passe par risk_core.services.lock_editable_study() : droit de modifier,
@@ -10,6 +10,8 @@ Toute modification :
    autre organisation, même en forgeant la requête (anti-IDOR) ;
 4. est tracée dans le journal d'audit, dans la même transaction.
 """
+
+from decimal import Decimal
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -22,14 +24,21 @@ from apps.risk_core.models import RiskStudy
 from apps.risk_core.scales import LEVEL_COUNT
 from apps.risk_core.services import StudyError, lock_editable_study
 
+from . import threat
 from .kinds import KINDS, ItemKind
 from .models import (
+    CRITERIA,
+    RESIDUAL_CRITERIA,
     BusinessValue,
     FearedEvent,
     ImpactCategory,
     Mission,
+    RiskOriginPair,
     SecurityBaselineItem,
+    Stakeholder,
+    StrategicScenario,
     SupportingAsset,
+    ThreatThresholds,
 )
 
 # Champs gérés par le système, jamais par l'utilisateur.
@@ -75,16 +84,77 @@ def _check_feared_event(data: dict) -> None:
     data["impact_categories"] = [c for c in ImpactCategory.values if c in categories]
 
 
-def _check_unique_name(kind: ItemKind, study: RiskStudy, name: str, exclude=None) -> None:
-    """Pas deux éléments de même nom dans une étude (comparaison Unicode : casefold)."""
-    if not kind.unique_name:
+def _check_levels(data: dict, fields, *, optional: bool = False) -> None:
+    """Chaque cotation est un entier de 1 à 4 (None accepté si optional)."""
+    for field in fields:
+        value = data.get(field)
+        if optional and value is None:
+            continue
+        try:
+            threat.check_level(value, field)
+        except threat.ThreatError as error:
+            raise StudyError("Chaque cotation doit être un niveau de 1 à 4.") from error
+
+
+def _check_pair(study: RiskStudy, data: dict, item) -> None:
+    """Atelier 2 : un couple RETENU doit être justifié ; il reste retenu s'il est utilisé."""
+    _check_levels(data, ("motivation", "resources", "activity"))
+    if not isinstance(data.get("retained"), bool):
+        raise StudyError("Indiquez si le couple est retenu.")
+    data["justification"] = (data.get("justification") or "").strip()
+    if data["retained"] and not data["justification"]:
+        raise StudyError("Justifiez pourquoi ce couple est retenu.")
+    if item is not None and not data["retained"] and item.scenarios.exists():
+        raise StudyError(
+            "Ce couple est utilisé par des scénarios stratégiques : il doit rester retenu. "
+            "Modifiez ou supprimez d'abord ces scénarios."
+        )
+
+
+def _check_stakeholder(study: RiskStudy, data: dict, item) -> None:
+    """Atelier 3 : cotations 1 à 4 ; cotation résiduelle complète ou absente."""
+    _check_levels(data, CRITERIA)
+    _check_levels(data, RESIDUAL_CRITERIA, optional=True)
+    filled = [data.get(field) is not None for field in RESIDUAL_CRITERIA]
+    if any(filled) and not all(filled):
+        raise StudyError(
+            "Cotation résiduelle incomplète : renseignez les quatre critères, ou aucun."
+        )
+
+
+def _check_scenario(study: RiskStudy, data: dict, item) -> None:
+    """Atelier 3 : un scénario part d'un couple SR/OV RETENU à l'atelier 2."""
+    pair = data.get("risk_origin_pair")
+    if pair is not None and not pair.retained:
+        raise StudyError("Choisissez un couple source de risque / objectif visé retenu.")
+
+
+# Règles propres à certains types, appliquées après les contrôles communs.
+_RULES = {
+    FearedEvent: lambda study, data, item: _check_feared_event(data),
+    RiskOriginPair: _check_pair,
+    Stakeholder: _check_stakeholder,
+    StrategicScenario: _check_scenario,
+}
+
+
+def _check_unique(kind: ItemKind, study: RiskStudy, data: dict, exclude=None) -> None:
+    """
+    Pas deux éléments identiques dans une étude (même nom ; même couple SR/OV).
+    Comparaison Unicode en Python (casefold) : en SQLite, iexact ignore la casse
+    des seules lettres ASCII (« É » et « é » seraient jugés différents).
+    """
+    fields = kind.unique_fields
+    if not fields:
         return
     others = kind.model.objects.filter(study=study)
     if exclude is not None:
         others = others.exclude(pk=exclude.pk)
-    wanted = name.strip().casefold()
-    if any(other.casefold() == wanted for other in others.values_list("name", flat=True)):
-        raise StudyError(f"Un élément « {name.strip()} » existe déjà dans cette étude.")
+    wanted = tuple(str(data.get(f, "")).strip().casefold() for f in fields)
+    for values in others.values_list(*fields):
+        if tuple(str(v).casefold() for v in values) == wanted:
+            label = " → ".join(str(data.get(f, "")).strip() for f in fields)
+            raise StudyError(f"Un élément « {label} » existe déjà dans cette étude.")
 
 
 def _full_clean(item) -> None:
@@ -99,10 +169,10 @@ def _validate(kind: ItemKind, study: RiskStudy, data: dict, exclude=None) -> dic
     data = dict(data)  # copie : on ne modifie jamais le dictionnaire de l'appelant
     _check_fields(kind, data)
     _check_relations(kind, study, data)
-    if kind.model is FearedEvent:
-        _check_feared_event(data)
-    if kind.unique_name:
-        _check_unique_name(kind, study, data.get("name", ""), exclude=exclude)
+    rule = _RULES.get(kind.model)
+    if rule is not None:
+        rule(study, data, exclude)
+    _check_unique(kind, study, data, exclude=exclude)
     return data
 
 
@@ -227,7 +297,65 @@ def dependents_of(item) -> list[str]:
         return [str(bv) for bv in item.business_values.all()]
     if isinstance(item, BusinessValue):
         return [str(fe) for fe in item.feared_events.all()]
+    if isinstance(item, (FearedEvent, RiskOriginPair)):
+        return [str(scenario) for scenario in item.scenarios.all()]
     return []
+
+
+# --------------------------------------------------------------------------- #
+# Seuils de la cartographie de menace (atelier 3)                             #
+# --------------------------------------------------------------------------- #
+
+
+def get_thresholds(study: RiskStudy) -> tuple:
+    """(danger, contrôle) de l'étude, ou les valeurs par défaut s'ils n'ont pas été définis."""
+    row = ThreatThresholds.objects.filter(study=study).first()
+    if row is None:
+        return threat.DEFAULT_DANGER_THRESHOLD, threat.DEFAULT_CONTROL_THRESHOLD
+    return row.danger, row.control
+
+
+def _describe_thresholds(danger, control) -> str:
+    """« danger ≥ 3,5 ; contrôle ≥ 1,2 » : décimales à la française, comme dans l'interface."""
+
+    def french(value) -> str:
+        return f"{value.normalize():f}".replace(".", ",")
+
+    return f"danger ≥ {french(Decimal(danger))} ; contrôle ≥ {french(Decimal(control))}"
+
+
+@transaction.atomic
+def update_thresholds(*, actor: Membership, study: RiskStudy, danger, control) -> None:
+    study = lock_editable_study(actor, study)
+    try:
+        threat.check_thresholds(danger, control)
+    except threat.ThreatError as error:
+        raise StudyError(str(error)) from error
+    before = get_thresholds(study)
+    if before == (danger, control):
+        return  # rien ne change : pas d'écriture, pas de trace inutile
+    ThreatThresholds.objects.update_or_create(
+        study=study,
+        defaults={"danger": danger, "control": control, "updated_by": actor.user},
+        create_defaults={
+            "organization": study.organization,
+            "danger": danger,
+            "control": control,
+            "created_by": actor.user,
+            "updated_by": actor.user,
+        },
+    )
+    record_event(
+        action=AuditAction.THREAT_THRESHOLDS_UPDATED,
+        actor=actor.user,
+        organization=actor.organization,
+        target=study,
+        target_repr=str(study),
+        changes={
+            "avant": _describe_thresholds(*before),
+            "apres": _describe_thresholds(danger, control),
+        },
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -235,13 +363,14 @@ def dependents_of(item) -> list[str]:
 # --------------------------------------------------------------------------- #
 
 
-def copy_workshop1(source: RiskStudy, target: RiskStudy, actor: Membership) -> None:
+def copy_ebios_content(source: RiskStudy, target: RiskStudy, actor: Membership) -> None:
     """
-    Copie tout l'atelier 1 dans la nouvelle version.
+    Copie tout le contenu EBIOS RM (ateliers 1 à 3) dans la nouvelle version.
 
     Les liens sont RECONSTRUITS vers les copies : la valeur métier copiée pointe
     vers la mission copiée (et non vers l'originale, qui appartient à la version
     figée). Les dictionnaires « ancien id -> nouvel objet » servent à cela.
+    L'ordre compte : d'abord ce qui est référencé, ensuite ce qui référence.
     """
     common = {"organization": target.organization, "study": target}
     audit_fields = {"created_by": actor.user, "updated_by": actor.user}
@@ -255,18 +384,45 @@ def copy_workshop1(source: RiskStudy, target: RiskStudy, actor: Membership) -> N
         values.update(common, **audit_fields, **overrides)
         return type(obj).objects.create(**values)
 
-    missions = {old.pk: clone(old) for old in Mission.objects.filter(study=source).order_by("pk")}
+    def of_source(model):
+        return model.objects.filter(study=source).order_by("pk")
+
+    # --- Atelier 1 ---
+    missions = {old.pk: clone(old) for old in of_source(Mission)}
     values = {
-        old.pk: clone(old, mission=missions.get(old.mission_id))
-        for old in BusinessValue.objects.filter(study=source).order_by("pk")
+        old.pk: clone(old, mission=missions.get(old.mission_id)) for old in of_source(BusinessValue)
     }
-    for old in SupportingAsset.objects.filter(study=source).prefetch_related("business_values"):
+    for old in of_source(SupportingAsset).prefetch_related("business_values"):
         new = clone(old)
         new.business_values.set([values[bv.pk] for bv in old.business_values.all()])
-    for old in FearedEvent.objects.filter(study=source):
-        clone(old, business_value=values[old.business_value_id])
-    for old in SecurityBaselineItem.objects.filter(study=source):
+    events = {
+        old.pk: clone(old, business_value=values[old.business_value_id])
+        for old in of_source(FearedEvent)
+    }
+    for old in of_source(SecurityBaselineItem):
         clone(old)
+    # --- Atelier 2 ---
+    pairs = {old.pk: clone(old) for old in of_source(RiskOriginPair)}
+    # --- Atelier 3 ---
+    stakeholders = {old.pk: clone(old) for old in of_source(Stakeholder)}
+    for old in of_source(StrategicScenario).prefetch_related("stakeholders"):
+        new = clone(
+            old,
+            risk_origin_pair=pairs[old.risk_origin_pair_id],
+            feared_event=events[old.feared_event_id],
+        )
+        new.stakeholders.set([stakeholders[sh.pk] for sh in old.stakeholders.all()])
+    old_thresholds = ThreatThresholds.objects.filter(study=source).first()
+    if old_thresholds is not None:
+        clone(old_thresholds)
 
 
-__all__ = ["KINDS", "copy_workshop1", "create_item", "delete_item", "update_item"]
+__all__ = [
+    "KINDS",
+    "copy_ebios_content",
+    "create_item",
+    "delete_item",
+    "get_thresholds",
+    "update_item",
+    "update_thresholds",
+]

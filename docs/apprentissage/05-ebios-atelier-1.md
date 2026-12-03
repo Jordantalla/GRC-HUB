@@ -77,7 +77,7 @@ ItemKind(
 ```
 
 Les services et les vues sont **génériques** : ils lisent cette description.
-L'URL `/atelier-1/biens-supports/ajouter/` cherche `"biens-supports"` dans le
+L'URL `/elements/biens-supports/ajouter/` cherche `"biens-supports"` dans le
 catalogue ; un type inconnu donne une erreur 404.
 
 ---
@@ -167,7 +167,7 @@ propose un point d'extension, la méthode s'y inscrit au démarrage.
 ```python
 # apps/ebios/apps.py — exécuté au démarrage de Django
 def ready(self):
-    register_version_copier(copy_workshop1)
+    register_version_copier(copy_ebios_content)  # copy_workshop1 jusqu'à l'étape 3c
 ```
 
 Le noyau appelle ensuite toutes les fonctions inscrites, **dans la transaction** de

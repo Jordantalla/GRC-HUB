@@ -1,9 +1,10 @@
 """
-Catalogue des types d'éléments de l'atelier 1.
+Catalogue des types d'éléments des ateliers EBIOS RM.
 
-Les cinq types (mission, valeur métier...) se gèrent de la même façon : créer,
-modifier, supprimer. Plutôt que d'écrire cinq fois le même code, chaque type est
-DÉCRIT ici une seule fois ; services et vues lisent cette description (DRY).
+Tous les types (mission, valeur métier, partie prenante...) se gèrent de la même
+façon : créer, modifier, supprimer. Plutôt que d'écrire huit fois le même code,
+chaque type est DÉCRIT ici une seule fois ; services et vues lisent cette
+description (DRY).
 """
 
 from dataclasses import dataclass
@@ -23,7 +24,9 @@ class ItemKind:
     # (organisation, étude, auteur...) est ignoré par les formulaires et refusé par
     # les services (protection contre l'« affectation de masse »).
     fields: tuple[str, ...]
-    unique_name: bool = True  # le nom doit être unique dans l'étude
+    workshop: int = 1  # atelier auquel appartient ce type (page de retour, fil d'Ariane)
+    # Champs dont la COMBINAISON doit être unique dans l'étude (vide : pas de contrôle).
+    unique_fields: tuple[str, ...] = ("name",)
     # Relations vers d'autres éléments de la MÊME étude (contrôlées par le service)
     foreign_keys: tuple[str, ...] = ()
     many_to_many: tuple[str, ...] = ()
@@ -71,7 +74,7 @@ KINDS: dict[str, ItemKind] = {
                 "impacts",
                 "gravity",
             ),
-            unique_name=False,
+            unique_fields=(),
             foreign_keys=("business_value",),
         ),
         ItemKind(
@@ -80,6 +83,57 @@ KINDS: dict[str, ItemKind] = {
             "référentiel",
             False,
             ("name", "baseline_type", "application_status", "gaps"),
+        ),
+        # --- Atelier 2 ---
+        ItemKind(
+            "sources-de-risque",
+            m.RiskOriginPair,
+            "couple source de risque / objectif visé",
+            False,
+            (
+                "risk_source",
+                "source_category",
+                "target_objective",
+                "motivation",
+                "resources",
+                "activity",
+                "retained",
+                "justification",
+            ),
+            workshop=2,
+            unique_fields=("risk_source", "target_objective"),
+        ),
+        # --- Atelier 3 ---
+        ItemKind(
+            "parties-prenantes",
+            m.Stakeholder,
+            "partie prenante",
+            True,
+            (
+                "name",
+                "category",
+                "description",
+                "dependency",
+                "penetration",
+                "cyber_maturity",
+                "trust",
+                "measures",
+                "residual_dependency",
+                "residual_penetration",
+                "residual_cyber_maturity",
+                "residual_trust",
+            ),
+            workshop=3,
+        ),
+        ItemKind(
+            "scenarios-strategiques",
+            m.StrategicScenario,
+            "scénario stratégique",
+            False,
+            ("name", "risk_origin_pair", "feared_event", "attack_path", "stakeholders"),
+            workshop=3,
+            foreign_keys=("risk_origin_pair", "feared_event"),
+            many_to_many=("stakeholders",),
         ),
     ]
 }

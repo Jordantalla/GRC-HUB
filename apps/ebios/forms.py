@@ -1,5 +1,5 @@
 """
-Formulaires de l'atelier 1.
+Formulaires des ateliers 1 à 3.
 
 ModelForm génère les champs depuis le modèle ; « fields » reprend la LISTE BLANCHE
 de kinds.py. Les listes de choix (mission, valeurs métier) ne proposent QUE les
@@ -7,17 +7,25 @@ de kinds.py. Les listes de choix (mission, valeurs métier) ne proposent QUE les
 organisation) est rejeté comme « choix invalide ».
 """
 
+from decimal import Decimal
+
 from django import forms
 
 from apps.risk_core.models import RiskStudy
+from apps.risk_core.scales import LEVEL_COUNT
 
 from .kinds import KINDS
 from .models import (
+    CRITERIA,
+    RESIDUAL_CRITERIA,
     BusinessValue,
     FearedEvent,
     ImpactCategory,
     Mission,
+    RiskOriginPair,
     SecurityBaselineItem,
+    Stakeholder,
+    StrategicScenario,
     SupportingAsset,
 )
 
@@ -25,9 +33,26 @@ TEXTAREA = forms.Textarea(attrs={"rows": 3})
 
 
 class _StudyItemForm(forms.ModelForm):
+    # Regroupement facultatif des champs en sections (fieldset + legend) :
+    # liste de (titre, noms de champs). Vide : champs affichés à la suite.
+    section_layout: list[tuple[str, tuple[str, ...]]] = []
+
     def __init__(self, *args, study: RiskStudy, **kwargs):
         self.study = study
         super().__init__(*args, **kwargs)
+
+    def sections(self):
+        return [
+            {"title": title, "fields": [self[name] for name in names]}
+            for title, names in self.section_layout
+        ]
+
+
+def _set_empty_label(form, fields, label: str) -> None:
+    """Remplace le libellé « --------- » des listes de cotation par un texte explicite."""
+    for name in fields:
+        field = form.fields[name]
+        field.choices = [("", label), *[c for c in field.choices if c[0] != ""]]
 
 
 class MissionForm(_StudyItemForm):
@@ -123,10 +148,172 @@ class SecurityBaselineForm(_StudyItemForm):
         }
 
 
+# --------------------------------------------------------------------------- #
+# Atelier 2                                                                   #
+# --------------------------------------------------------------------------- #
+
+
+class RiskOriginPairForm(_StudyItemForm):
+    section_layout = [
+        (
+            "Couple source de risque / objectif visé",
+            ("risk_source", "source_category", "target_objective"),
+        ),
+        ("Évaluation", ("motivation", "resources", "activity")),
+        ("Décision", ("retained", "justification")),
+    ]
+
+    class Meta:
+        model = RiskOriginPair
+        fields = KINDS["sources-de-risque"].fields
+        widgets = {"justification": TEXTAREA}
+        help_texts = {
+            "risk_source": "Qui pourrait attaquer ? Exemple : « Groupe cybercriminel spécialisé "
+            "dans les rançongiciels ».",
+            "target_objective": "Que cherche-t-elle à obtenir ? Exemple : « Extorquer une rançon "
+            "en bloquant le système d'information ».",
+            "motivation": "À quel point la source de risque tient-elle à atteindre cet objectif ?",
+            "resources": "Moyens financiers, techniques et humains dont elle dispose.",
+            "activity": "Activité constatée de cette source dans le secteur ou l'écosystème.",
+            "justification": "Obligatoire si le couple est retenu ; recommandé s'il est écarté.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _set_empty_label(self, ("motivation", "resources", "activity"), "— Choisir —")
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("retained") and not (cleaned.get("justification") or "").strip():
+            self.add_error("justification", "Justifiez pourquoi ce couple est retenu.")
+        return cleaned
+
+
+# --------------------------------------------------------------------------- #
+# Atelier 3                                                                   #
+# --------------------------------------------------------------------------- #
+
+
+class StakeholderForm(_StudyItemForm):
+    section_layout = [
+        ("Partie prenante", ("name", "category", "description")),
+        ("Cotation actuelle (niveau de menace)", CRITERIA),
+        (
+            "Mesures de sécurité et cotation résiduelle (facultatif)",
+            ("measures", *RESIDUAL_CRITERIA),
+        ),
+    ]
+
+    class Meta:
+        model = Stakeholder
+        fields = KINDS["parties-prenantes"].fields
+        widgets = {"description": TEXTAREA, "measures": TEXTAREA}
+        help_texts = {
+            "name": "Exemple : « Éditeur du logiciel du dossier patient (fictif) ».",
+            "dependency": "À quel point vos missions dépendent-elles de cette relation ?",
+            "penetration": "Quels accès cette partie prenante a-t-elle à votre système "
+            "d'information ?",
+            "cyber_maturity": "Niveau de sécurité de ses propres pratiques.",
+            "trust": "Ce que vous savez de ses intentions et de sa fiabilité.",
+            "measures": "Exemple : « Clause de sécurité au contrat, accès d'administration "
+            "via un bastion, revue annuelle ».",
+            "residual_dependency": "Cotations attendues une fois les mesures appliquées : "
+            "renseignez les quatre, ou aucune.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _set_empty_label(self, CRITERIA, "— Choisir —")
+        _set_empty_label(self, RESIDUAL_CRITERIA, "— Non évalué —")
+
+    def clean(self):
+        cleaned = super().clean()
+        filled = [cleaned.get(name) is not None for name in RESIDUAL_CRITERIA]
+        if any(filled) and not all(filled):
+            for name, ok in zip(RESIDUAL_CRITERIA, filled, strict=True):
+                if not ok:
+                    self.add_error(name, "Renseignez les quatre cotations résiduelles, ou aucune.")
+        return cleaned
+
+
+class _FearedEventChoice(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return f"{obj} (G{obj.gravity})"
+
+
+class StrategicScenarioForm(_StudyItemForm):
+    feared_event = _FearedEventChoice(
+        queryset=FearedEvent.objects.none(),
+        label="Événement redouté visé",
+        help_text="La gravité du scénario sera celle de cet événement redouté.",
+    )
+
+    class Meta:
+        model = StrategicScenario
+        fields = KINDS["scenarios-strategiques"].fields
+        widgets = {"attack_path": TEXTAREA, "stakeholders": forms.CheckboxSelectMultiple}
+        help_texts = {
+            "name": "Exemple : « Rançongiciel via l'éditeur du dossier patient ».",
+            "risk_origin_pair": "Seuls les couples RETENUS à l'atelier 2 sont proposés.",
+            "attack_path": "Étapes de haut niveau : par où passe l'attaquant, quels biens "
+            "supports il atteint, comment il réalise son objectif.",
+            "stakeholders": "Cochez les parties prenantes par lesquelles passe l'attaque, s'il y "
+            "en a.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["risk_origin_pair"].queryset = RiskOriginPair.objects.filter(
+            study=self.study, retained=True
+        )
+        self.fields["feared_event"].queryset = FearedEvent.objects.filter(
+            study=self.study
+        ).select_related("business_value")
+        self.fields["stakeholders"].queryset = Stakeholder.objects.filter(study=self.study)
+
+
+class ThresholdsForm(forms.Form):
+    """Seuils de zone de la cartographie de menace (EF-22 CA2)."""
+
+    _bounds = {
+        "max_digits": 4,
+        "decimal_places": 2,
+        "min_value": Decimal("0.07"),
+        "max_value": Decimal(LEVEL_COUNT * LEVEL_COUNT),
+        # Saisie à la française (« 2,5 ») ; clavier numérique sur mobile.
+        "localize": True,
+        "widget": forms.TextInput(attrs={"inputmode": "decimal"}),
+    }
+    danger = forms.DecimalField(
+        label="Seuil de la zone de danger",
+        help_text="Une partie prenante dont le niveau de menace atteint ce seuil est en zone "
+        "de danger.",
+        **_bounds,
+    )
+    control = forms.DecimalField(
+        label="Seuil de la zone de contrôle",
+        help_text="Entre ce seuil (inclus) et le seuil de danger : zone de contrôle. "
+        "En dessous : zone de veille.",
+        **_bounds,
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        danger, control = cleaned.get("danger"), cleaned.get("control")
+        if danger is not None and control is not None and control >= danger:
+            self.add_error(
+                "control", "Le seuil de contrôle doit être inférieur au seuil de danger."
+            )
+        return cleaned
+
+
 FORMS: dict[str, type[_StudyItemForm]] = {
     "missions": MissionForm,
     "valeurs-metier": BusinessValueForm,
     "biens-supports": SupportingAssetForm,
     "evenements-redoutes": FearedEventForm,
     "socle": SecurityBaselineForm,
+    "sources-de-risque": RiskOriginPairForm,
+    "parties-prenantes": StakeholderForm,
+    "scenarios-strategiques": StrategicScenarioForm,
 }

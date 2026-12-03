@@ -25,7 +25,7 @@ urlpatterns = [
     path("org/<uuid:org_id>/journal/", include("apps.audit_log.urls")),
     path("org/<uuid:org_id>/etudes/", include("apps.risk_core.urls")),
     path(
-        "org/<uuid:org_id>/etudes/<uuid:study_id>/atelier-1/",
+        "org/<uuid:org_id>/etudes/<uuid:study_id>/",
         include("apps.ebios.urls"),
     ),
     # Adresse non standard : réduit le bruit des robots qui ciblent "/admin/".

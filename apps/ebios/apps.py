@@ -11,6 +11,6 @@ class EbiosConfig(AppConfig):
         # nouvelle version d'étude (voir risk_core.services.register_version_copier).
         from apps.risk_core.services import register_version_copier
 
-        from .services import copy_workshop1
+        from .services import copy_ebios_content
 
-        register_version_copier(copy_workshop1)
+        register_version_copier(copy_ebios_content)

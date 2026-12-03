@@ -30,8 +30,13 @@ WORKSHOPS = [
         "Missions, valeurs métier, biens supports, événements redoutés.",
         "ebios:workshop1",
     ),
-    (2, "Sources de risque", "Qui pourrait attaquer, et dans quel but ?", None),
-    (3, "Scénarios stratégiques", "Écosystème, parties prenantes et chemins d'attaque.", None),
+    (2, "Sources de risque", "Qui pourrait attaquer, et dans quel but ?", "ebios:workshop2"),
+    (
+        3,
+        "Scénarios stratégiques",
+        "Écosystème, parties prenantes et chemins d'attaque.",
+        "ebios:workshop3",
+    ),
     (4, "Scénarios opérationnels", "Modes opératoires techniques et vraisemblance.", None),
     (5, "Traitement du risque", "Synthèse des risques et stratégie de traitement.", None),
 ]

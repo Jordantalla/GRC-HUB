@@ -140,9 +140,10 @@ erDiagram
 | `SupportingAsset` | nom, type (matériel, logiciel, réseau, personne, site, prestataire), responsable |
 | `FearedEvent` | valeur métier, critère de sécurité (DICT), description, catégories d'impacts, description des impacts, gravité (G1-G4 de l'étude) |
 | `SecurityBaselineItem` | référentiel, type (norme, réglementation, règle interne), état d'application, écarts |
-| `RiskOriginPair` | source de risque, objectif visé, motivation, ressources, activité, retenu, justification |
-| `Stakeholder` | nom, catégorie, dépendance, pénétration, maturité cyber, confiance (1–4), valeurs résiduelles ; niveau de menace **calculé** |
-| `StrategicScenario` | couple SR/OV, événement redouté, chemin d'attaque ; gravité **dérivée** |
+| `RiskOriginPair` | source de risque, catégorie, objectif visé, motivation, ressources, activité (1–4), retenu, justification (obligatoire si retenu) ; pertinence **calculée** |
+| `Stakeholder` | nom, catégorie, rôle, dépendance, pénétration, maturité cyber, confiance (1–4), mesures sur l'écosystème, cotation résiduelle (4 valeurs, tout ou rien) ; niveau de menace **calculé** à l'affichage |
+| `ThreatThresholds` | une par étude (facultative) : seuils des zones de danger et de contrôle ; valeurs par défaut 2,5 et 1 |
+| `StrategicScenario` | intitulé, couple SR/OV **retenu**, événement redouté, chemin d'attaque, parties prenantes empruntées ; gravité **dérivée** (RM-3) |
 | `OperationalScenario` | scénario stratégique, mode opératoire, vraisemblance, justification |
 | `Risk` | étude, scénario source, gravité, vraisemblance, niveau (calculés), stratégie de traitement, valeurs résiduelles, statut |
 
@@ -202,8 +203,8 @@ Point le plus critique de l'application (voir `THREAT_MODEL.md`).
 ## 7. Calculs métier
 
 Les calculs (niveau de risque, niveau de menace, taux de conformité) sont des **fonctions
-pures** dans `services.py`, sans accès à la base, testées unitairement avec les valeurs
-limites. Les valeurs dérivées sont recalculées à l'enregistrement et stockées pour le tri et le
+pures**, sans accès à la base, testées unitairement avec les valeurs limites
+(`risk_core/scales.py`, `ebios/threat.py`). Les valeurs dérivées sont recalculées à l'enregistrement et stockées pour le tri et le
 filtrage ; une commande de recalcul permet de corriger toute incohérence.
 
 ## 8. Interface et système de design
@@ -322,4 +323,19 @@ Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
 | Gravité | Entier 1-4 contraint en base ; libellés de l'échelle de l'étude affichés | Cohérence avec les échelles de l'étape 3a. |
 | Complétude | Liste de contrôle calculée par une fonction pure, non bloquante | EBIOS RM est itératif : on guide sans bloquer. |
 | Lien socle ↔ conformité (EF-20 CA3) | Reporté | Le module conformité n'existe pas encore. |
+
+### Étape 3c — EBIOS RM, ateliers 2 et 3 (2026-12-03)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Catalogue | Trois types ajoutés à `kinds.py` (couples SR/OV, parties prenantes, scénarios stratégiques) ; chaque type connaît son atelier (`workshop`) ; unicité généralisée à une combinaison de champs (`unique_fields`) | Mêmes services et vues génériques qu'à l'atelier 1 : les contrôles de sécurité ne sont écrits qu'une fois. |
+| Adresses | Pages d'atelier `atelier-1/`, `atelier-2/`, `atelier-3/`, `atelier-3/seuils/` ; pages d'éléments communes `elements/<type>/...` | Le type d'élément détermine l'atelier ; pas de combinaison atelier/type incohérente possible. |
+| Règles propres à un type | Table `_RULES` dans `services.py` (couple retenu ⇒ justifié ; couple utilisé ⇒ reste retenu ; scénario ⇒ couple retenu ; cotation résiduelle tout ou rien) | Une règle par type, appelée après les contrôles communs ; le formulaire affiche aussi l'erreur sur le bon champ (confort), le service reste la garantie. |
+| Contraintes en base | Cotations 1–4, « retenu ⇒ justifié », « résiduel tout ou rien », seuils ordonnés | Défense en profondeur contre une écriture qui contournerait le service. |
+| Niveau de menace (RM-2) | Fonction pure `threat_level`, fractions exactes (`fractions.Fraction`), **calculé à l'affichage**, non stocké | Pas d'erreur d'arrondi sur un seuil ; calcul trivial (pas de besoin de stockage) et jamais incohérent avec les cotations. Écart assumé avec §7 (« valeurs dérivées stockées »), à revoir si un tri en base devient nécessaire. |
+| Zones | Niveau ≥ seuil de danger : danger ; ≥ seuil de contrôle : contrôle ; sinon veille. Seuils par étude (défaut 2,5 et 1, **indicatifs**), modifiables par les rôles d'édition, tracés | EF-22 CA2 ; l'égalité au seuil classe dans la zone la plus prudente. |
+| Pertinence d'un couple SR/OV | Somme motivation + ressources + activité (3 à 12) et libellé, **indicative** | Aide à la décision ; le choix « retenu / écarté » reste humain et justifié. |
+| Cartographie | SVG produit côté serveur (`workshop3.build_radar`) : coordonnées en attributs, couleurs en classes CSS, localisation désactivée dans le SVG ; tableau équivalent en texte | Compatible avec la CSP stricte (ni script ni style en ligne) ; accessible (`role="img"`, titre, description, zone écrite en toutes lettres). |
+| Mesures sur l'écosystème (EF-22 CA4) | Champ « mesures » et cotation résiduelle portés par la partie prenante | Suffisant pour recalculer la menace résiduelle (YAGNI) ; un objet « mesure » séparé pourra venir avec le plan de traitement (atelier 5). |
+| Copie des versions | `copy_ebios_content` remplace `copy_workshop1` : ateliers 1 à 3 et seuils, liens reconstruits (couples, événements redoutés, parties prenantes) | Une nouvelle version reste complète et indépendante de la version figée. |
 

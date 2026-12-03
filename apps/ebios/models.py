@@ -21,7 +21,7 @@ Chaque élément appartient à UNE étude (et donc à une organisation).
 """
 
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 
 from apps.organizations.models import OrganizationScopedModel
 from apps.risk_core.models import RiskStudy
@@ -216,3 +216,267 @@ class SecurityBaselineItem(StudyItem):
 
     def __str__(self) -> str:
         return self.name
+
+
+# =========================================================================== #
+# Atelier 2 — Sources de risque (EF-21)                                       #
+# =========================================================================== #
+#
+# - SOURCE DE RISQUE (SR) : QUI pourrait attaquer (« cybercriminels », « employé
+#   mécontent »...).
+# - OBJECTIF VISÉ (OV) : CE QUE cette source cherche à obtenir (« extorquer une
+#   rançon », « se venger »...).
+# Le couple SR/OV est évalué (motivation, ressources, activité), puis RETENU ou
+# écarté, avec une justification.
+
+
+class RiskSourceCategory(models.TextChoices):
+    STATE = "STATE", "Étatique"
+    ORGANIZED_CRIME = "ORGANIZED_CRIME", "Crime organisé"
+    TERRORIST = "TERRORIST", "Terroriste"
+    ACTIVIST = "ACTIVIST", "Activiste idéologique"
+    SPECIALIZED_FIRM = "SPECIALIZED_FIRM", "Officine spécialisée"
+    AMATEUR = "AMATEUR", "Amateur"
+    AVENGER = "AVENGER", "Vengeur"
+    PATHOLOGICAL = "PATHOLOGICAL", "Malveillant pathologique"
+    COMPETITOR = "COMPETITOR", "Concurrent"
+    INSIDER = "INSIDER", "Interne malveillant"
+
+
+# Libellés des cotations 1 à 4 (formulations propres à l'application).
+MOTIVATION_CHOICES = [
+    (1, "1 — Faible"),
+    (2, "2 — Moyenne"),
+    (3, "3 — Forte"),
+    (4, "4 — Très forte"),
+]
+RESOURCES_CHOICES = [
+    (1, "1 — Limitées"),
+    (2, "2 — Significatives"),
+    (3, "3 — Importantes"),
+    (4, "4 — Illimitées"),
+]
+ACTIVITY_CHOICES = [
+    (1, "1 — Faible"),
+    (2, "2 — Modérée"),
+    (3, "3 — Importante"),
+    (4, "4 — Très importante"),
+]
+
+
+def _level_range(field: str, name: str, nullable: bool = False) -> models.CheckConstraint:
+    """Contrainte en base : une cotation est comprise entre 1 et 4 (défense en profondeur)."""
+    condition = Q(**{f"{field}__gte": 1, f"{field}__lte": LEVEL_COUNT})
+    if nullable:
+        condition |= Q(**{f"{field}__isnull": True})
+    return models.CheckConstraint(condition=condition, name=name)
+
+
+class RiskOriginPair(StudyItem):
+    risk_source = models.CharField("source de risque", max_length=200)
+    source_category = models.CharField(
+        "catégorie de source", max_length=20, choices=RiskSourceCategory.choices
+    )
+    target_objective = models.CharField("objectif visé", max_length=300)
+    motivation = models.PositiveSmallIntegerField("motivation", choices=MOTIVATION_CHOICES)
+    resources = models.PositiveSmallIntegerField("ressources", choices=RESOURCES_CHOICES)
+    activity = models.PositiveSmallIntegerField("activité", choices=ACTIVITY_CHOICES)
+    retained = models.BooleanField("retenu pour la suite de l'étude", default=False)
+    justification = models.TextField("justification", blank=True)
+
+    class Meta:
+        verbose_name = "couple source de risque / objectif visé"
+        verbose_name_plural = "couples source de risque / objectif visé"
+        ordering = ["-retained", "risk_source", "target_objective"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(source_category__in=RiskSourceCategory.values),
+                name="pair_category_valid",
+            ),
+            _level_range("motivation", "pair_motivation_range"),
+            _level_range("resources", "pair_resources_range"),
+            _level_range("activity", "pair_activity_range"),
+            # Un couple retenu est toujours justifié, même en écriture directe en base.
+            models.CheckConstraint(
+                condition=Q(retained=False) | ~Q(justification=""),
+                name="pair_retained_justified",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.risk_source} → {self.target_objective}"
+
+
+# =========================================================================== #
+# Atelier 3 — Scénarios stratégiques (EF-22)                                  #
+# =========================================================================== #
+#
+# - PARTIE PRENANTE : acteur de l'écosystème (prestataire, partenaire, client...)
+#   par lequel un attaquant pourrait passer.
+# - Son NIVEAU DE MENACE (RM-2) = (dépendance × pénétration) / (maturité × confiance).
+# - SCÉNARIO STRATÉGIQUE : chemin d'attaque d'un couple SR/OV retenu vers un
+#   événement redouté, éventuellement via des parties prenantes. Sa gravité est
+#   celle de l'événement redouté (RM-3).
+
+
+class StakeholderCategory(models.TextChoices):
+    CLIENT = "CLIENT", "Client ou usager"
+    PARTNER = "PARTNER", "Partenaire"
+    PROVIDER = "PROVIDER", "Prestataire ou fournisseur"
+    SUBSIDIARY = "SUBSIDIARY", "Entité interne ou filiale"
+    AUTHORITY = "AUTHORITY", "Autorité ou organisme public"
+    OTHER = "OTHER", "Autre"
+
+
+DEPENDENCY_CHOICES = [
+    (1, "1 — Relation non nécessaire aux missions"),
+    (2, "2 — Relation utile aux missions"),
+    (3, "3 — Relation indispensable, non exclusive"),
+    (4, "4 — Relation indispensable et exclusive"),
+]
+PENETRATION_CHOICES = [
+    (1, "1 — Pas d'accès, ou accès utilisateur limité"),
+    (2, "2 — Accès administrateur à des postes, ou accès physique aux locaux"),
+    (3, "3 — Accès administrateur à des serveurs métier"),
+    (4, "4 — Accès administrateur à des équipements critiques"),
+]
+MATURITY_CHOICES = [
+    (1, "1 — Peu ou pas de pratiques de sécurité"),
+    (2, "2 — Pratiques de sécurité non formalisées"),
+    (3, "3 — Politique de sécurité appliquée et contrôlée"),
+    (4, "4 — Sécurité intégrée, contrôlée et améliorée en continu"),
+]
+TRUST_CHOICES = [
+    (1, "1 — Intentions inconnues ou douteuses"),
+    (2, "2 — Intentions neutres"),
+    (3, "3 — Intentions connues et bienveillantes"),
+    (4, "4 — Relation de confiance éprouvée"),
+]
+
+# Critères d'exposition, dans l'ordre de la formule RM-2.
+CRITERIA = ("dependency", "penetration", "cyber_maturity", "trust")
+RESIDUAL_CRITERIA = tuple(f"residual_{name}" for name in CRITERIA)
+
+
+class Stakeholder(StudyItem):
+    name = models.CharField("partie prenante", max_length=200)
+    category = models.CharField("catégorie", max_length=20, choices=StakeholderCategory.choices)
+    description = models.TextField("rôle dans l'écosystème", blank=True)
+    dependency = models.PositiveSmallIntegerField("dépendance", choices=DEPENDENCY_CHOICES)
+    penetration = models.PositiveSmallIntegerField("pénétration", choices=PENETRATION_CHOICES)
+    cyber_maturity = models.PositiveSmallIntegerField("maturité cyber", choices=MATURITY_CHOICES)
+    trust = models.PositiveSmallIntegerField("confiance", choices=TRUST_CHOICES)
+    # Mesures de sécurité sur l'écosystème (EF-22 CA4) et cotation RÉSIDUELLE attendue
+    # une fois ces mesures appliquées. Les quatre cotations résiduelles sont soit
+    # toutes renseignées, soit toutes vides (contrôlé par le service et par la base).
+    measures = models.TextField("mesures de sécurité sur l'écosystème", blank=True)
+    residual_dependency = models.PositiveSmallIntegerField(
+        "dépendance résiduelle", choices=DEPENDENCY_CHOICES, null=True, blank=True
+    )
+    residual_penetration = models.PositiveSmallIntegerField(
+        "pénétration résiduelle", choices=PENETRATION_CHOICES, null=True, blank=True
+    )
+    residual_cyber_maturity = models.PositiveSmallIntegerField(
+        "maturité cyber résiduelle", choices=MATURITY_CHOICES, null=True, blank=True
+    )
+    residual_trust = models.PositiveSmallIntegerField(
+        "confiance résiduelle", choices=TRUST_CHOICES, null=True, blank=True
+    )
+
+    class Meta:
+        verbose_name = "partie prenante"
+        verbose_name_plural = "parties prenantes"
+        ordering = ["category", "name"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(category__in=StakeholderCategory.values), name="sh_category_valid"
+            ),
+            *[_level_range(field, f"sh_{field}_range") for field in CRITERIA],
+            *[
+                _level_range(field, f"sh_{field}_range", nullable=True)
+                for field in RESIDUAL_CRITERIA
+            ],
+            # Tout ou rien : 4 cotations résiduelles renseignées, ou aucune.
+            models.CheckConstraint(
+                condition=Q(**{f"{f}__isnull": True for f in RESIDUAL_CRITERIA})
+                | Q(**{f"{f}__isnull": False for f in RESIDUAL_CRITERIA}),
+                name="sh_residual_all_or_nothing",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+    @property
+    def has_residual(self) -> bool:
+        return self.residual_dependency is not None
+
+    def criteria(self) -> tuple[int, int, int, int]:
+        return tuple(getattr(self, field) for field in CRITERIA)
+
+    def residual_criteria(self) -> tuple[int, int, int, int] | None:
+        return tuple(getattr(self, f) for f in RESIDUAL_CRITERIA) if self.has_residual else None
+
+
+class StrategicScenario(StudyItem):
+    name = models.CharField("intitulé", max_length=200)
+    risk_origin_pair = models.ForeignKey(
+        RiskOriginPair,
+        on_delete=models.PROTECT,
+        related_name="scenarios",
+        verbose_name="couple source de risque / objectif visé",
+    )
+    feared_event = models.ForeignKey(
+        FearedEvent,
+        on_delete=models.PROTECT,
+        related_name="scenarios",
+        verbose_name="événement redouté visé",
+    )
+    attack_path = models.TextField("chemin d'attaque")
+    stakeholders = models.ManyToManyField(
+        Stakeholder,
+        related_name="scenarios",
+        blank=True,
+        verbose_name="parties prenantes empruntées",
+    )
+
+    class Meta:
+        verbose_name = "scénario stratégique"
+        verbose_name_plural = "scénarios stratégiques"
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+    @property
+    def gravity(self) -> int:
+        """RM-3 : la gravité du scénario est celle de l'événement redouté qu'il atteint."""
+        return self.feared_event.gravity
+
+
+class ThreatThresholds(OrganizationScopedModel):
+    """
+    Seuils de zone de la cartographie de menace d'une étude (EF-22 CA2).
+    Absents en base -> valeurs par défaut (threat.DEFAULT_*).
+    """
+
+    study = models.OneToOneField(
+        RiskStudy, on_delete=models.PROTECT, related_name="threat_thresholds", verbose_name="étude"
+    )
+    danger = models.DecimalField("seuil de la zone de danger", max_digits=4, decimal_places=2)
+    control = models.DecimalField("seuil de la zone de contrôle", max_digits=4, decimal_places=2)
+
+    class Meta:
+        verbose_name = "seuils de la cartographie de menace"
+        verbose_name_plural = "seuils de la cartographie de menace"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    control__gt=0, danger__gt=F("control"), danger__lte=LEVEL_COUNT * LEVEL_COUNT
+                ),
+                name="thresholds_ordered",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Seuils : danger ≥ {self.danger}, contrôle ≥ {self.control}"

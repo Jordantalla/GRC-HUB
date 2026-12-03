@@ -80,3 +80,85 @@ def workshop(manager, study):
         "event": event,
         "baseline": baseline,
     }
+
+
+@pytest.fixture
+def strategic(manager, study, workshop):
+    """Ateliers 2 et 3 : un couple retenu, un écarté, deux parties prenantes, un scénario."""
+    pair = add(
+        manager,
+        study,
+        "sources-de-risque",
+        risk_source="Groupe cybercriminel",
+        source_category="ORGANIZED_CRIME",
+        target_objective="Extorquer une rançon",
+        motivation=4,
+        resources=3,
+        activity=4,
+        retained=True,
+        justification="Secteur de la santé très ciblé",
+    )
+    rejected = add(
+        manager,
+        study,
+        "sources-de-risque",
+        risk_source="Amateur isolé",
+        source_category="AMATEUR",
+        target_objective="Défi technique",
+        motivation=1,
+        resources=1,
+        activity=2,
+        retained=False,
+        justification="",
+    )
+    editor = add(
+        manager,
+        study,
+        "parties-prenantes",
+        name="Éditeur du DPI",
+        category="PROVIDER",
+        description="",
+        dependency=4,
+        penetration=3,
+        cyber_maturity=2,
+        trust=2,  # menace = 12 / 4 = 3 -> danger
+        measures="Accès via bastion",
+        residual_dependency=4,
+        residual_penetration=2,
+        residual_cyber_maturity=3,
+        residual_trust=3,  # menace = 8 / 9 -> veille
+    )
+    lab = add(
+        manager,
+        study,
+        "parties-prenantes",
+        name="Laboratoire partenaire",
+        category="PARTNER",
+        description="",
+        dependency=2,
+        penetration=1,
+        cyber_maturity=2,
+        trust=3,  # menace = 2 / 6 -> veille
+        measures="",
+        residual_dependency=None,
+        residual_penetration=None,
+        residual_cyber_maturity=None,
+        residual_trust=None,
+    )
+    scenario = add(
+        manager,
+        study,
+        "scenarios-strategiques",
+        name="Rançongiciel via l'éditeur",
+        risk_origin_pair=pair,
+        feared_event=workshop["event"],
+        attack_path="Compromission de l'éditeur puis chiffrement du DPI",
+        stakeholders=[editor],
+    )
+    return {
+        "pair": pair,
+        "rejected": rejected,
+        "editor": editor,
+        "lab": lab,
+        "scenario": scenario,
+    }

@@ -242,6 +242,11 @@ ateliers (la méthode est itérative).
 | RM-8 | Une étude validée est figée ; toute modification passe par une nouvelle version. |
 
 > RM-2, RM-4 et RM-7 sont des **choix de conception** à confirmer ; ils restent configurables.
+>
+> Mise en œuvre de RM-2 (étape 3c) : zones de la cartographie par seuils propres à chaque
+> étude, valeurs par défaut **indicatives** (danger ≥ 2,5 ; contrôle ≥ 1). La pertinence d'un
+> couple SR/OV (somme motivation + ressources + activité) est une aide à la décision, non une
+> règle : le choix de retenir un couple reste humain et justifié.
 
 ## 8. Hors périmètre (V1)
 

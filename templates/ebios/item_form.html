@@ -3,16 +3,26 @@
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
 {% block content %}
     <p class="breadcrumb"><a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> ›
-       <a href="{% url 'ebios:workshop1' org_id=organization.id study_id=study.id %}">Atelier 1</a></p>
+       <a href="{{ cancel_url }}">Atelier {{ kind.workshop }}</a></p>
     <h1>{% if item %}Modifier : {{ item }}{% else %}Ajouter : {{ kind.label }}{% endif %}</h1>
     <details class="help-box"><summary>Aide méthodologique</summary><p>{{ help_text }}</p></details>
 
     <form method="post" class="form" novalidate>
         {% csrf_token %}
         {% include "includes/form_errors.html" %}
-        {% for field in form %}
-            {% include "includes/field.html" %}
-        {% endfor %}
+        {% if form.section_layout %}
+            {# Champs regroupés par thème : chaque groupe est annoncé par son titre (legend). #}
+            {% for section in form.sections %}
+                <fieldset class="fieldset form-section">
+                    <legend>{{ section.title }}</legend>
+                    {% for field in section.fields %}{% include "includes/field.html" %}{% endfor %}
+                </fieldset>
+            {% endfor %}
+        {% else %}
+            {% for field in form %}
+                {% include "includes/field.html" %}
+            {% endfor %}
+        {% endif %}
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">{% if item %}Enregistrer{% else %}Ajouter{% endif %}</button>
             <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
