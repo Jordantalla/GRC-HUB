@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Ajouter un membre — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="members" %}{% endblock %}
+{% block content %}
+    <h1>Ajouter un membre</h1>
+
+    <form method="post" class="form" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_errors.html" %}
+        {% for field in form %}
+            {% include "includes/field.html" %}
+        {% endfor %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Ajouter</button>
+            <a class="btn btn-ghost" href="{% url 'organizations:members' org_id=organization.id %}">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

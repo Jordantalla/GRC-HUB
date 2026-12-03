@@ -1,0 +1,10 @@
+# Dépendances d'EXÉCUTION de l'application (installées aussi en production).
+# Les versions sont épinglées (==) : tout le monde installe exactement les mêmes,
+# ce qui rend l'installation reproductible et évite une mise à jour surprise.
+# Chaque ajout doit être justifié dans docs/ARCHITECTURE.md §2.
+
+Django==6.1.4               # framework web
+django-allauth[mfa]==65.23.0  # connexion, réinitialisation de mot de passe, double authentification (TOTP)
+argon2-cffi==25.1.0         # hachage des mots de passe avec Argon2
+django-environ==0.14.0      # lecture de la configuration depuis les variables d'environnement / .env
+cryptography==51.0.0        # chiffrement des secrets TOTP en base (Fernet)

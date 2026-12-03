@@ -1,0 +1,6 @@
+{# Erreurs générales du formulaire (non liées à un champ précis). role="alert" : annoncées immédiatement. #}
+{% if form.non_field_errors %}
+    <div class="alert alert-error" role="alert">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+{% endif %}

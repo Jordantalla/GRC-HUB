@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Mes organisations{% endblock %}
+{% block content %}
+    <h1>Mes organisations</h1>
+
+    {% if organizations %}
+        <ul class="card-grid">
+            {% for org in organizations %}
+                <li class="card">
+                    <h2 class="card-title">
+                        <a href="{% url 'organizations:home' org_id=org.id %}">{{ org.name }}</a>
+                    </h2>
+                    <p class="muted">{{ org.sector|default:"Secteur non renseigné" }}</p>
+                    <p><span class="badge">{{ org.get_nis2_category_display }}</span></p>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        {# État vide : on explique la situation ET ce que l'utilisateur peut faire. #}
+        <div class="empty-state">
+            <h2>Vous n'êtes membre d'aucune organisation</h2>
+            <p>Pour accéder à une organisation, demandez à son RSSI de vous y ajouter
+               ou contactez l'administrateur de la plateforme.</p>
+        </div>
+    {% endif %}
+{% endblock %}

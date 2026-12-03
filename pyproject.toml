@@ -1,0 +1,35 @@
+# Fichier de configuration central des outils Python du projet.
+
+[project]
+name = "plateforme-grc"
+version = "0.1.0"
+description = "Plateforme de gestion des risques et de la conformité (EBIOS RM, MEHARI, ISO 27001, NIS2)"
+requires-python = ">=3.12"
+
+# --- pytest : comment lancer les tests ---
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["tests.py", "test_*.py"]
+testpaths = ["apps", "tests"]
+addopts = "--strict-markers"
+
+# --- ruff : règles de qualité du code ---
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+# E/F : erreurs de base, I : ordre des imports, B : pièges courants,
+# UP : syntaxe Python moderne, DJ : bonnes pratiques Django, S : sécurité (règles bandit)
+select = ["E", "F", "I", "B", "UP", "DJ", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# Dans les tests, "assert" est normal et les mots de passe sont factices.
+"**/tests/**" = ["S101", "S105", "S106"]
+"**/test_*.py" = ["S101", "S105", "S106"]
+
+# --- bandit : analyse de sécurité ---
+[tool.bandit]
+exclude_dirs = [".venv", "tests"]
+skips = ["B101"]  # assert (utilisé dans les tests)

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{# Surcharge du gabarit d'allauth : les pages de connexion, mot de passe et MFA #}
+{# s'affichent avec NOTRE mise en page plutôt qu'avec la page brute d'allauth. #}
+{# Les pages d'allauth remplissent directement le bloc "content" de base.html ; #}
+{# la classe "auth-page" leur applique une présentation en carte centrée. #}
+{% block title %}{% block head_title %}{% endblock head_title %}{% endblock title %}
+{% block main_class %}auth-page{% endblock %}

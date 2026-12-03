@@ -1,0 +1,262 @@
+# Architecture — Plateforme GRC (nom à définir)
+
+> Statut : **brouillon v0.1** — à valider avant implémentation.
+> Dernière mise à jour : 2026-12-03.
+> Exigences de référence : [`REQUIREMENTS.md`](REQUIREMENTS.md). Sécurité : [`THREAT_MODEL.md`](THREAT_MODEL.md).
+
+## 1. Vue d'ensemble
+
+Application web **monolithique modulaire** Django, rendue côté serveur.
+
+```mermaid
+flowchart LR
+    U[Navigateur<br/>HTML + HTMX + Alpine.js] -- HTTPS --> W[Django<br/>vues + formulaires]
+    W --> S[Couche services<br/>règles métier, calculs]
+    S --> M[Modèles Django / ORM]
+    M --> DB[(SQLite en dev<br/>PostgreSQL en prod)]
+    W --> F[(Stockage des fichiers<br/>hors racine web)]
+    W --> L[(Journal d'audit)]
+```
+
+Un seul déployable, découpé en applications Django à responsabilité unique. Pas de
+microservices ni d'API séparée : le besoin ne le justifie pas (YAGNI).
+
+## 2. Choix techniques
+
+Les versions exactes seront **vérifiées à l'installation** (compatibilité avec Python 3.15 à
+confirmer ; repli sur Python 3.13/3.14 dans un environnement virtuel si nécessaire) puis
+épinglées.
+
+| Domaine | Choix | Justification | Alternatives écartées |
+|---------|-------|---------------|-----------------------|
+| Langage / framework | Python + Django (dernière version stable) | Choix de l'auteur ; ORM, migrations, authentification, CSRF, admin intégrés ; écosystème mature. | Flask/FastAPI : trop de briques de sécurité à assembler soi-même. |
+| Interface | Gabarits Django + **HTMX** + **Alpine.js** | Interactivité (assistants, formulaires dynamiques) sans application JavaScript séparée ; surface d'attaque réduite ; protections natives de Django conservées. | React/Vue + API : double base de code, gestion des jetons, complexité injustifiée pour une application de gestion. |
+| Style | **Tailwind CSS** (exécutable autonome, sans Node.js) | Système de design cohérent via jetons ; pas de chaîne npm. | Bootstrap : rendu plus générique. |
+| Graphiques | **Chart.js** (servi localement) | Matrice des risques, radar EBIOS, taux de conformité ; léger. | ECharts : plus lourd. |
+| Base de données | SQLite (dev) → PostgreSQL (prod) | Démarrage immédiat ; portabilité assurée par l'ORM. | — |
+| Authentification | `django-allauth` (comptes locaux + module MFA TOTP et codes de secours) | Bibliothèque maintenue : réinitialisation de mot de passe, limitation des tentatives, MFA. Pas de cryptographie maison. | `django-otp` seul : davantage de code à écrire. |
+| Hachage | Argon2 (`argon2-cffi`) | Recommandé par Django et l'OWASP. | PBKDF2 (défaut Django) : acceptable mais moins robuste. |
+| Historique | `django-simple-history` + journal d'événements maison | Historique des modifications par objet + événements de sécurité (connexion, acceptation de risque). | — |
+| Configuration | `django-environ` | Secrets et paramètres par variables d'environnement. | — |
+| Tests | `pytest`, `pytest-django`, `factory-boy` | Standard de l'écosystème. | `unittest` seul : plus verbeux. |
+| Qualité / sécurité | `ruff`, `bandit`, `pip-audit` | Analyse de code, analyse statique de sécurité, vulnérabilités des dépendances. | — |
+
+Chaque dépendance ajoutée devra être justifiée ici.
+
+## 3. Structure du dépôt
+
+```
+D:\Projet\
+├── docs/                     # REQUIREMENTS, ARCHITECTURE, THREAT_MODEL, ADR
+├── config/                   # projet Django : settings/{base,dev,prod,test}.py, urls, wsgi/asgi
+├── apps/
+│   ├── accounts/             # utilisateurs, MFA, profils
+│   ├── organizations/        # organisations, adhésions, rôles, permissions
+│   ├── risk_core/            # études, échelles, matrice, registre des risques
+│   ├── ebios/                # ateliers 1 à 5
+│   ├── treatment/            # mesures, plan de traitement, risques résiduels, acceptations
+│   ├── compliance/           # référentiels, exigences, évaluations, SoA
+│   ├── dashboard/            # indicateurs et graphiques
+│   └── audit_log/            # journal d'événements de sécurité
+├── referentials/             # référentiels versionnés (JSON, intitulés reformulés)
+├── templates/                # gabarits partagés et composants
+├── static/                   # CSS compilé, JS (HTMX, Alpine, Chart.js) servis localement
+├── tests/                    # tests transverses (parcours, autorisations)
+├── .env.example
+├── pyproject.toml            # dépendances, configuration ruff/pytest
+└── README.md
+```
+
+Les modules `mehari/` et `audits/` seront ajoutés en V2.
+
+## 4. Organisation du code dans chaque application
+
+| Couche | Fichier(s) | Responsabilité |
+|--------|-----------|----------------|
+| Modèles | `models.py` | Structure des données et contraintes d'intégrité. Pas de logique métier complexe. |
+| Services | `services.py` | Règles métier et calculs (fonctions pures autant que possible, testables sans HTTP). |
+| Sélecteurs | `selectors.py` | Requêtes de lecture **toujours filtrées par organisation**. |
+| Formulaires | `forms.py` | Validation des entrées. |
+| Vues | `views.py` | Orchestration HTTP : autorisation → formulaire → service → réponse. Fines. |
+| Gabarits | `templates/<app>/` | Présentation uniquement. |
+
+## 5. Modèle de données (V1)
+
+Toutes les entités métier héritent d'un modèle abstrait `OrgScopedModel` :
+`organization` (FK, obligatoire), `created_at`, `created_by`, `updated_at`, `updated_by`,
+`is_archived`. Les identifiants exposés dans les URL sont des **UUID** (pas d'identifiants
+séquentiels devinables — défense en profondeur, l'autorisation restant la vraie protection).
+
+### 5.1 Organisations et accès
+
+```mermaid
+erDiagram
+    USER ||--o{ MEMBERSHIP : "possède"
+    ORGANIZATION ||--o{ MEMBERSHIP : "regroupe"
+    MEMBERSHIP {
+        uuid id
+        enum role "RSSI | RISK_MANAGER | CONTRIBUTOR | READER"
+        bool is_active
+    }
+    ORGANIZATION {
+        uuid id
+        string name
+        enum nis2_category "ESSENTIAL | IMPORTANT | NONE"
+        string sector
+    }
+```
+
+Contrainte : unicité `(user, organization)` sur `MEMBERSHIP`.
+
+### 5.2 Noyau commun et EBIOS RM
+
+```mermaid
+erDiagram
+    RISK_STUDY ||--|| RATING_SCALE_SET : "utilise"
+    RISK_STUDY ||--o{ BUSINESS_VALUE : "atelier 1"
+    RISK_STUDY ||--o{ SUPPORTING_ASSET : "atelier 1"
+    BUSINESS_VALUE }o--o{ SUPPORTING_ASSET : "reposent sur"
+    BUSINESS_VALUE ||--o{ FEARED_EVENT : "atelier 1"
+    RISK_STUDY ||--o{ RISK_ORIGIN_PAIR : "atelier 2 (SR/OV)"
+    RISK_STUDY ||--o{ STAKEHOLDER : "atelier 3"
+    RISK_ORIGIN_PAIR ||--o{ STRATEGIC_SCENARIO : "atelier 3"
+    STRATEGIC_SCENARIO }o--|| FEARED_EVENT : "atteint"
+    STRATEGIC_SCENARIO }o--o{ STAKEHOLDER : "passe par"
+    STRATEGIC_SCENARIO ||--o{ OPERATIONAL_SCENARIO : "atelier 4"
+    OPERATIONAL_SCENARIO }o--o{ SUPPORTING_ASSET : "vise"
+    STRATEGIC_SCENARIO ||--|| RISK : "atelier 5"
+    RISK_STUDY ||--o{ RISK : "registre"
+```
+
+| Entité | Champs principaux |
+|--------|-------------------|
+| `RiskStudy` | nom, périmètre, méthode (`EBIOS_RM`, `MEHARI` en V2), statut, version, étude parente, dates, validée par / le |
+| `RatingScaleSet` | niveaux de gravité et de vraisemblance (libellés, descriptions), matrice de risque (JSON validé), seuil d'acceptation |
+| `BusinessValue` | nom, nature (processus / information), description, responsable |
+| `SupportingAsset` | nom, type (matériel, logiciel, réseau, personne, site, prestataire), responsable |
+| `FearedEvent` | valeur métier, description, impacts, gravité |
+| `RiskOriginPair` | source de risque, objectif visé, motivation, ressources, activité, retenu, justification |
+| `Stakeholder` | nom, catégorie, dépendance, pénétration, maturité cyber, confiance (1–4), valeurs résiduelles ; niveau de menace **calculé** |
+| `StrategicScenario` | couple SR/OV, événement redouté, chemin d'attaque ; gravité **dérivée** |
+| `OperationalScenario` | scénario stratégique, mode opératoire, vraisemblance, justification |
+| `Risk` | étude, scénario source, gravité, vraisemblance, niveau (calculés), stratégie de traitement, valeurs résiduelles, statut |
+
+Le modèle `Risk` est **indépendant de la méthode** : en V2, MEHARI alimentera le même registre
+(lien générique vers son objet source), ce qui permet un tableau de bord et un plan de
+traitement communs.
+
+### 5.3 Traitement
+
+| Entité | Champs principaux |
+|--------|-------------------|
+| `SecurityMeasure` | titre, description, type, responsable, échéance, coût, statut, avancement ; M2M vers `Risk` et `Requirement` |
+| `RiskAcceptance` | risque, accepté par, date, commentaire, date de revue — **ajout seul**, jamais modifié |
+
+### 5.4 Conformité
+
+```mermaid
+erDiagram
+    FRAMEWORK ||--o{ REQUIREMENT : "contient"
+    REQUIREMENT ||--o{ REQUIREMENT : "parent (thème)"
+    REQUIREMENT }o--o{ REQUIREMENT : "correspondance (V2)"
+    ASSESSMENT }o--|| FRAMEWORK : "porte sur"
+    ASSESSMENT ||--o{ REQUIREMENT_ASSESSMENT : "contient"
+    REQUIREMENT_ASSESSMENT }o--|| REQUIREMENT : "évalue"
+    REQUIREMENT_ASSESSMENT }o--o{ SECURITY_MEASURE : "couverte par"
+    ASSESSMENT ||--o| SOA_VERSION : "produit"
+```
+
+| Entité | Champs principaux |
+|--------|-------------------|
+| `Framework` | code (`ISO27001`, `NIS2`), version (`2022`, `2022/2555`), nom, type de source, licence — **global**, non rattaché à une organisation |
+| `Requirement` | référentiel, identifiant (`A.5.15`, `21.2.d`), intitulé reformulé, thème, parent, ordre, texte utilisateur optionnel |
+| `Assessment` | organisation, référentiel, périmètre, statut |
+| `RequirementAssessment` | évaluation, exigence, statut, commentaire, applicabilité, justification |
+| `SoAVersion` | évaluation, numéro, instantané figé (JSON), validée par / le |
+
+Les référentiels sont chargés depuis `referentials/*.json` par une commande d'import
+**idempotente** (`manage.py load_referentials`), validée par un schéma. Le texte officiel
+saisi par un utilisateur (RM-PI-2) est stocké au niveau de son organisation, jamais dans
+`referentials/`.
+
+## 6. Autorisation et cloisonnement
+
+Point le plus critique de l'application (voir `THREAT_MODEL.md`).
+
+1. **Contexte d'organisation** : l'organisation active fait partie de l'URL
+   (`/org/<uuid>/...`). Un middleware/mixin résout l'adhésion de l'utilisateur et refuse
+   (404) s'il n'est pas membre actif.
+2. **Sélecteurs filtrés** : aucune vue n'appelle `Model.objects.get(pk=...)` directement ;
+   toutes passent par des sélecteurs qui imposent `organization=request.organization`.
+3. **Permissions déclaratives** : chaque vue déclare la permission requise
+   (ex. `risk.accept`) ; la correspondance rôle → permissions est définie à un seul endroit,
+   d'après la matrice de `REQUIREMENTS.md` §3. Refus par défaut si une vue n'en déclare aucune.
+4. **Tests systématiques** : pour chaque vue, un test vérifie qu'un membre d'une autre
+   organisation et un rôle insuffisant sont refusés.
+
+## 7. Calculs métier
+
+Les calculs (niveau de risque, niveau de menace, taux de conformité) sont des **fonctions
+pures** dans `services.py`, sans accès à la base, testées unitairement avec les valeurs
+limites. Les valeurs dérivées sont recalculées à l'enregistrement et stockées pour le tri et le
+filtrage ; une commande de recalcul permet de corriger toute incohérence.
+
+## 8. Interface et système de design
+
+- Gabarit de base : navigation latérale (organisation → études, traitement, conformité, tableau de bord), fil d'Ariane, zone de notifications accessible (`aria-live`).
+- Composants réutilisables (gabarits partiels) : bouton, champ de formulaire avec erreur liée, carte, tableau triable, badge de niveau de risque (couleur **et** libellé), modale de confirmation, état vide, stepper d'ateliers.
+- Jetons de design (couleurs, typographie, espacements, rayons) définis une seule fois dans la configuration Tailwind ; palette de niveaux de risque vérifiée pour le contraste AA.
+- HTMX : soumission partielle des formulaires, mises à jour en place ; le jeton CSRF est transmis via l'en-tête configuré globalement. Les pages restent utilisables sans JavaScript pour les parcours essentiels lorsque c'est raisonnable.
+- Le système de design détaillé fera l'objet de `UI_UX_GUIDELINES.md` avant le premier écran métier.
+
+## 9. Configuration et environnements
+
+| Environnement | Paramètres |
+|---------------|------------|
+| `dev` | `DEBUG=True`, SQLite, e-mails affichés en console |
+| `test` | base en mémoire, hachage rapide pour accélérer les tests |
+| `prod` | `DEBUG=False`, PostgreSQL, HTTPS obligatoire, cookies `Secure`/`HttpOnly`/`SameSite`, HSTS, `ALLOWED_HOSTS` explicite |
+
+Le démarrage en `prod` échoue si un paramètre de sécurité obligatoire manque
+(`SECRET_KEY`, `ALLOWED_HOSTS`, etc.) — défaillance sûre.
+
+## 10. Stratégie de test
+
+| Niveau | Cible |
+|--------|-------|
+| Unitaire | Fonctions de calcul, validations de formulaires, règles métier (RM-1 à RM-8). |
+| Intégration | Vues : autorisations (accès refusé inter-organisation, rôle insuffisant), parcours de création. |
+| Parcours | Étude EBIOS RM complète sur le jeu de démonstration, génération de la SoA. |
+| Sécurité | `bandit`, `pip-audit`, `manage.py check --deploy` en configuration `prod`. |
+| Accessibilité | Vérification manuelle clavier + outil automatisé (axe) sur les écrans principaux. |
+
+## 11. Décisions d'architecture (ADR)
+
+| N° | Décision | Statut |
+|----|----------|--------|
+| ADR-001 | Monolithe modulaire Django rendu côté serveur (HTMX) plutôt que SPA + API | Proposée |
+| ADR-002 | Registre des risques commun indépendant de la méthode (EBIOS RM / MEHARI) | Proposée |
+| ADR-003 | Cloisonnement par organisation dans l'URL + sélecteurs filtrés, refus par défaut | Proposée |
+| ADR-004 | Référentiels ISO limités aux identifiants et intitulés reformulés | Proposée |
+| ADR-005 | Identifiants UUID exposés dans les URL | Proposée |
+
+Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
+
+## 12. Décisions et écarts constatés à l'implémentation
+
+### Étape 1 — squelette (2026-12-03)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Versions | Python 3.15.2, Django 6.1.4, django-allauth 65.23.0 | Django 6.1 déclare officiellement Python 3.15. |
+| Environnement | Pas de Docker | Contrainte du poste de développement (hyperviseur indisponible). Exécution via environnement virtuel. |
+| Secrets MFA | Adaptateur `EncryptedMFAAdapter` (Fernet) | allauth stocke par défaut les secrets TOTP en clair ; vol de la base = contournement du MFA. |
+| Connexion admin | `secure_admin_login` d'allauth | La page de connexion native de l'admin ignore le MFA. |
+| `LoginRequiredMiddleware` de Django | Non utilisé | La vue de saisie du code MFA d'allauth n'est pas marquée `login_not_required` : le middleware casserait la connexion. Le refus par défaut est assuré par `OrganizationAccessMixin`. |
+| CSP | CSP native de Django 6 (`SECURE_CSP`, nonce) | Pas de dépendance supplémentaire. `img-src data:` requis pour le QR code TOTP. |
+| E-mails | Paramètre `MAILERS` (Django 6.1) | `EMAIL_BACKEND` est déprécié. |
+| Styles | Feuille CSS à jetons écrite à la main | Tailwind, HTMX et Alpine.js (téléchargement de fichiers) reportés à l'étape « système de design ». |
+| Création des comptes | Commande `create_account` + administration | Pas d'inscription libre ; `createsuperuser` ne déclare pas l'adresse auprès d'allauth. |
+| Ajout d'un membre | Compte existant uniquement | Le flux d'invitation par e-mail est reporté. Le message « aucun compte » révèle l'existence d'un compte à un RSSI authentifié : risque faible, accepté temporairement. |
+| Journal d'audit, `django-simple-history` | Reportés à l'étape 2 | Périmètre de l'étape 1 limité au socle. |
+| Règle « dernier RSSI » | Appliquée dans les services, pas dans l'administration | L'administration est réservée à l'administrateur de plateforme. |

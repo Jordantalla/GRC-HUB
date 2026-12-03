@@ -1,0 +1,10 @@
+# Dépendances de DÉVELOPPEMENT uniquement (tests, qualité, sécurité).
+# Elles ne sont pas installées en production.
+-r requirements.txt
+
+pytest==9.2.0          # lanceur de tests
+pytest-django==4.14.0  # intégration de pytest avec Django (base de test, client HTTP)
+factory_boy==3.3.3     # fabrique d'objets de test lisibles
+ruff==0.17.6           # analyse de code et formatage
+bandit==1.9.4          # analyse statique de sécurité du code Python
+pip-audit==2.10.1      # recherche de vulnérabilités connues dans les dépendances

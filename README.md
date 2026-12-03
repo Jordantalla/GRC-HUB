@@ -1,0 +1,92 @@
+# Plateforme GRC (nom à définir)
+
+Application web de **gestion des risques et de la conformité** en cybersécurité :
+analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, conformité
+**ISO/IEC 27001 / 27002**, **NIS2**, cadre **ISO 31000 / ISO/IEC 27005**.
+
+> Projet de portfolio — Master 2 Management de la cybersécurité.
+> Toutes les données de démonstration sont **fictives**.
+
+## État d'avancement
+
+| Étape | Contenu | État |
+|-------|---------|------|
+| 0 | Cadrage : exigences, architecture, modèle de menace | ✅ Fait |
+| 1 | Squelette Django sécurisé : comptes, double authentification, organisations, rôles | ✅ Fait |
+| 2 | Journal d'audit, système de design (Tailwind, HTMX) | À venir |
+| 3 | Noyau commun des risques + EBIOS RM | À venir |
+| … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 | |
+
+## Documentation
+
+| Document | Contenu |
+|----------|---------|
+| [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) | Exigences, rôles, critères d'acceptation |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Choix techniques, modèle de données |
+| [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | Analyse STRIDE de l'application |
+| [`docs/apprentissage/`](docs/apprentissage/) | Guides pédagogiques, étape par étape |
+
+## Installation (Windows, PowerShell)
+
+Prérequis : **Python 3.12 ou plus récent** et **Git**. Docker n'est pas nécessaire.
+
+```powershell
+# 1. Créer et activer l'environnement virtuel
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# 2. Installer les dépendances (développement)
+python -m pip install -r requirements-dev.txt
+
+# 3. Créer le fichier de configuration local
+Copy-Item .env.example .env
+```
+
+Générez ensuite les deux clés secrètes et collez-les dans `.env` à la place de `a-generer` :
+
+```powershell
+# SECRET_KEY
+python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"
+# MFA_ENCRYPTION_KEY
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+```powershell
+# 4. Créer la base de données
+python manage.py migrate
+
+# 5. Créer votre compte administrateur (le mot de passe est demandé au clavier)
+python manage.py create_account --email vous@exemple.fr --full-name "Votre Nom" --staff
+
+# 6. Lancer le serveur
+python manage.py runserver
+```
+
+Ouvrez <http://127.0.0.1:8000>. Pour créer une organisation, passez par l'administration
+(<http://127.0.0.1:8000/admin-plateforme/>) et ajoutez au moins un RSSI dans le tableau
+« Adhésions ».
+
+## Tests et contrôles qualité
+
+```powershell
+python -m pytest                 # tests automatisés
+ruff check .                     # qualité du code
+ruff format --check .            # mise en forme
+bandit -c pyproject.toml -r apps config   # analyse de sécurité du code
+pip-audit -r requirements.txt    # vulnérabilités connues des dépendances
+```
+
+## Sécurité — points clés
+
+- Cloisonnement strict entre organisations, refus par défaut, permissions par rôle (une seule matrice).
+- Double authentification (TOTP) obligatoire pour les RSSI ; secrets TOTP **chiffrés** en base.
+- Mots de passe hachés avec Argon2 ; limitation des tentatives de connexion.
+- En-têtes de sécurité (CSP stricte, anti-clickjacking, HSTS en production).
+- Configuration de production qui refuse de démarrer si un secret manque.
+
+Détails : [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md).
+
+## Référentiels et propriété intellectuelle
+
+Les normes ISO sont protégées par le droit d'auteur : l'application n'en contient que les
+identifiants et des intitulés reformulés, jamais le texte officiel.

@@ -1,0 +1,29 @@
+# --- Environnement Python ---
+.venv/
+__pycache__/
+*.py[cod]
+
+# --- Secrets et configuration locale : NE JAMAIS VERSIONNER ---
+.env
+.env.*
+!.env.example
+
+# --- Données locales ---
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+# Identifiants générés pour les comptes de démonstration
+demo_credentials.txt
+
+# --- Outils ---
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Éditeurs / système ---
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

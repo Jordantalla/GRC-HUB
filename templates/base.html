@@ -1,0 +1,53 @@
+{% load static %}<!DOCTYPE html>
+{# Gabarit de base : toutes les pages en héritent via {% extends "base.html" %}. #}
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Plateforme GRC{% endblock %} · Plateforme GRC</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+    {# Lien d'évitement : permet aux utilisateurs du clavier de sauter directement au contenu (WCAG 2.4.1). #}
+    <a class="skip-link" href="#contenu">Aller au contenu principal</a>
+
+    <header class="topbar">
+        <a class="brand" href="{% url 'home' %}">Plateforme <strong>GRC</strong></a>
+        {% if user.is_authenticated %}
+            <nav class="topbar-nav" aria-label="Compte">
+                <span class="topbar-user">{{ user.get_full_name }}</span>
+                <a href="{% url 'mfa_index' %}">Double authentification</a>
+                <a href="{% url 'account_change_password' %}">Mot de passe</a>
+                {# Déconnexion par POST (et non par simple lien) : protège contre la déconnexion forcée par un site tiers. #}
+                <form method="post" action="{% url 'account_logout' %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-ghost">Se déconnecter</button>
+                </form>
+            </nav>
+        {% endif %}
+    </header>
+
+    <div class="layout">
+        {% block sidebar %}{% endblock %}
+
+        <main id="contenu" class="content {% block main_class %}{% endblock %}" tabindex="-1">
+            {# aria-live="polite" : les lecteurs d'écran annoncent les messages sans interrompre l'utilisateur. #}
+            <div class="messages" aria-live="polite">
+                {% for message in messages %}
+                    <p class="alert alert-{{ message.tags|default:'info' }}">
+                        <span class="alert-label">
+                            {% if message.level_tag == "success" %}Succès :
+                            {% elif message.level_tag == "error" %}Erreur :
+                            {% elif message.level_tag == "warning" %}Attention :
+                            {% else %}Information :{% endif %}
+                        </span>
+                        {{ message }}
+                    </p>
+                {% endfor %}
+            </div>
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</body>
+</html>

@@ -1,0 +1,70 @@
+"""
+Matrice des permissions : SOURCE UNIQUE DE VÉRITÉ.
+
+Chaque action protégée possède un nom de permission (ex. "risk.accept").
+Chaque rôle reçoit une liste explicite de permissions. Tout ce qui n'est pas
+listé est INTERDIT (refus par défaut / « deny by default »).
+
+Cette table reprend docs/REQUIREMENTS.md §3. Pour modifier les droits d'un rôle,
+on modifie UNIQUEMENT ce fichier : aucune vérification de rôle ne doit être
+écrite ailleurs dans le code (pas de `if membership.role == "RSSI"` dispersés).
+"""
+
+from enum import StrEnum
+
+from .models import Role
+
+
+class Perm(StrEnum):
+    """Liste des permissions. StrEnum évite les fautes de frappe dans les noms."""
+
+    ORG_VIEW = "org.view"
+    ORG_MANAGE_MEMBERS = "org.manage_members"
+    STUDY_VIEW = "study.view"
+    STUDY_EDIT = "study.edit"
+    TREATMENT_EDIT = "treatment.edit"
+    ACTION_UPDATE_ASSIGNED = "action.update_assigned"
+    RISK_ACCEPT = "risk.accept"
+    COMPLIANCE_EDIT = "compliance.edit"
+    SOA_VALIDATE = "soa.validate"
+    DELIVERABLE_EXPORT = "deliverable.export"
+
+
+# frozenset = ensemble non modifiable : personne ne peut ajouter une
+# permission à un rôle pendant l'exécution du programme.
+ROLE_PERMISSIONS: dict[str, frozenset[Perm]] = {
+    Role.RSSI: frozenset(Perm),  # le RSSI possède toutes les permissions
+    Role.RISK_MANAGER: frozenset(
+        {
+            Perm.ORG_VIEW,
+            Perm.STUDY_VIEW,
+            Perm.STUDY_EDIT,
+            Perm.TREATMENT_EDIT,
+            Perm.ACTION_UPDATE_ASSIGNED,
+            Perm.COMPLIANCE_EDIT,
+            Perm.DELIVERABLE_EXPORT,
+        }
+    ),
+    Role.CONTRIBUTOR: frozenset(
+        {
+            Perm.ORG_VIEW,
+            Perm.STUDY_VIEW,
+            Perm.ACTION_UPDATE_ASSIGNED,
+        }
+    ),
+    Role.READER: frozenset(
+        {
+            Perm.ORG_VIEW,
+            Perm.STUDY_VIEW,
+            Perm.DELIVERABLE_EXPORT,
+        }
+    ),
+}
+
+# Rôles pour lesquels la double authentification est OBLIGATOIRE (EF-01 CA2).
+ROLES_REQUIRING_MFA: frozenset[str] = frozenset({Role.RSSI})
+
+
+def role_has_permission(role: str, permission: Perm) -> bool:
+    """Vrai si le rôle possède la permission. Rôle inconnu -> refus."""
+    return permission in ROLE_PERMISSIONS.get(role, frozenset())

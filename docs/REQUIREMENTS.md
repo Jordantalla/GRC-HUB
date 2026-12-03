@@ -1,0 +1,256 @@
+# Exigences — Plateforme GRC (nom à définir)
+
+> Statut : **brouillon v0.1** — à valider avant implémentation.
+> Dernière mise à jour : 2026-12-03.
+
+## 1. Contexte et objectifs
+
+Application web de **gouvernance, gestion des risques et conformité (GRC)** destinée à des
+organisations qui doivent analyser leurs risques cyber, les traiter et démontrer leur
+conformité à des référentiels de sécurité.
+
+Projet de portfolio (Master 2 Management de la cybersécurité). Il doit démontrer :
+
+- la maîtrise des méthodes d'appréciation des risques **EBIOS Risk Manager** (ANSSI) et **MEHARI** (CLUSIF) ;
+- la compréhension de l'articulation entre **ISO 31000**, **ISO/IEC 27005**, **ISO/IEC 27001**, **ISO/IEC 27002** et la directive **NIS2** ;
+- la capacité à concevoir une application **sécurisée par conception**, ergonomique et maintenable.
+
+### Objectifs mesurables
+
+| ID | Objectif |
+|----|----------|
+| OBJ-1 | Conduire une étude EBIOS RM complète (ateliers 1 à 5) sans quitter l'application. |
+| OBJ-2 | Produire un plan de traitement des risques avec risques résiduels et acceptation formelle. |
+| OBJ-3 | Évaluer la conformité à l'annexe A de l'ISO 27001 et à l'article 21 de NIS2, et produire une déclaration d'applicabilité (SoA). |
+| OBJ-4 | Permettre à un visiteur (recruteur) de comprendre la valeur de l'outil en moins de 2 minutes grâce aux données de démonstration. |
+
+## 2. Rôle des référentiels dans l'application
+
+| Référentiel | Nature | Usage dans l'application |
+|-------------|--------|--------------------------|
+| ISO 31000:2018 | Principes et lignes directrices du management du risque (tous risques) | Cadre méthodologique : structure du processus (contexte → appréciation → traitement → suivi). |
+| ISO/IEC 27005:2022 | Gestion des risques liés à la sécurité de l'information | Cadre du processus de risque cyber ; EBIOS RM et MEHARI en sont des mises en œuvre compatibles. |
+| ISO/IEC 27001:2022 | Exigences d'un SMSI (certifiable) | Catalogue d'exigences : clauses 4 à 10 + annexe A (93 mesures). Base de la SoA. |
+| ISO/IEC 27002:2022 | Recommandations de mise en œuvre des mesures | Aide à la mise en œuvre des mesures de l'annexe A (mêmes identifiants). |
+| NIS2 — Directive (UE) 2022/2555 | Obligation légale pour les entités essentielles et importantes | Catalogue d'exigences : art. 20 (gouvernance), art. 21 §2 a) à j) (mesures), art. 23 (notification). |
+| EBIOS Risk Manager (ANSSI) | Méthode d'appréciation et de traitement des risques par scénarios | Module guidé en 5 ateliers. |
+| MEHARI (CLUSIF) | Méthode d'analyse des risques fondée sur l'audit des services de sécurité | Module V2 : potentialité × impact → gravité. |
+
+### Contrainte de propriété intellectuelle (bloquante)
+
+- **RM-PI-1** — Le texte des normes ISO est protégé. L'application ne contient **que** les
+  identifiants (ex. `A.5.15`) et des **intitulés reformulés** par l'auteur. Aucune reproduction
+  du texte normatif.
+- **RM-PI-2** — L'utilisateur peut saisir ou importer le texte officiel pour son propre usage,
+  sous sa responsabilité ; ce contenu n'est jamais versionné dans le dépôt.
+- **RM-PI-3** — Le texte de NIS2 (droit de l'Union) peut être repris. Les licences de diffusion
+  du guide EBIOS RM et de la base de connaissances MEHARI seront **vérifiées avant** toute
+  intégration de leurs contenus.
+
+## 3. Utilisateurs et rôles
+
+Les rôles sont attribués **par organisation** (un même utilisateur peut avoir des rôles
+différents dans deux organisations).
+
+| Rôle | Description |
+|------|-------------|
+| Administrateur de plateforme | Gère les comptes et les organisations. N'accède pas au contenu métier des organisations par défaut. |
+| Responsable (RSSI) | Pilote l'organisation : gère les membres, valide les études, **accepte les risques résiduels**, signe la SoA. |
+| Risk manager | Crée et conduit les études de risques, propose les traitements, évalue la conformité. |
+| Contributeur | Propriétaire d'actions : met à jour l'avancement des mesures qui lui sont assignées. |
+| Auditeur (V2) | Conduit des audits, enregistre preuves et constats ; lecture seule sur le reste. |
+| Lecteur | Consultation seule (direction, observateur). |
+
+### Matrice de permissions (V1)
+
+| Action | RSSI | Risk manager | Contributeur | Lecteur |
+|--------|:----:|:------------:|:------------:|:-------:|
+| Gérer les membres de l'organisation | ✅ | — | — | — |
+| Créer / modifier une étude de risques | ✅ | ✅ | — | — |
+| Consulter les études | ✅ | ✅ | ✅ | ✅ |
+| Définir un plan de traitement | ✅ | ✅ | — | — |
+| Mettre à jour une action qui lui est assignée | ✅ | ✅ | ✅ | — |
+| Accepter un risque résiduel | ✅ | — | — | — |
+| Évaluer la conformité | ✅ | ✅ | — | — |
+| Valider la SoA | ✅ | — | — | — |
+| Exporter les livrables | ✅ | ✅ | — | ✅ |
+
+Principe : **refus par défaut** ; toute action non listée est interdite.
+
+## 4. Découpage en versions
+
+| Version | Contenu |
+|---------|---------|
+| **V1 (MVP)** | Comptes, rôles, organisations ; noyau commun des risques ; EBIOS RM (5 ateliers) ; plan de traitement ; conformité ISO 27001 (annexe A) + NIS2 art. 21 ; SoA ; tableau de bord ; données de démonstration. |
+| **V2** | MEHARI ; module d'audit (campagnes, preuves, constats, non-conformités) ; correspondances entre référentiels ; clauses 4 à 10 de l'ISO 27001. |
+| **V3** | Exports PDF / Word des livrables ; pilotage ISO 31000 / 27005 (revue périodique, indicateurs) ; traduction anglaise ; déploiement en ligne. |
+
+## 5. Exigences fonctionnelles — V1
+
+Chaque exigence est accompagnée de critères d'acceptation vérifiables (CA).
+
+### 5.1 Comptes et organisations
+
+**EF-01 — Authentification**
+- CA1 : un utilisateur se connecte avec e-mail + mot de passe.
+- CA2 : l'authentification à deux facteurs (TOTP) est disponible ; elle est **obligatoire** pour le rôle RSSI.
+- CA3 : après 5 échecs consécutifs, les tentatives sont ralenties / bloquées temporairement.
+- CA4 : la réinitialisation du mot de passe ne révèle pas si l'adresse existe.
+
+**EF-02 — Organisations et membres**
+- CA1 : un RSSI invite un membre et lui attribue un rôle.
+- CA2 : un utilisateur ne voit **que** les organisations dont il est membre.
+- CA3 : toute tentative d'accès à un objet d'une autre organisation renvoie une erreur 404 (pas de fuite d'existence).
+- CA4 : un utilisateur ne peut pas modifier son propre rôle ; le dernier RSSI actif d'une organisation ne peut pas être retiré ni rétrogradé.
+
+### 5.2 Noyau commun des risques
+
+**EF-10 — Étude de risques**
+- CA1 : une étude a un nom, un périmètre, une méthode (EBIOS RM en V1), un statut (brouillon, en cours, validée, archivée) et des dates.
+- CA2 : une étude validée n'est plus modifiable ; une nouvelle version peut être créée à partir d'elle.
+
+**EF-11 — Échelles de cotation**
+- CA1 : chaque étude possède une échelle de gravité (4 niveaux par défaut : G1 à G4) et une échelle de vraisemblance (V1 à V4), avec libellés et descriptions modifiables.
+- CA2 : une matrice de risque (gravité × vraisemblance → niveau de risque) est configurable ; une matrice par défaut est fournie.
+
+**EF-12 — Registre des risques**
+- CA1 : chaque risque affiche sa gravité, sa vraisemblance, son niveau initial et son niveau résiduel.
+- CA2 : le registre est filtrable (niveau, statut de traitement, propriétaire) et triable.
+
+### 5.3 EBIOS Risk Manager
+
+L'étude est présentée comme un **parcours guidé** : chaque atelier indique son objectif, les
+données attendues et son état de complétude. L'utilisateur peut naviguer librement entre les
+ateliers (la méthode est itérative).
+
+**EF-20 — Atelier 1 : cadrage et socle de sécurité**
+- CA1 : saisie des missions, **valeurs métier** (avec responsable) et **biens supports** (avec responsable), et liaison valeurs métier ↔ biens supports.
+- CA2 : saisie des **événements redoutés** par valeur métier, avec impacts et gravité.
+- CA3 : socle de sécurité : liste des référentiels applicables et de leurs écarts (lien avec le module conformité).
+
+**EF-21 — Atelier 2 : sources de risque**
+- CA1 : saisie de sources de risque (SR) et d'objectifs visés (OV).
+- CA2 : évaluation de chaque couple SR/OV (motivation, ressources, activité) et sélection des couples retenus, avec justification.
+
+**EF-22 — Atelier 3 : scénarios stratégiques**
+- CA1 : saisie des parties prenantes de l'écosystème et de leurs critères (dépendance, pénétration, maturité cyber, confiance).
+- CA2 : calcul automatique du niveau de menace de chaque partie prenante et affichage d'une **cartographie de menace** (radar), avec seuils de zone (danger, contrôle, veille) configurables.
+- CA3 : saisie de scénarios stratégiques (couple SR/OV → chemins d'attaque → événement redouté) ; la gravité est reprise de l'événement redouté.
+- CA4 : saisie de mesures de sécurité sur l'écosystème et recalcul du niveau de menace résiduel.
+
+**EF-23 — Atelier 4 : scénarios opérationnels**
+- CA1 : pour chaque scénario stratégique, saisie d'un ou plusieurs scénarios opérationnels (modes opératoires, biens supports visés).
+- CA2 : évaluation de la vraisemblance (V1 à V4) avec justification.
+
+**EF-24 — Atelier 5 : traitement du risque**
+- CA1 : génération de la synthèse des scénarios de risque, positionnés sur la matrice gravité × vraisemblance.
+- CA2 : choix d'une stratégie de traitement par risque : réduire, transférer, éviter, accepter.
+- CA3 : passage direct au plan de traitement (EF-30).
+
+### 5.4 Traitement des risques
+
+**EF-30 — Mesures et plan de traitement**
+- CA1 : une mesure a un titre, une description, un type (gouvernance, protection, défense, résilience), un responsable, une échéance, un coût estimé (optionnel), un statut (à faire, en cours, terminée, abandonnée) et un avancement.
+- CA2 : une mesure peut couvrir plusieurs risques **et** plusieurs exigences de conformité.
+- CA3 : un contributeur reçoit la liste de ses actions assignées.
+- CA4 : les actions en retard sont signalées visuellement **et** textuellement (pas uniquement par la couleur).
+
+**EF-31 — Risque résiduel et acceptation**
+- CA1 : après traitement, le risk manager saisit la gravité et la vraisemblance résiduelles, avec justification.
+- CA2 : seul un RSSI peut accepter un risque résiduel ; l'acceptation enregistre l'auteur, la date, le commentaire et une date de revue.
+- CA3 : un risque résiduel au-dessus du seuil d'acceptation défini ne peut pas être accepté sans commentaire obligatoire.
+
+### 5.5 Conformité
+
+**EF-40 — Référentiels**
+- CA1 : les référentiels ISO 27001 annexe A (93 mesures, 4 thèmes) et NIS2 art. 21 §2 a) à j) sont disponibles dès l'installation, sous forme d'identifiants + intitulés reformulés (RM-PI-1).
+- CA2 : les référentiels sont versionnés (ex. ISO 27001:2022) ; une évaluation est rattachée à une version précise.
+
+**EF-41 — Évaluation de conformité**
+- CA1 : pour chaque exigence, l'utilisateur renseigne un statut (conforme, partiellement conforme, non conforme, non applicable, non évalué), un commentaire et les mesures associées.
+- CA2 : le taux de conformité est calculé par référentiel et par thème ; les exigences « non applicables » sont exclues du calcul.
+- CA3 : une exigence non conforme peut générer une mesure dans le plan de traitement en un clic.
+
+**EF-42 — Déclaration d'applicabilité (SoA)**
+- CA1 : pour chaque mesure de l'annexe A : applicable oui/non, justification d'inclusion ou d'exclusion, état de mise en œuvre.
+- CA2 : une exclusion sans justification est refusée.
+- CA3 : la SoA est validée par le RSSI ; la validation est horodatée et versionnée.
+
+### 5.6 Tableau de bord
+
+**EF-50 — Tableau de bord de l'organisation**
+- CA1 : matrice des risques initiaux et résiduels côte à côte.
+- CA2 : taux de conformité par référentiel.
+- CA3 : avancement du plan de traitement (mesures par statut, mesures en retard).
+- CA4 : chaque graphique dispose d'une alternative textuelle ou tabulaire (accessibilité).
+
+### 5.7 Données de démonstration
+
+**EF-60 — Jeu de démonstration**
+- CA1 : une commande crée une organisation **fictive** (entité importante au sens de NIS2) avec une étude EBIOS RM complète, un plan de traitement et une évaluation de conformité.
+- CA2 : comptes de démonstration pour chaque rôle ; leurs identifiants sont générés et documentés localement, jamais dans le dépôt.
+- CA3 : aucune donnée réelle ni aucun nom d'organisation existante.
+
+## 6. Exigences non fonctionnelles
+
+### Sécurité (détail dans `THREAT_MODEL.md`)
+
+| ID | Exigence |
+|----|----------|
+| ENF-SEC-1 | Autorisation vérifiée côté serveur sur chaque requête, filtrée par organisation (anti-IDOR). |
+| ENF-SEC-2 | Mots de passe hachés avec Argon2 ; politique de mot de passe (longueur ≥ 12, vérification contre les mots de passe courants). |
+| ENF-SEC-3 | Protection CSRF, échappement systématique des sorties, en-têtes de sécurité (CSP, HSTS en production, X-Frame-Options, Referrer-Policy). |
+| ENF-SEC-4 | Journal d'audit des créations, modifications, suppressions, validations, acceptations de risque et événements d'authentification. Non modifiable depuis l'interface. |
+| ENF-SEC-5 | Aucun secret dans le code source ; configuration par variables d'environnement ; fichier `.env.example` sans valeur réelle. |
+| ENF-SEC-6 | Mode debug désactivé hors développement ; erreurs utilisateur sans trace technique. |
+| ENF-SEC-7 | Dépendances épinglées et analysées (pip-audit) ; analyse statique (bandit). |
+| ENF-SEC-8 | Suppression logique (archivage) par défaut pour les objets métier ; suppression définitive réservée et confirmée. |
+
+### Accessibilité et ergonomie
+
+| ID | Exigence |
+|----|----------|
+| ENF-UX-1 | Cible WCAG 2.2 niveau AA : navigation clavier, focus visible, libellés, contrastes, messages d'erreur liés aux champs. |
+| ENF-UX-2 | Aucune information transmise uniquement par la couleur (niveaux de risque : couleur + libellé). |
+| ENF-UX-3 | États vides, chargement, erreur et succès gérés sur chaque écran. |
+| ENF-UX-4 | Interface responsive : bureau, portable, tablette ; consultation possible sur mobile. |
+| ENF-UX-5 | Aide contextuelle méthodologique sur chaque atelier EBIOS RM. |
+
+### Qualité et exploitation
+
+| ID | Exigence |
+|----|----------|
+| ENF-Q-1 | Tests automatisés : règles de calcul (100 % des fonctions de calcul), autorisations (tests d'accès refusé), parcours principaux. |
+| ENF-Q-2 | Analyse de code (ruff) sans erreur. |
+| ENF-Q-3 | Interface en français, textes préparés pour la traduction (i18n Django). |
+| ENF-Q-4 | Installation locale documentée en moins de 10 commandes. |
+| ENF-Q-5 | Base SQLite en développement ; compatible PostgreSQL. |
+
+## 7. Règles métier
+
+| ID | Règle |
+|----|-------|
+| RM-1 | Niveau de risque = matrice(gravité, vraisemblance) définie dans l'étude. |
+| RM-2 | Niveau de menace d'une partie prenante (EBIOS RM) = (dépendance × pénétration) / (maturité cyber × confiance), chaque critère étant coté de 1 à 4. |
+| RM-3 | La gravité d'un scénario stratégique est celle de l'événement redouté qu'il atteint. |
+| RM-4 | La vraisemblance d'un scénario de risque est celle évaluée pour son scénario opérationnel le plus vraisemblable (choix modifiable avec justification). |
+| RM-5 | Un risque résiduel ne peut être accepté que par un RSSI, avec date de revue. |
+| RM-6 | Une exclusion dans la SoA exige une justification. |
+| RM-7 | Le taux de conformité exclut les exigences « non applicables » et compte « partiellement conforme » pour 0,5. |
+| RM-8 | Une étude validée est figée ; toute modification passe par une nouvelle version. |
+
+> RM-2, RM-4 et RM-7 sont des **choix de conception** à confirmer ; ils restent configurables.
+
+## 8. Hors périmètre (V1)
+
+- Gestion des incidents et notification NIS2 (art. 23) — envisageable en V3.
+- Connexion à des outils techniques (scanners, SIEM).
+- Fonctionnalités d'IA générative.
+- Facturation, multi-instance SaaS.
+
+## 9. Questions ouvertes
+
+1. Échéance de la première version présentable.
+2. NIS2 : texte européen seul, ou également la transposition française ?
+3. Diffusion : démonstration en ligne ou uniquement en local (captures, vidéo) ? Contrainte : **pas de Docker** sur le poste de développement (problème d'hyperviseur) — exécution locale via environnement virtuel Python.
+4. Nom définitif de l'application.

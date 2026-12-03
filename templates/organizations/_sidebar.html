@@ -1,0 +1,18 @@
+{# Navigation latérale d'une organisation. "can" n'affiche que les liens autorisés (confort) ; #}
+{# la vraie vérification reste faite côté serveur. #}
+<nav class="sidebar" aria-label="Navigation de l'organisation">
+    <p class="sidebar-org">{{ organization.name }}</p>
+    <p class="sidebar-role">{{ membership.get_role_display }}</p>
+    <ul>
+        <li><a href="{% url 'organizations:home' org_id=organization.id %}"
+               {% if active == "home" %}aria-current="page"{% endif %}>Vue d'ensemble</a></li>
+        <li><span class="nav-soon">Études de risques <small>(bientôt)</small></span></li>
+        <li><span class="nav-soon">Plan de traitement <small>(bientôt)</small></span></li>
+        <li><span class="nav-soon">Conformité <small>(bientôt)</small></span></li>
+        {% if can.org_manage_members %}
+            <li><a href="{% url 'organizations:members' org_id=organization.id %}"
+                   {% if active == "members" %}aria-current="page"{% endif %}>Membres</a></li>
+        {% endif %}
+    </ul>
+    <p><a href="{% url 'organizations:list' %}">← Changer d'organisation</a></p>
+</nav>

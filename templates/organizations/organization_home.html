@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="home" %}{% endblock %}
+{% block content %}
+    <h1>{{ organization.name }}</h1>
+
+    <dl class="summary">
+        <div><dt>Secteur</dt><dd>{{ organization.sector|default:"Non renseigné" }}</dd></div>
+        <div><dt>Catégorie NIS2</dt><dd>{{ organization.get_nis2_category_display }}</dd></div>
+        <div><dt>Votre rôle</dt><dd>{{ membership.get_role_display }}</dd></div>
+    </dl>
+
+    <h2>Modules</h2>
+    <ul class="card-grid">
+        <li class="card card-soon">
+            <h3 class="card-title">Études de risques</h3>
+            <p>EBIOS Risk Manager (ateliers 1 à 5), puis MEHARI.</p>
+            <p class="muted">Disponible dans une prochaine étape.</p>
+        </li>
+        <li class="card card-soon">
+            <h3 class="card-title">Plan de traitement</h3>
+            <p>Mesures, risques résiduels et acceptation formelle.</p>
+            <p class="muted">Disponible dans une prochaine étape.</p>
+        </li>
+        <li class="card card-soon">
+            <h3 class="card-title">Conformité</h3>
+            <p>ISO/IEC 27001 (annexe A), NIS2, déclaration d'applicabilité.</p>
+            <p class="muted">Disponible dans une prochaine étape.</p>
+        </li>
+    </ul>
+{% endblock %}

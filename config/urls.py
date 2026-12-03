@@ -1,0 +1,29 @@
+"""
+Table de routage principale : associe chaque début d'URL à un module.
+
+    /                 -> redirection vers la liste des organisations
+    /comptes/...      -> connexion, mot de passe, double authentification (allauth)
+    /org/...          -> organisations et, plus tard, tout le contenu métier
+    /admin-plateforme/ -> interface d'administration Django
+"""
+
+from allauth.account.decorators import secure_admin_login
+from django.contrib import admin
+from django.urls import include, path
+from django.views.generic import RedirectView
+
+# SÉCURITÉ : l'administration Django possède sa propre page de connexion, qui
+# ignore la double authentification. On la remplace par celle d'allauth pour
+# qu'il n'existe qu'UNE seule porte d'entrée, protégée par le MFA.
+admin.site.login = secure_admin_login(admin.site.login)
+admin.site.site_header = "Administration de la plateforme GRC"
+
+urlpatterns = [
+    path("", RedirectView.as_view(pattern_name="organizations:list"), name="home"),
+    path("comptes/", include("allauth.urls")),
+    path("org/", include("apps.organizations.urls")),
+    # Adresse non standard : réduit le bruit des robots qui ciblent "/admin/".
+    # Ce n'est PAS une mesure de sécurité en soi (sécurité par l'obscurité) :
+    # la vraie protection reste l'authentification forte des administrateurs.
+    path("admin-plateforme/", admin.site.urls),
+]
