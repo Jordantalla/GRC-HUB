@@ -42,6 +42,15 @@ class AuditAction(models.TextChoices):
     MEMBER_REACTIVATED = "member.reactivated", "Membre réactivé"
     MEMBER_ROLE_CHANGED = "member.role_changed", "Rôle modifié"
     MEMBER_REMOVED = "member.removed", "Membre retiré"
+    # --- Études de risques ---
+    STUDY_CREATED = "study.created", "Étude créée"
+    STUDY_UPDATED = "study.updated", "Étude modifiée"
+    STUDY_SCALES_UPDATED = "study.scales_updated", "Échelles de cotation modifiées"
+    STUDY_STARTED = "study.started", "Étude démarrée"
+    STUDY_VALIDATED = "study.validated", "Étude validée"
+    STUDY_VERSION_CREATED = "study.version_created", "Nouvelle version d'étude"
+    STUDY_ARCHIVED = "study.archived", "Étude archivée"
+    STUDY_RESTORED = "study.restored", "Étude restaurée"
 
 
 class AuditEventQuerySet(models.QuerySet):

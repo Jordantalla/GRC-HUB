@@ -72,6 +72,7 @@ différents dans deux organisations).
 | Mettre à jour une action qui lui est assignée | ✅ | ✅ | ✅ | — |
 | Accepter un risque résiduel | ✅ | — | — | — |
 | Évaluer la conformité | ✅ | ✅ | — | — |
+| Valider une étude de risques (la figer) | ✅ | — | — | — |
 | Valider la SoA | ✅ | — | — | — |
 | Exporter les livrables | ✅ | ✅ | — | ✅ |
 | Consulter le journal d'audit de l'organisation | ✅ | — | — | — |
@@ -107,11 +108,11 @@ Chaque exigence est accompagnée de critères d'acceptation vérifiables (CA).
 ### 5.2 Noyau commun des risques
 
 **EF-10 — Étude de risques**
-- CA1 : une étude a un nom, un périmètre, une méthode (EBIOS RM en V1), un statut (brouillon, en cours, validée, archivée) et des dates.
+- CA1 : une étude a un nom, un périmètre, une méthode (EBIOS RM en V1), un statut (brouillon, en cours, validée), un indicateur d'archivage et des dates (création, modification, validation).
 - CA2 : une étude validée n'est plus modifiable ; une nouvelle version peut être créée à partir d'elle.
 
 **EF-11 — Échelles de cotation**
-- CA1 : chaque étude possède une échelle de gravité (4 niveaux par défaut : G1 à G4) et une échelle de vraisemblance (V1 à V4), avec libellés et descriptions modifiables.
+- CA1 : chaque étude possède une échelle de gravité (4 niveaux : G1 à G4) et une échelle de vraisemblance (V1 à V4), avec libellés et descriptions modifiables. En V1, le nombre de niveaux est fixé à 4 (voir ARCHITECTURE §12, étape 3a).
 - CA2 : une matrice de risque (gravité × vraisemblance → niveau de risque) est configurable ; une matrice par défaut est fournie.
 
 **EF-12 — Registre des risques**

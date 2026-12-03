@@ -1,0 +1,25 @@
+{# Lignes d'une échelle : code (G1...), libellé et description, avec erreurs liées aux champs. #}
+<div class="table-wrapper">
+    <table>
+        <thead>
+            <tr><th scope="col">Niveau</th><th scope="col">Libellé</th><th scope="col">Description</th></tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+                <tr>
+                    <th scope="row">{{ row.code }}</th>
+                    <td>
+                        <label class="visually-hidden" for="{{ row.label.id_for_label }}">{{ row.label.label }}</label>
+                        {{ row.label }}
+                        {% for error in row.label.errors %}<p class="field-error">Erreur : {{ error }}</p>{% endfor %}
+                    </td>
+                    <td>
+                        <label class="visually-hidden" for="{{ row.description.id_for_label }}">{{ row.description.label }}</label>
+                        {{ row.description }}
+                        {% for error in row.description.errors %}<p class="field-error">Erreur : {{ error }}</p>{% endfor %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

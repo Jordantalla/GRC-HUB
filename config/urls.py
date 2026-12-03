@@ -23,6 +23,7 @@ urlpatterns = [
     path("comptes/", include("allauth.urls")),
     path("org/", include("apps.organizations.urls")),
     path("org/<uuid:org_id>/journal/", include("apps.audit_log.urls")),
+    path("org/<uuid:org_id>/etudes/", include("apps.risk_core.urls")),
     # Adresse non standard : réduit le bruit des robots qui ciblent "/admin/".
     # Ce n'est PAS une mesure de sécurité en soi (sécurité par l'obscurité) :
     # la vraie protection reste l'authentification forte des administrateurs.

@@ -53,6 +53,8 @@ def test_aucun_script_en_ligne(client, org_a):
         reverse("organizations:list"),
         reverse("organizations:members", kwargs={"org_id": org.id}),
         reverse("audit_log:organization", kwargs={"org_id": org.id}),
+        reverse("risk_core:list", kwargs={"org_id": org.id}),
+        reverse("risk_core:create", kwargs={"org_id": org.id}),
     ]
     for page in pages:
         html = client.get(page).content.decode()

@@ -1,0 +1,5 @@
+{# Statut d'une étude : couleur ET texte (WCAG 1.4.1). #}
+{% if study.status == "VALIDATED" %}<span class="badge badge-ok">{{ study.get_status_display }}</span>
+{% elif study.status == "IN_PROGRESS" %}<span class="badge">{{ study.get_status_display }}</span>
+{% else %}<span class="badge badge-muted">{{ study.get_status_display }}</span>{% endif %}
+{% if study.is_archived %}<span class="badge badge-warning">Archivée</span>{% endif %}

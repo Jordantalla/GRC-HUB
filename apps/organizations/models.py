@@ -106,3 +106,44 @@ class Membership(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} — {self.organization} ({self.get_role_display()})"
+
+
+class OrganizationScopedModel(models.Model):
+    """
+    Modèle ABSTRAIT dont héritent toutes les données métier (études, risques,
+    mesures...). « abstract = True » : Django ne crée pas de table pour lui ; ses
+    champs sont recopiés dans la table de chaque modèle enfant.
+
+    Il impose à chaque objet métier :
+    - une organisation propriétaire (obligatoire) : base du cloisonnement ;
+    - un identifiant UUID, non devinable dans les URL ;
+    - une traçabilité minimale (créé / modifié, par qui, quand) ;
+    - l'archivage (suppression logique, ENF-SEC-8) plutôt que la suppression.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # related_name="+" : pas de lien inverse automatique (organization.xxx_set),
+    # chaque application passe par ses propres sélecteurs filtrés.
+    organization = models.ForeignKey(
+        Organization, on_delete=models.PROTECT, related_name="+", verbose_name="organisation"
+    )
+    created_at = models.DateTimeField("créé le", auto_now_add=True)
+    updated_at = models.DateTimeField("modifié le", auto_now=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        related_name="+",
+        verbose_name="créé par",
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        related_name="+",
+        verbose_name="modifié par",
+    )
+    is_archived = models.BooleanField("archivé", default=False)
+
+    class Meta:
+        abstract = True

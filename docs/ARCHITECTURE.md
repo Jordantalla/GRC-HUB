@@ -82,7 +82,7 @@ Les modules `mehari/` et `audits/` seront ajoutés en V2.
 
 ## 5. Modèle de données (V1)
 
-Toutes les entités métier héritent d'un modèle abstrait `OrgScopedModel` :
+Toutes les entités métier héritent d'un modèle abstrait `OrganizationScopedModel` (`apps/organizations/models.py`) :
 `organization` (FK, obligatoire), `created_at`, `created_by`, `updated_at`, `updated_by`,
 `is_archived`. Les identifiants exposés dans les URL sont des **UUID** (pas d'identifiants
 séquentiels devinables — défense en profondeur, l'autorisation restant la vraie protection).
@@ -130,8 +130,8 @@ erDiagram
 
 | Entité | Champs principaux |
 |--------|-------------------|
-| `RiskStudy` | nom, périmètre, méthode (`EBIOS_RM`, `MEHARI` en V2), statut, version, étude parente, dates, validée par / le |
-| `RatingScaleSet` | niveaux de gravité et de vraisemblance (libellés, descriptions), matrice de risque (JSON validé), seuil d'acceptation |
+| `RiskStudy` | nom, périmètre, méthode (`EBIOS_RM`, `MEHARI` en V2), statut, version, version précédente (chaîne linéaire), validée par / le ; archivage hérité |
+| `RatingScaleSet` | une par étude : niveaux de gravité et de vraisemblance (libellés, descriptions), matrice de risque 4×4 (JSON validé), seuil d'acceptation |
 | `BusinessValue` | nom, nature (processus / information), description, responsable |
 | `SupportingAsset` | nom, type (matériel, logiciel, réseau, personne, site, prestataire), responsable |
 | `FearedEvent` | valeur métier, description, impacts, gravité |
@@ -286,3 +286,20 @@ Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
 | Réponses partielles | Détection de l'en-tête `HX-Request` ; même gabarit de ligne pour la page complète et le fragment ; message par *swap out-of-band* | Un seul gabarit (DRY) ; sans JavaScript, redirection classique. L'en-tête ne sert qu'au choix du format de réponse, jamais à l'autorisation. |
 | Accessibilité | `static/js/app.js` replace le focus clavier dans la ligne mise à jour ; zone `#messages` en `aria-live="polite"` | Après un remplacement de contenu, le focus serait perdu (WCAG 2.4.3). |
 | Premier usage | Changement de rôle d'un membre | Écran existant à faible risque, idéal pour poser le modèle avant les écrans métier. |
+
+### Étape 3a — noyau commun : études et échelles (2026-12-03)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Découpage de l'étape 3 | 3a noyau commun ; 3b atelier 1 ; 3c ateliers 2-3 ; 3d ateliers 4-5 + registre | Incréments livrables, testés et vérifiés un par un. |
+| Modèle de base | `OrganizationScopedModel` abstrait (UUID, organisation, créé/modifié par, archivage) | Impose le rattachement à une organisation et la traçabilité à toute donnée métier. |
+| Nombre de niveaux | Fixé à 4 (G1-G4, V1-V4) ; libellés, descriptions, matrice et seuil modifiables | Un nombre variable obligerait à recoter les données existantes (YAGNI). |
+| Stockage des échelles | JSON dans `RatingScaleSet`, toujours validé par `scales.py` (fonctions pures) | Copie simple lors d'une nouvelle version ; structure contrôlée par le code, jamais saisie brute. |
+| Cohérence de la matrice | Monotonie imposée (gravité ou vraisemblance plus forte ⇒ niveau jamais inférieur) | Évite des résultats absurdes ; message d'erreur indiquant la case fautive. |
+| Niveaux de risque | 4 niveaux fixes : faible, modéré, élevé, critique (libellé + couleur) | Base commune du registre, du tableau de bord et du seuil d'acceptation. |
+| Cycle de vie | Brouillon → En cours → Validée (figée, RSSI uniquement) ; nouvelle version v+1 ; archivage indépendant du statut | RM-8 ; nouvelle permission `study.validate`. |
+| Versions | `previous_version` en `OneToOneField` | Chaîne linéaire garantie par la base (pas deux « v2 »). |
+| Gel des études | Vérifié dans les services après relecture verrouillée (`select_for_update`) ; contrainte SQL de cohérence de la validation | Un objet périmé chargé par une vue ne peut pas contourner le gel. Pas de déclencheur SQL : risque résiduel RR10. |
+| Unicité du nom | Comparaison `casefold()` en Python | Sous SQLite, `iexact` ignore la casse des seules lettres ASCII (« Étude » ≠ « étude ») : bogue détecté par les tests. |
+| Administration Django | Études non enregistrées dans l'administration | L'administrateur de plateforme n'accède pas au contenu métier (I5). |
+

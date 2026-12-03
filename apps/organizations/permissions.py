@@ -12,7 +12,9 @@ on modifie UNIQUEMENT ce fichier : aucune vérification de rôle ne doit être
 
 from enum import StrEnum
 
-from .models import Role
+from django.core.exceptions import PermissionDenied
+
+from .models import Membership, Role
 
 
 class Perm(StrEnum):
@@ -22,6 +24,7 @@ class Perm(StrEnum):
     ORG_MANAGE_MEMBERS = "org.manage_members"
     STUDY_VIEW = "study.view"
     STUDY_EDIT = "study.edit"
+    STUDY_VALIDATE = "study.validate"
     TREATMENT_EDIT = "treatment.edit"
     ACTION_UPDATE_ASSIGNED = "action.update_assigned"
     RISK_ACCEPT = "risk.accept"
@@ -69,3 +72,12 @@ ROLES_REQUIRING_MFA: frozenset[str] = frozenset({Role.RSSI})
 def role_has_permission(role: str, permission: Perm) -> bool:
     """Vrai si le rôle possède la permission. Rôle inconnu -> refus."""
     return permission in ROLE_PERMISSIONS.get(role, frozenset())
+
+
+def require_permission(actor: Membership, permission: Perm) -> None:
+    """
+    Vérification utilisée par les SERVICES (défense en profondeur) : même si la vue
+    a déjà contrôlé l'accès, un service ne fait pas confiance à son appelant.
+    """
+    if not actor.is_active or not role_has_permission(actor.role, permission):
+        raise PermissionDenied

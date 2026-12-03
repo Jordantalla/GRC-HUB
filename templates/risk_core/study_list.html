@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Études de risques — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
+{% block content %}
+    <div class="page-header">
+        <h1>{% if show_archived %}Études archivées{% else %}Études de risques{% endif %}</h1>
+        {% if can.study_edit and not show_archived %}
+            <a class="btn btn-primary" href="{% url 'risk_core:create' org_id=organization.id %}">Nouvelle étude</a>
+        {% endif %}
+    </div>
+
+    <p>
+        {% if show_archived %}
+            <a href="{% url 'risk_core:list' org_id=organization.id %}">← Retour aux études en cours</a>
+        {% else %}
+            <a href="{% url 'risk_core:list' org_id=organization.id %}?archivees=1">Voir les études archivées</a>
+        {% endif %}
+    </p>
+
+    {% if studies %}
+        <div class="table-wrapper">
+            <table>
+                <caption class="visually-hidden">Études de risques de {{ organization.name }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Étude</th>
+                        <th scope="col">Version</th>
+                        <th scope="col">Méthode</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col">Dernière modification</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for study in studies %}
+                        <tr>
+                            <td><a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study.name }}</a></td>
+                            <td>v{{ study.version }}</td>
+                            <td>{{ study.get_method_display }}</td>
+                            <td>{% include "risk_core/_status_badge.html" %}</td>
+                            <td>{{ study.updated_at|date:"d/m/Y H:i" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {# État vide : expliquer et proposer l'action suivante (ENF-UX-3). #}
+        <div class="empty-state">
+            {% if show_archived %}
+                <p>Aucune étude archivée.</p>
+            {% else %}
+                <p><strong>Aucune étude de risques pour le moment.</strong></p>
+                <p class="muted">Une étude EBIOS Risk Manager se conduit en cinq ateliers, du cadrage au traitement du risque.</p>
+                {% if can.study_edit %}
+                    <p><a class="btn btn-primary" href="{% url 'risk_core:create' org_id=organization.id %}">Créer la première étude</a></p>
+                {% endif %}
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}

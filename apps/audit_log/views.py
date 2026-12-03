@@ -22,6 +22,14 @@ def describe_changes(event: AuditEvent) -> str:
         return f"Rôle : {ROLE_LABELS.get(changes['role'], changes['role'])}"
     if "premier_rssi" in changes:
         return f"Premier RSSI : {changes['premier_rssi']}"
+    if "champs" in changes:
+        return "Modifié : " + ", ".join(changes["champs"])
+    if "statut" in changes:
+        return f"Statut : {changes['statut']}"
+    if "version_precedente" in changes:
+        return f"Version {changes['version']} (à partir de la v{changes['version_precedente']})"
+    if "version" in changes:
+        return f"Version {changes['version']}"
     return ""
 
 

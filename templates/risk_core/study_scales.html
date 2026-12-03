@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Échelles — {{ study }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a> ›
+       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study.name }}</a> › Échelles</p>
+    <h1>Échelles de cotation</h1>
+    <p class="muted">Adaptez les libellés à votre contexte. La matrice associe à chaque couple gravité × vraisemblance un niveau de risque ;
+       elle doit rester cohérente : un risque plus grave ou plus vraisemblable ne peut jamais obtenir un niveau inférieur.</p>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_errors.html" %}
+
+
+        <fieldset class="fieldset">
+            <legend>Échelle de gravité</legend>
+            {% include "risk_core/_scale_fields.html" with rows=form.gravity_rows %}
+        </fieldset>
+
+        <fieldset class="fieldset">
+            <legend>Échelle de vraisemblance</legend>
+            {% include "risk_core/_scale_fields.html" with rows=form.likelihood_rows %}
+        </fieldset>
+
+        <fieldset class="fieldset">
+            <legend>Matrice de risque</legend>
+            <div class="table-wrapper matrix-wrapper">
+                <table class="matrix matrix-edit">
+                    <caption class="visually-hidden">Niveau de risque pour chaque couple gravité (lignes) × vraisemblance (colonnes)</caption>
+                    <thead>
+                        <tr><td></td>{% for n in "1234" %}<th scope="col">V{{ n }}</th>{% endfor %}</tr>
+                    </thead>
+                    <tbody>
+                        {% for row in form.matrix_rows %}
+                            <tr>
+                                <th scope="row">G{{ row.gravity }}</th>
+                                {% for field in row.cells %}
+                                    <td>
+                                        <label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                        {{ field }}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </fieldset>
+
+        <div class="form">
+            {% include "includes/field.html" with field=form.acceptance_threshold %}
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer les échelles</button>
+            <a class="btn btn-ghost" href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

@@ -82,7 +82,7 @@ mesures. Les mesures renvoient aux exigences `ENF-SEC-*` de `REQUIREMENTS.md`.
 | T1 | Modification de données d'une autre organisation via un UUID forgé (IDOR) | 3 | 4 | Sélecteurs filtrés par organisation, réponse 404, tests d'accès inter-organisation sur chaque vue (ADR-003). |
 | T2 | Contributeur qui modifie un risque ou accepte un risque (élévation verticale) | 3 | 4 | Permission déclarée par vue, refus par défaut, vérification côté serveur ; champs non autorisés exclus des formulaires (pas d'affectation massive). |
 | T3 | Falsification de requête intersite (CSRF), y compris via HTMX | 2 | 3 | Middleware CSRF Django, jeton dans l'en-tête HTMX, `SameSite`. |
-| T4 | Modification d'une étude validée ou d'une SoA validée | 2 | 3 | États figés vérifiés dans la couche service (RM-8), instantané JSON de la SoA. |
+| T4 | Modification d'une étude validée ou d'une SoA validée | 2 | 3 | États figés vérifiés dans la couche service (RM-8) après relecture verrouillée de l'étude ; validation réservée au RSSI et tracée ; contrainte SQL de cohérence de la validation ; instantané JSON de la SoA (à venir). |
 | T5 | Référentiel importé malformé ou piégé | 1 | 2 | Validation par schéma, import en transaction, commande réservée à l'administrateur système. |
 
 ### 5.3 Répudiation (Repudiation)
@@ -148,6 +148,7 @@ automatisés :
 | RR7 | Un détenteur simultané de l'accès à la base ET de la clé HMAC peut réécrire le journal. | Accepté : séparer la garde de la clé ; export vers un SIEM en V3. |
 | RR8 | Adresses IP (données personnelles) conservées sans durée limite. | À traiter : politique de conservation à définir. |
 | RR9 | Mise à jour de htmx manuelle (pas de gestionnaire de paquets JS, donc pas d'alerte automatique de vulnérabilité). | Accepté : surveiller les publications de sécurité de htmx ; procédure dans `static/js/vendor/README.md`. |
+| RR10 | Le gel d'une étude validée est appliqué par l'application, pas par la base : un accès direct en écriture à la base peut le contourner. | Accepté (même hypothèse que RR1) ; toute modification passant par l'application est tracée. |
 
 ## 8. Vérification
 

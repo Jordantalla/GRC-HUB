@@ -20,16 +20,12 @@ from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
 
 from .models import Membership, Nis2Category, Organization, Role
-from .permissions import Perm, role_has_permission
+from .permissions import Perm
+from .permissions import require_permission as _require
 
 
 class MembershipError(Exception):
     """Erreur métier compréhensible par l'utilisateur (affichée telle quelle)."""
-
-
-def _require(actor: Membership, permission: Perm) -> None:
-    if not actor.is_active or not role_has_permission(actor.role, permission):
-        raise PermissionDenied
 
 
 def _audit_member(action: AuditAction, actor: Membership, target: Membership, changes: dict):

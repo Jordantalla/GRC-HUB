@@ -1,0 +1,25 @@
+{# Matrice de risque en lecture : vrai tableau HTML (lisible par les lecteurs d'écran), #}
+{# chaque case affiche le NOM du niveau en plus de sa couleur (WCAG 1.4.1).              #}
+<div class="table-wrapper matrix-wrapper">
+    <table class="matrix">
+        <caption>Matrice de risque : niveau selon la gravité (lignes) et la vraisemblance (colonnes)</caption>
+        <thead>
+            <tr>
+                <td></td>
+                {% for level in study.scales.likelihood_levels %}
+                    <th scope="col">V{{ forloop.counter }}<br><span class="small">{{ level.label }}</span></th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in matrix_rows %}
+                <tr>
+                    <th scope="row">G{{ row.gravity }}<br><span class="small">{{ row.label }}</span></th>
+                    {% for cell in row.cells %}
+                        <td><span class="risk risk-{{ cell.level }}">{{ cell.level.label }}</span></td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

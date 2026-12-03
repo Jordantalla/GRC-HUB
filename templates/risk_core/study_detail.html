@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}{{ study }} — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a> › {{ study.name }}</p>
+    <div class="page-header">
+        <h1>{{ study.name }} <span class="muted">v{{ study.version }}</span></h1>
+        <div>{% include "risk_core/_status_badge.html" %}</div>
+    </div>
+
+    {# Bandeaux d'information : expliquent POURQUOI certaines actions ne sont plus proposées. #}
+    {% if study.is_archived %}
+        <div class="alert alert-warning"><p><span class="alert-label">Étude archivée :</span> elle est en lecture seule. Restaurez-la pour la modifier.</p></div>
+    {% elif study.status == StudyStatus.VALIDATED %}
+        <div class="alert alert-info"><p><span class="alert-label">Étude validée et figée</span> par {{ study.validated_by.get_full_name|default:study.validated_by.email }} le {{ study.validated_at|date:"d/m/Y à H:i" }}. Pour la faire évoluer, créez une nouvelle version.</p></div>
+    {% endif %}
+
+    <dl class="summary">
+        <div><dt>Méthode</dt><dd>{{ study.get_method_display }}</dd></div>
+        <div><dt>Créée le</dt><dd>{{ study.created_at|date:"d/m/Y" }}</dd></div>
+        <div><dt>Dernière modification</dt><dd>{{ study.updated_at|date:"d/m/Y H:i" }}</dd></div>
+        {% if study.previous_version %}
+            <div><dt>Version précédente</dt><dd><a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.previous_version.id %}">v{{ study.previous_version.version }}</a></dd></div>
+        {% endif %}
+        {% if next_version %}
+            <div><dt>Version suivante</dt><dd><a href="{% url 'risk_core:detail' org_id=organization.id study_id=next_version.id %}">v{{ next_version.version }}</a></dd></div>
+        {% endif %}
+    </dl>
+
+    <h2>Périmètre</h2>
+    {% if study.scope %}<p class="prewrap">{{ study.scope }}</p>{% else %}<p class="muted">Non renseigné.</p>{% endif %}
+
+    {# Actions : n'apparaissent que si elles sont permises (rôle ET état de l'étude). #}
+    {# Ce n'est qu'un confort : chaque action est revérifiée côté serveur.          #}
+    <div class="form-actions actions-bar">
+        {% if can.study_edit and study.is_editable %}
+            <a class="btn" href="{% url 'risk_core:update' org_id=organization.id study_id=study.id %}">Modifier</a>
+            {% if study.status == StudyStatus.DRAFT %}
+                <form method="post" action="{% url 'risk_core:start' org_id=organization.id study_id=study.id %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary">Démarrer l'étude</button>
+                </form>
+            {% endif %}
+        {% endif %}
+        {% if can.study_validate and study.status == StudyStatus.IN_PROGRESS and not study.is_archived %}
+            <a class="btn btn-primary" href="{% url 'risk_core:validate' org_id=organization.id study_id=study.id %}">Valider l'étude…</a>
+        {% endif %}
+        {% if can.study_edit and study.status == StudyStatus.VALIDATED and not study.is_archived and not next_version %}
+            <form method="post" action="{% url 'risk_core:new_version' org_id=organization.id study_id=study.id %}" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary">Créer une nouvelle version</button>
+            </form>
+        {% endif %}
+        {% if can.study_edit %}
+            {% if study.is_archived %}
+                <form method="post" action="{% url 'risk_core:restore' org_id=organization.id study_id=study.id %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn">Restaurer</button>
+                </form>
+            {% else %}
+                <form method="post" action="{% url 'risk_core:archive' org_id=organization.id study_id=study.id %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-ghost">Archiver</button>
+                </form>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <h2>Parcours EBIOS Risk Manager</h2>
+    <ol class="workshops">
+        {% for number, title, description in workshops %}
+            <li class="card card-soon">
+                <h3 class="card-title">Atelier {{ number }} — {{ title }}</h3>
+                <p>{{ description }}</p>
+                <p class="muted small">Disponible dans une prochaine étape.</p>
+            </li>
+        {% endfor %}
+    </ol>
+
+    <div class="page-header section-header">
+        <h2>Échelles de cotation</h2>
+        {% if can.study_edit and study.is_editable %}
+            <a class="btn" href="{% url 'risk_core:scales' org_id=organization.id study_id=study.id %}">Modifier les échelles</a>
+        {% endif %}
+    </div>
+    <p>Seuil d'acceptation : <span class="risk risk-{{ study.scales.acceptance_threshold }}">{{ study.scales.get_acceptance_threshold_display }}</span>
+       <span class="muted small">— au-delà, l'acceptation d'un risque exigera une justification renforcée.</span></p>
+
+    {% include "risk_core/_matrix.html" %}
+
+    {# <details> : élément natif repliable, accessible au clavier sans JavaScript. #}
+    <details class="scale-details">
+        <summary>Description des niveaux de gravité et de vraisemblance</summary>
+        <div class="scale-columns">
+            <dl>
+                {% for level in study.scales.gravity_levels %}
+                    <dt>G{{ forloop.counter }} — {{ level.label }}</dt><dd>{{ level.description|default:"—" }}</dd>
+                {% endfor %}
+            </dl>
+            <dl>
+                {% for level in study.scales.likelihood_levels %}
+                    <dt>V{{ forloop.counter }} — {{ level.label }}</dt><dd>{{ level.description|default:"—" }}</dd>
+                {% endfor %}
+            </dl>
+        </div>
+    </details>
+{% endblock %}

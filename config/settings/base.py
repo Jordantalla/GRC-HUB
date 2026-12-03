@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.organizations",
     "apps.audit_log",
+    "apps.risk_core",
 ]
 
 # Les middlewares s'exécutent, dans cet ordre, autour de CHAQUE requête.

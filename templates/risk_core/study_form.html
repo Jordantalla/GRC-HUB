@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{% if study %}Modifier l'étude{% else %}Nouvelle étude{% endif %} — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
+{% block content %}
+    <h1>{% if study %}Modifier « {{ study.name }} »{% else %}Nouvelle étude de risques{% endif %}</h1>
+    {% if not study %}
+        <p class="muted">L'étude est créée en brouillon, avec des échelles de cotation par défaut que vous pourrez adapter.</p>
+    {% endif %}
+
+    <form method="post" class="form" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_errors.html" %}
+        {% for field in form %}
+            {% include "includes/field.html" %}
+        {% endfor %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{% if study %}Enregistrer{% else %}Créer l'étude{% endif %}</button>
+            {% if study %}
+                <a class="btn btn-ghost" href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">Annuler</a>
+            {% else %}
+                <a class="btn btn-ghost" href="{% url 'risk_core:list' org_id=organization.id %}">Annuler</a>
+            {% endif %}
+        </div>
+    </form>
+{% endblock %}
