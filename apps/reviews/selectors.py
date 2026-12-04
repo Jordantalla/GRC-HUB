@@ -22,7 +22,7 @@ REVIEW_ACCEPTANCE_STATES = (
 )
 
 
-def _reference_filter() -> Q:
+def reference_filter() -> Q:
     """RM-13 : validée, non archivée, sans version suivante validée."""
     return Q(status=StudyStatus.VALIDATED, is_archived=False) & ~Q(
         next_version__status=StudyStatus.VALIDATED
@@ -30,7 +30,7 @@ def _reference_filter() -> Q:
 
 
 def is_reference(study: RiskStudy) -> bool:
-    return RiskStudy.objects.filter(_reference_filter(), pk=study.pk).exists()
+    return RiskStudy.objects.filter(reference_filter(), pk=study.pk).exists()
 
 
 def reviews_of(study: RiskStudy) -> QuerySet:
@@ -65,7 +65,7 @@ def schedule(organization: Organization, today: datetime.date) -> list[Schedule]
         "-review_date", "-recorded_at"
     )
     studies = (
-        RiskStudy.objects.filter(_reference_filter(), organization=organization)
+        RiskStudy.objects.filter(reference_filter(), organization=organization)
         .annotate(
             last_review_date=Subquery(latest.values("review_date")[:1]),
             last_next_review=Subquery(latest.values("next_review_date")[:1]),

@@ -26,6 +26,7 @@ class Perm(StrEnum):
     STUDY_EDIT = "study.edit"
     STUDY_VALIDATE = "study.validate"
     STUDY_REVIEW = "study.review"  # revue périodique (EF-90) : RSSI seul
+    INDICATORS_RECORD = "indicators.record"  # relevé mensuel des indicateurs (EF-91)
     TREATMENT_EDIT = "treatment.edit"
     ACTION_UPDATE_ASSIGNED = "action.update_assigned"
     RISK_ACCEPT = "risk.accept"
@@ -52,6 +53,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[Perm]] = {
             Perm.TREATMENT_EDIT,
             Perm.ACTION_UPDATE_ASSIGNED,
             Perm.COMPLIANCE_EDIT,
+            Perm.INDICATORS_RECORD,
             Perm.DELIVERABLE_EXPORT,
             Perm.AUDITS_EVIDENCE_DOWNLOAD,
             Perm.AUDITS_REPORT_EXPORT,

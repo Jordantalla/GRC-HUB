@@ -29,6 +29,7 @@ urlpatterns = [
     path("org/<uuid:org_id>/tableau-de-bord/", include("apps.dashboard.urls")),
     path("org/<uuid:org_id>/audits/", include("apps.audits.urls")),
     path("org/<uuid:org_id>/livrables/", include("apps.exports.urls")),
+    path("org/<uuid:org_id>/indicateurs/", include("apps.indicators.urls")),
     path(
         "org/<uuid:org_id>/etudes/<uuid:study_id>/",
         include("apps.ebios.urls"),

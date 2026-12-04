@@ -37,6 +37,7 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 13 | Livrables (V3) : export PDF et Word du registre des risques et des versions validées de la SoA (empreinte vérifiée), réservé aux rôles autorisés, tracé au journal d'audit | ✅ Fait |
 | 14 | Livrables (V3, suite) : rapport de campagne d'audit (permission dédiée, ouverte à l'auditeur ; preuves listées selon les droits) et plan de traitement des risques, en PDF et en Word | ✅ Fait |
 | 15 | Pilotage (V3) : revue périodique des études de référence (ISO/IEC 27001 §8.2, ISO/IEC 27005 §10) : compte rendu en ajout seul avec instantané du registre, échéance et état (à jour, à prévoir, en retard), acceptations à réexaminer, échéancier au tableau de bord | ✅ Fait |
+| 16 | Indicateurs de pilotage (V3, ISO/IEC 27001 §9.1) : dix indicateurs (risques, traitement, conformité, audits, revues) avec leur formule, relevé mensuel figé (bouton ou commande `capture_indicators`), évolution qualifiée depuis le dernier relevé | ✅ Fait |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 et §9 | |
 
 ## Documentation

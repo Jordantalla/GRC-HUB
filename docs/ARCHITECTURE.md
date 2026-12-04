@@ -62,6 +62,7 @@ D:\Projet\
 │   ├── mehari/               # scénarios MEHARI (exposition, impact, mesures)
 │   ├── exports/              # livrables PDF et Word (registre, SoA, rapport d'audit, plan)
 │   ├── reviews/              # revues périodiques des études (pilotage ISO 31000 / 27005)
+│   ├── indicators/           # indicateurs de pilotage et relevés mensuels (ISO/IEC 27001 §9.1)
 │   ├── demo/                 # jeu de démonstration fictif (commande load_demo)
 │   ├── audit_log/            # journal d'événements de sécurité
 │   ├── audits/               # campagnes d'audit, constats, preuves, non-conformités
@@ -614,3 +615,20 @@ Exigence : EF-90 (RM-13, RM-14). Guide : `docs/apprentissage/25-revue-periodique
 | Conclusion « mise à jour nécessaire » | N'ouvre pas de nouvelle version automatiquement | Créer une version reste un acte distinct (droits `study.edit`), pour ne pas mêler décision et action. |
 | Tableau de bord | Échéancier en une requête (sous-requêtes sur la dernière revue), revues en retard en premier | Nombre de requêtes fixe, quel que soit le nombre d'études. |
 | Démonstration | Pas de revue préenregistrée | L'étude de démonstration est validée le jour du chargement : une revue datée du même jour n'aurait pas de sens. |
+
+### Étape 16 — indicateurs de pilotage (2026-12-04)
+
+Exigence : EF-91 (RM-15). Guide : `docs/apprentissage/26-indicateurs-pilotage.md`.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Fiches d'indicateurs | `indicators/definitions.py` : code, rubrique, libellé, unité, sens souhaité, formule (à la manière de l'ISO/IEC 27004) | Source unique pour la page, les relevés et les tests ; la formule est affichée à l'utilisateur (transparence du calcul). |
+| Calcul | `collect.py` réutilise les règles des écrans (état d'acceptation, retard, taux de conformité, échéance de revue) ; `rules.py` pur (pourcentage, évolution, affichage) | Un indicateur ne doit jamais contredire l'écran correspondant (DRY) ; vérifié dans le navigateur (94,6 % identique au tableau de bord). |
+| Périmètre des risques | Études de référence seulement (filtre partagé avec les revues) | Une étude en travail n'est pas une appréciation des risques ; compter ses risques fausserait la tendance. |
+| « Non disponible » | `None` quand le dénominateur est nul ou le référentiel non évalué | Afficher 0 % serait une fausse information (CA5). |
+| Historique | Relevé mensuel figé (JSON des valeurs), unique par organisation et par mois (contrainte), période = 1er du mois (contrainte CHECK) | Sans relevé, impossible de reconstituer une tendance : les données vivantes n'ont pas d'historique. |
+| Ajout seul | Code Python seulement (pas de déclencheur SQL) | Mesure statistique, pas preuve engageante comme une revue ou une acceptation : défense raisonnable, documentée. Le relevé est tracé au journal d'audit chaîné. |
+| Déclenchement | Bouton (RSSI, risk manager : `indicators.record`) et commande `capture_indicators` à planifier | Pas de tâche planifiée intégrée (application locale, pas de serveur permanent) ; un affichage de page ne crée jamais de donnée. |
+| Concurrence | Point de sauvegarde autour de la création ; l'unicité refuse un second relevé simultané | Deux clics au même moment ne créent pas deux relevés et ne cassent pas la transaction. |
+| Démonstration | Un relevé réel du mois, par le RSSI, en fin de chargement | Pas d'historique inventé : les relevés suivants s'ajoutent mois après mois. |
+| Évolution | Comparaison au dernier relevé, qualifiée selon le sens souhaité, en texte (« Évolution favorable ») et en couleur | WCAG 1.4.1 : l'information ne passe pas par la seule couleur. |

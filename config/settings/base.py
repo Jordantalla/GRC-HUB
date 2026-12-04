@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "apps.audits",
     "apps.exports",
     "apps.reviews",
+    "apps.indicators",
     "apps.demo",
 ]
 

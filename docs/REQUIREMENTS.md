@@ -79,6 +79,7 @@ différents dans deux organisations).
 | Exporter les livrables | ✅ | ✅ | — | ✅ |
 | Exporter le rapport d'une campagne d'audit (V3, EF-81 ; l'auditeur aussi) | ✅ | ✅ | — | ✅ |
 | Enregistrer la revue périodique d'une étude (V3, EF-90) | ✅ | — | — | — |
+| Enregistrer le relevé mensuel des indicateurs (V3, EF-91) | ✅ | ✅ | — | — |
 | Consulter le journal d'audit de l'organisation | ✅ | — | — | — |
 
 Principe : **refus par défaut** ; toute action non listée est interdite.
@@ -386,10 +387,24 @@ ateliers (la méthode est itérative).
 - CA8 : seul le RSSI enregistre une revue (elle reconduit ou remet en cause une étude qu'il a validée) ; tous les membres consultent l'historique ; chaque revue est tracée au journal d'audit.
 - CA9 : le tableau de bord affiche l'échéancier des revues des études de référence, revues en retard en premier.
 
+**EF-91 — Indicateurs de pilotage** *(V3, étape 16)*
+
+> D'après l'ISO/IEC 27001 §9.1 (surveillance, mesure, analyse et évaluation) et l'ISO/IEC
+> 27004 (fiches d'indicateurs : formule, source, sens d'évolution souhaité).
+
+- CA1 : une page « Indicateurs », consultable par tous les membres, présente dix indicateurs calculés sur les données actuelles de l'organisation, chacun avec sa définition (formule), son unité et le sens d'évolution souhaité :
+  1. risques des études de référence ; 2. risques élevés ou critiques (évaluation résiduelle, sinon initiale) ; 3. risques au-dessus du seuil d'acceptation **sans acceptation valide** ; 4. acceptations à réexaminer ; 5. taux de réalisation du plan de traitement (mesures terminées / mesures non abandonnées) ; 6. mesures en retard ; 7. taux de conformité ISO/IEC 27001 ; 8. taux de conformité NIS2 (évaluation non archivée la plus récente de chaque référentiel) ; 9. non-conformités d'audit non closes ; 10. revues d'étude en retard.
+- CA2 : les indicateurs de risque ne portent que sur les études de référence (EF-90 CA1) : une étude en travail n'est pas encore une appréciation des risques.
+- CA3 : un **relevé mensuel** fige les valeurs (un par mois et par organisation, définitif) ; il est enregistré par le RSSI ou le risk manager, ou par une commande planifiable (`capture_indicators`) pour toutes les organisations.
+- CA4 : la page montre l'historique des 6 derniers relevés et, pour chaque indicateur, l'évolution depuis le relevé précédent, qualifiée (favorable, défavorable, stable) en texte et non par la seule couleur.
+- CA5 : un indicateur sans donnée (par exemple aucune évaluation NIS2) affiche « non disponible », jamais 0.
+- CA6 : chaque relevé est tracé au journal d'audit.
+
 | ID | Règle |
 |----|-------|
 | RM-13 | Seule une étude de référence (validée, non archivée, sans version suivante validée) peut être revue. |
 | RM-14 | Une revue est en ajout seul ; la prochaine revue est postérieure à la revue et au plus 3 ans après. |
+| RM-15 | Un seul relevé d'indicateurs par organisation et par mois ; un relevé n'est jamais modifié. |
 
 ## 10. Questions ouvertes
 

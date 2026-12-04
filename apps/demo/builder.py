@@ -21,6 +21,7 @@ from apps.compliance.models import Framework, RequirementAssessment
 from apps.ebios import services as ebios_services
 from apps.ebios.kinds import KINDS
 from apps.ebios.models import SecurityBaselineItem, StrategicScenario
+from apps.indicators import services as indicator_services
 from apps.mehari import services as mehari_services
 from apps.organizations import services as org_services
 from apps.organizations.models import Membership, Organization, Role
@@ -71,6 +72,8 @@ def build(*, today: datetime.date) -> DemoResult:
     _mehari(members)
     # Validation en dernier : l'étude validée est figée (RM-8).
     study = study_services.validate_study(actor=members[Role.RSSI], study=study)
+    # Premier relevé mensuel des indicateurs (EF-91) : les suivants s'ajouteront chaque mois.
+    indicator_services.record_snapshot(actor=members[Role.RSSI])
     return DemoResult(organization=members[Role.RSSI].organization, study=study,
                       credentials=credentials)  # fmt: skip
 
