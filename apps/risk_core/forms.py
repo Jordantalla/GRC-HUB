@@ -6,6 +6,7 @@ MÉTIER (étude figée, nom déjà pris...) restent dans services.py.
 """
 
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 from . import scales
 from .models import RatingScaleSet, StudyMethod
@@ -13,13 +14,13 @@ from .scales import RiskLevel
 
 
 class StudyForm(forms.Form):
-    name = forms.CharField(label="Nom de l'étude", max_length=200)
+    name = forms.CharField(label=_("Nom de l'étude"), max_length=200)
     scope = forms.CharField(
-        label="Périmètre",
+        label=_("Périmètre"),
         max_length=4000,
         required=False,
         widget=forms.Textarea(attrs={"rows": 5}),
-        help_text="Activités, systèmes et sites couverts par l'étude.",
+        help_text=_("Activités, systèmes et sites couverts par l'étude."),
     )
 
 
@@ -27,14 +28,16 @@ class StudyCreateForm(StudyForm):
     """Création : la méthode est choisie une fois pour toutes (le contenu en dépend)."""
 
     method = forms.ChoiceField(
-        label="Méthode d'analyse",
+        label=_("Méthode d'analyse"),
         choices=StudyMethod.choices,
         initial=StudyMethod.EBIOS_RM,
         widget=forms.RadioSelect,
         help_text=(
-            "EBIOS Risk Manager : cinq ateliers, des sources de risque aux scénarios. "
-            "MEHARI : des scénarios cotés par leur exposition et leur impact, réduits par "
-            "les mesures en place. La méthode ne pourra plus être changée."
+            _(
+                "EBIOS Risk Manager : cinq ateliers, des sources de risque aux scénarios. "
+                "MEHARI : des scénarios cotés par leur exposition et leur impact, réduits par "
+                "les mesures en place. La méthode ne pourra plus être changée."
+            )
         ),
     )
 
@@ -47,14 +50,16 @@ class ScalesForm(forms.Form):
     4 niveaux × 2 échelles × 2 champs + 16 cases de matrice = 32 champs.
     """
 
-    SCALES = (("gravity", "G", "gravité"), ("likelihood", "V", "vraisemblance"))
+    SCALES = (("gravity", "G", _("gravité")), ("likelihood", "V", "vraisemblance"))
 
     acceptance_threshold = forms.ChoiceField(
-        label="Seuil d'acceptation",
+        label=_("Seuil d'acceptation"),
         choices=RiskLevel.choices,
         help_text=(
-            "Niveau de risque maximal acceptable sans justification renforcée. "
-            "Au-delà, l'acceptation d'un risque résiduel exigera un commentaire."
+            _(
+                "Niveau de risque maximal acceptable sans justification renforcée. "
+                "Au-delà, l'acceptation d'un risque résiduel exigera un commentaire."
+            )
         ),
     )
 
@@ -65,12 +70,14 @@ class ScalesForm(forms.Form):
             levels = getattr(scale_set, f"{key}_levels")
             for number in range(1, scales.LEVEL_COUNT + 1):
                 self.fields[f"{key}_label_{number}"] = forms.CharField(
-                    label=f"Libellé du niveau {prefix}{number} ({name})",
+                    label=_("Libellé du niveau %(level)s (%(scale)s)")
+                    % {"level": f"{prefix}{number}", "scale": name},
                     max_length=scales.LABEL_MAX_LENGTH,
                     initial=levels[number - 1]["label"],
                 )
                 self.fields[f"{key}_description_{number}"] = forms.CharField(
-                    label=f"Description du niveau {prefix}{number} ({name})",
+                    label=_("Description du niveau %(level)s (%(scale)s)")
+                    % {"level": f"{prefix}{number}", "scale": name},
                     max_length=scales.DESCRIPTION_MAX_LENGTH,
                     required=False,
                     initial=levels[number - 1]["description"],
@@ -79,7 +86,8 @@ class ScalesForm(forms.Form):
         for g in range(1, scales.LEVEL_COUNT + 1):
             for v in range(1, scales.LEVEL_COUNT + 1):
                 self.fields[f"cell_{g}_{v}"] = forms.ChoiceField(
-                    label=f"Niveau de risque pour la gravité G{g} et la vraisemblance V{v}",
+                    label=_("Niveau de risque pour la gravité G%(g)s et la vraisemblance V%(v)s")
+                    % {"g": g, "v": v},
                     choices=RiskLevel.choices,
                     initial=scale_set.matrix[g - 1][v - 1],
                 )
@@ -116,7 +124,7 @@ class ScalesForm(forms.Form):
         data = super().clean()
         if self.errors:  # un champ est déjà invalide : inutile d'aller plus loin
             return data
-        for key, _, _ in self.SCALES:
+        for key, _label, _levels in self.SCALES:
             data[f"{key}_levels"] = [
                 {
                     "label": data[f"{key}_label_{n}"],
@@ -129,7 +137,7 @@ class ScalesForm(forms.Form):
             for g in range(1, scales.LEVEL_COUNT + 1)
         ]
         try:
-            scales.validate_levels(data["gravity_levels"], scale_name="gravité")
+            scales.validate_levels(data["gravity_levels"], scale_name=_("gravité"))
             scales.validate_levels(data["likelihood_levels"], scale_name="vraisemblance")
             scales.validate_matrix(data["matrix"])
         except scales.ScaleError as error:
@@ -161,64 +169,64 @@ class RiskForm(forms.Form):
     """Décisions de l'analyste sur un risque (atelier 5, EF-24 CA2, EF-31 CA1)."""
 
     section_layout = [
-        ("Vraisemblance", ("likelihood_override", "override_justification")),
-        ("Traitement", ("owner", "treatment_strategy", "treatment_justification")),
+        (_("Vraisemblance"), ("likelihood_override", "override_justification")),
+        (_("Traitement"), ("owner", "treatment_strategy", "treatment_justification")),
         (
-            "Risque résiduel (après traitement)",
+            _("Risque résiduel (après traitement)"),
             ("residual_gravity", "residual_likelihood", "residual_justification"),
         ),
     ]
 
     likelihood_override = _optional_level(
-        "Vraisemblance retenue",
-        "Laissez « Calculée » pour reprendre le scénario opérationnel le plus vraisemblable.",
+        _("Vraisemblance retenue"),
+        _("Laissez « Calculée » pour reprendre le scénario opérationnel le plus vraisemblable."),
     )
     override_justification = forms.CharField(
-        label="Justification de la vraisemblance retenue",
+        label=_("Justification de la vraisemblance retenue"),
         required=False,
         max_length=4000,
         widget=TEXTAREA,
     )
     owner = forms.CharField(
-        label="Propriétaire du risque",
+        label=_("Propriétaire du risque"),
         required=False,
         max_length=150,
-        help_text="Entité ou fonction responsable, par exemple « Direction des soins ».",
+        help_text=_("Entité ou fonction responsable, par exemple « Direction des soins »."),
     )
-    treatment_strategy = forms.ChoiceField(label="Stratégie de traitement", required=False)
+    treatment_strategy = forms.ChoiceField(label=_("Stratégie de traitement"), required=False)
     treatment_justification = forms.CharField(
-        label="Justification de la stratégie",
+        label=_("Justification de la stratégie"),
         required=False,
         max_length=4000,
         widget=TEXTAREA,
-        help_text="Obligatoire pour « Accepter ».",
+        help_text=_("Obligatoire pour « Accepter »."),
     )
-    residual_gravity = _optional_level("Gravité résiduelle")
-    residual_likelihood = _optional_level("Vraisemblance résiduelle")
+    residual_gravity = _optional_level(_("Gravité résiduelle"))
+    residual_likelihood = _optional_level(_("Vraisemblance résiduelle"))
     residual_justification = forms.CharField(
-        label="Justification du risque résiduel",
+        label=_("Justification du risque résiduel"),
         required=False,
         max_length=4000,
         widget=TEXTAREA,
-        help_text="Mesures prises en compte pour estimer le risque après traitement.",
+        help_text=_("Mesures prises en compte pour estimer le risque après traitement."),
     )
 
     def __init__(self, *args, scale_set: RatingScaleSet, computed_likelihood=None, **kwargs):
         from .models import TreatmentStrategy  # import local : modèles chargés
 
         super().__init__(*args, **kwargs)
-        computed = f"V{computed_likelihood}" if computed_likelihood else "non évaluée"
+        computed = f"V{computed_likelihood}" if computed_likelihood else _("non évaluée")
         self.fields["likelihood_override"].choices = _scale_choices(
-            scale_set.likelihood_levels, "V", f"— Calculée ({computed}) —"
+            scale_set.likelihood_levels, "V", _("— Calculée (%(value)s) —") % {"value": computed}
         )
         self.fields["residual_gravity"].choices = _scale_choices(
-            scale_set.gravity_levels, "G", "— Non évaluée —"
+            scale_set.gravity_levels, "G", _("— Non évaluée —")
         )
         self.fields["residual_likelihood"].choices = _scale_choices(
-            scale_set.likelihood_levels, "V", "— Non évaluée —"
+            scale_set.likelihood_levels, "V", _("— Non évaluée —")
         )
         self.fields["treatment_strategy"].choices = [
-            ("", "— À décider —"),
+            ("", _("— À décider —")),
             *TreatmentStrategy.choices,
         ]
 
@@ -231,15 +239,15 @@ class RiskForm(forms.Form):
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("likelihood_override") and not cleaned.get("override_justification"):
-            self.add_error("override_justification", "Justifiez la vraisemblance retenue.")
+            self.add_error("override_justification", _("Justifiez la vraisemblance retenue."))
         if cleaned.get("treatment_strategy") == "ACCEPT" and not cleaned.get(
             "treatment_justification"
         ):
-            self.add_error("treatment_justification", "Justifiez l'acceptation de ce risque.")
+            self.add_error("treatment_justification", _("Justifiez l'acceptation de ce risque."))
         residual = [cleaned.get("residual_gravity"), cleaned.get("residual_likelihood")]
         if any(v is not None for v in residual) and None in residual:
             missing = "residual_gravity" if residual[0] is None else "residual_likelihood"
-            self.add_error(missing, "Renseignez la gravité ET la vraisemblance résiduelles.")
+            self.add_error(missing, _("Renseignez la gravité ET la vraisemblance résiduelles."))
         return cleaned
 
 
@@ -247,24 +255,24 @@ class RegisterFilterForm(forms.Form):
     """Filtres et tri du registre (EF-12 CA2), transmis dans l'adresse (GET)."""
 
     SORTS = [
-        ("number", "Référence"),
-        ("level", "Niveau initial (du plus élevé)"),
-        ("residual", "Niveau résiduel (du plus élevé)"),
-        ("owner", "Propriétaire"),
+        ("number", _("Référence")),
+        ("level", _("Niveau initial (du plus élevé)")),
+        ("residual", _("Niveau résiduel (du plus élevé)")),
+        ("owner", _("Propriétaire")),
     ]
-    level = forms.ChoiceField(label="Niveau initial", required=False)
-    strategy = forms.ChoiceField(label="Traitement", required=False)
-    owner = forms.ChoiceField(label="Propriétaire", required=False)
-    sort = forms.ChoiceField(label="Trier par", required=False, choices=SORTS)
+    level = forms.ChoiceField(label=_("Niveau initial"), required=False)
+    strategy = forms.ChoiceField(label=_("Traitement"), required=False)
+    owner = forms.ChoiceField(label=_("Propriétaire"), required=False)
+    sort = forms.ChoiceField(label=_("Trier par"), required=False, choices=SORTS)
 
     def __init__(self, *args, owners=(), **kwargs):
         from .models import TreatmentStrategy
 
         super().__init__(*args, **kwargs)
-        self.fields["level"].choices = [("", "Tous"), *RiskLevel.choices]
+        self.fields["level"].choices = [("", _("Tous")), *RiskLevel.choices]
         self.fields["strategy"].choices = [
-            ("", "Toutes"),
-            ("NONE", "À décider"),
+            ("", _("Toutes")),
+            ("NONE", _("À décider")),
             *TreatmentStrategy.choices,
         ]
-        self.fields["owner"].choices = [("", "Tous"), *[(o, o) for o in owners]]
+        self.fields["owner"].choices = [("", _("Tous")), *[(o, o) for o in owners]]

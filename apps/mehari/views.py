@@ -6,6 +6,8 @@ suppression (analystes). Aucune règle métier ici : tout passe par services.py.
 from django.contrib import messages
 from django.http import Http404, HttpResponseRedirect
 from django.urls import reverse
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.generic import FormView, TemplateView
 
 from apps.organizations.permissions import Perm
@@ -17,7 +19,7 @@ from . import rules, services
 from .forms import ScenarioForm
 from .models import Scenario
 
-HELP = (
+HELP = gettext_lazy(
     "MEHARI cote chaque scénario deux fois. D'abord SANS mesure : son exposition "
     "naturelle et son impact intrinsèque. Puis AVEC les mesures en place : dissuasion et "
     "prévention réduisent la potentialité, confinement, palliation et récupération "
@@ -68,7 +70,7 @@ class _ScenarioMixin(MehariStudyMixin, EditableStudyMixin):
         if not hasattr(self, "_scenario"):
             scenario = services.get_scenario(self.get_study(), self.kwargs["scenario_id"])
             if scenario is None:
-                raise Http404("Scénario introuvable.")
+                raise Http404(_("Scénario introuvable."))
             self._scenario = scenario
         return self._scenario
 
@@ -94,21 +96,32 @@ class _ScenarioFormView(_ScenarioMixin, FormView):
             return self.form_invalid(form)
         messages.success(
             self.request,
-            f"Scénario « {scenario.name} » {self.verb} : potentialité P{scenario.potentiality}, "
-            f"impact I{scenario.impact}. Le registre ({scenario.risk.reference}) est à jour.",
+            self.success_message
+            % {
+                "name": scenario.name,
+                "p": scenario.potentiality,
+                "i": scenario.impact,
+                "ref": scenario.risk.reference,
+            },
         )
         return HttpResponseRedirect(self.success_url())
 
 
 class ScenarioCreateView(_ScenarioFormView):
-    verb = "ajouté"
+    success_message = gettext_lazy(
+        "Scénario « %(name)s » ajouté : potentialité P%(p)s, impact I%(i)s. "
+        "Le registre (%(ref)s) est à jour."
+    )
 
     def save(self, data):
         return services.create_scenario(actor=self.membership, study=self.get_study(), data=data)
 
 
 class ScenarioUpdateView(_ScenarioFormView):
-    verb = "enregistré"
+    success_message = gettext_lazy(
+        "Scénario « %(name)s » enregistré : potentialité P%(p)s, impact I%(i)s. "
+        "Le registre (%(ref)s) est à jour."
+    )
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -145,5 +158,7 @@ class ScenarioDeleteView(_ScenarioMixin, TemplateView):
         except StudyError as error:
             messages.error(request, str(error))
         else:
-            messages.success(request, f"Scénario « {scenario.name} » supprimé.")
+            messages.success(
+                request, _("Scénario « %(name)s » supprimé.") % {"name": scenario.name}
+            )
         return HttpResponseRedirect(self.success_url())

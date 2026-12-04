@@ -1,30 +1,31 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{{ organization.name }}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="home" %}{% endblock %}
 {% block content %}
     <h1>{{ organization.name }}</h1>
 
     <dl class="summary">
-        <div><dt>Secteur</dt><dd>{{ organization.sector|default:"Non renseigné" }}</dd></div>
-        <div><dt>Catégorie NIS2</dt><dd>{{ organization.get_nis2_category_display }}</dd></div>
-        <div><dt>Votre rôle</dt><dd>{{ membership.get_role_display }}</dd></div>
+        <div><dt>{% translate "Secteur" %}</dt><dd>{% if organization.sector %}{{ organization.sector }}{% else %}{% translate "Non renseigné" %}{% endif %}</dd></div>
+        <div><dt>{% translate "Catégorie NIS2" %}</dt><dd>{{ organization.get_nis2_category_display }}</dd></div>
+        <div><dt>{% translate "Votre rôle" %}</dt><dd>{{ membership.get_role_display }}</dd></div>
     </dl>
 
-    <p><a class="btn btn-primary" href="{% url 'dashboard:dashboard' org_id=organization.id %}">Ouvrir le tableau de bord</a></p>
+    <p><a class="btn btn-primary" href="{% url 'dashboard:dashboard' org_id=organization.id %}">{% translate "Ouvrir le tableau de bord" %}</a></p>
 
-    <h2>Modules</h2>
+    <h2>{% translate "Modules" %}</h2>
     <ul class="card-grid">
         <li class="card">
-            <h3 class="card-title"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a></h3>
-            <p>EBIOS Risk Manager (ateliers 1 à 5) ou MEHARI (scénarios et mesures en place).</p>
+            <h3 class="card-title"><a href="{% url 'risk_core:list' org_id=organization.id %}">{% translate "Études de risques" %}</a></h3>
+            <p>{% translate "EBIOS Risk Manager (ateliers 1 à 5) ou MEHARI (scénarios et mesures en place)." %}</p>
         </li>
         <li class="card">
-            <h3 class="card-title"><a href="{% url 'treatment:plan' org_id=organization.id %}">Plan de traitement</a></h3>
-            <p>Mesures de sécurité, responsables, échéances et avancement.</p>
+            <h3 class="card-title"><a href="{% url 'treatment:plan' org_id=organization.id %}">{% translate "Plan de traitement" %}</a></h3>
+            <p>{% translate "Mesures de sécurité, responsables, échéances et avancement." %}</p>
         </li>
         <li class="card">
-            <h3 class="card-title"><a href="{% url 'compliance:list' org_id=organization.id %}">Conformité</a></h3>
-            <p>Évaluations ISO/IEC 27001 (clauses 4 à 10 et annexe A) et NIS2, taux par thème, mesures associées.</p>
+            <h3 class="card-title"><a href="{% url 'compliance:list' org_id=organization.id %}">{% translate "Conformité" %}</a></h3>
+            <p>{% translate "Évaluations ISO/IEC 27001 (clauses 4 à 10 et annexe A) et NIS2, taux par thème, mesures associées." %}</p>
         </li>
     </ul>
 {% endblock %}

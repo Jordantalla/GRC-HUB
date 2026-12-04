@@ -6,6 +6,7 @@ le service refait tous les contrôles.
 
 from django import forms
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from apps.compliance.models import Assessment, RequirementAssessment
 from apps.organizations.models import Membership, Organization
@@ -26,7 +27,7 @@ class _MemberChoice(forms.ModelChoiceField):
 
 class _AssessmentChoice(forms.ModelChoiceField):
     def label_from_instance(self, obj: Assessment) -> str:
-        return f"{obj.name} (archivée)" if obj.is_archived else obj.name
+        return _("%(name)s (archivée)") % {"name": obj.name} if obj.is_archived else obj.name
 
 
 class _RequirementChoice(forms.ModelChoiceField):
@@ -36,33 +37,33 @@ class _RequirementChoice(forms.ModelChoiceField):
 
 class CampaignForm(forms.Form):
     name = forms.CharField(
-        label="Nom", max_length=200, help_text="Exemple : « Audit interne ISO 27001 — 2027 »."
+        label=_("Nom"), max_length=200, help_text=_("Exemple : « Audit interne ISO 27001 — 2027 ».")
     )
-    audit_type = forms.ChoiceField(label="Type", choices=AuditType.choices)
+    audit_type = forms.ChoiceField(label=_("Type"), choices=AuditType.choices)
     scope = forms.CharField(
-        label="Périmètre",
+        label=_("Périmètre"),
         max_length=4000,
         widget=TEXTAREA,
-        help_text="Sites, processus, systèmes couverts par l'audit.",
+        help_text=_("Sites, processus, systèmes couverts par l'audit."),
     )
     objectives = forms.CharField(
-        label="Objectifs", required=False, max_length=4000, widget=TEXTAREA
+        label=_("Objectifs"), required=False, max_length=4000, widget=TEXTAREA
     )
     assessment = _AssessmentChoice(
-        label="Évaluation de conformité auditée",
+        label=_("Évaluation de conformité auditée"),
         required=False,
         queryset=Assessment.objects.none(),
-        empty_label="Aucune (critères saisis librement)",
-        help_text="Facultatif : ses exigences pourront être citées comme critères des constats.",
+        empty_label=_("Aucune (critères saisis librement)"),
+        help_text=_("Facultatif : ses exigences pourront être citées comme critères des constats."),
     )
     lead_auditor = _MemberChoice(
-        label="Auditeur responsable",
+        label=_("Auditeur responsable"),
         queryset=Membership.objects.none(),
-        empty_label="— Choisir —",
-        help_text="Un membre ayant le rôle Auditeur ou RSSI.",
+        empty_label=_("— Choisir —"),
+        help_text=_("Un membre ayant le rôle Auditeur ou RSSI."),
     )
-    planned_start = forms.DateField(label="Début prévu", widget=DATE)
-    planned_end = forms.DateField(label="Fin prévue", widget=DATE)
+    planned_start = forms.DateField(label=_("Début prévu"), widget=DATE)
+    planned_end = forms.DateField(label=_("Fin prévue"), widget=DATE)
 
     def __init__(self, *args, organization: Organization, campaign: AuditCampaign | None = None,
                  **kwargs):  # fmt: skip
@@ -81,47 +82,49 @@ class CampaignForm(forms.Form):
         cleaned = super().clean()
         start, end = cleaned.get("planned_start"), cleaned.get("planned_end")
         if start and end and end < start:
-            self.add_error("planned_end", "La fin prévue ne peut pas précéder le début.")
+            self.add_error("planned_end", _("La fin prévue ne peut pas précéder le début."))
         return cleaned
 
 
 class CloseCampaignForm(forms.Form):
     conclusion = forms.CharField(
-        label="Conclusion de l'audit",
+        label=_("Conclusion de l'audit"),
         max_length=8000,
         widget=forms.Textarea(attrs={"rows": 6}),
         help_text=(
-            "Synthèse : atteinte des objectifs, principaux constats, avis sur l'efficacité "
-            "du système de management. Après clôture, les constats ne sont plus modifiables."
+            _(
+                "Synthèse : atteinte des objectifs, principaux constats, avis sur l'efficacité "
+                "du système de management. Après clôture, les constats ne sont plus modifiables."
+            )
         ),
     )
     confirm = forms.BooleanField(
-        label="Je confirme la clôture : la campagne et ses constats seront figés.",
+        label=_("Je confirme la clôture : la campagne et ses constats seront figés."),
     )
 
 
 class FindingForm(forms.Form):
-    finding_type = forms.ChoiceField(label="Type de constat", choices=FindingType.choices)
-    title = forms.CharField(label="Intitulé", max_length=200)
+    finding_type = forms.ChoiceField(label=_("Type de constat"), choices=FindingType.choices)
+    title = forms.CharField(label=_("Intitulé"), max_length=200)
     description = forms.CharField(
-        label="Description",
+        label=_("Description"),
         required=False,
         max_length=8000,
         widget=forms.Textarea(attrs={"rows": 5}),
-        help_text="Obligatoire pour une non-conformité : ce qui a été constaté, et où.",
+        help_text=_("Obligatoire pour une non-conformité : ce qui a été constaté, et où."),
     )
     requirement = _RequirementChoice(
-        label="Exigence (critère d'audit)",
+        label=_("Exigence (critère d'audit)"),
         required=False,
         queryset=RequirementAssessment.objects.none(),
-        empty_label="Aucune",
+        empty_label=_("Aucune"),
     )
     criterion = forms.CharField(
-        label="Autre critère d'audit",
+        label=_("Autre critère d'audit"),
         required=False,
         max_length=4000,
         widget=TEXTAREA,
-        help_text="Exemple : « Procédure interne de gestion des accès, §3 ».",
+        help_text=_("Exemple : « Procédure interne de gestion des accès, §3 »."),
     )
 
     def __init__(self, *args, campaign: AuditCampaign, **kwargs):
@@ -134,7 +137,7 @@ class FindingForm(forms.Form):
 
 class FindingFilterForm(forms.Form):
     type = forms.ChoiceField(
-        label="Type", required=False, choices=[("", "Tous"), *FindingType.choices]
+        label=_("Type"), required=False, choices=[("", _("Tous")), *FindingType.choices]
     )
 
 
@@ -145,25 +148,27 @@ class _FindingChoice(forms.ModelChoiceField):
 
 class EvidenceForm(forms.Form):
     file = forms.FileField(
-        label="Fichier",
+        label=_("Fichier"),
         help_text=(
-            "10 Mo au plus. Formats acceptés : PDF, images PNG et JPEG, textes (.txt, .csv, "
-            ".log, .md), documents Word, Excel, PowerPoint et OpenDocument. "
-            "Le contenu du fichier est contrôlé."
+            _(
+                "10 Mo au plus. Formats acceptés : PDF, images PNG et JPEG, textes (.txt, .csv, "
+                ".log, .md), documents Word, Excel, PowerPoint et OpenDocument. "
+                "Le contenu du fichier est contrôlé."
+            )
         ),
         widget=forms.ClearableFileInput(attrs={"accept": ",".join(ACCEPTED_EXTENSIONS)}),
     )
     title = forms.CharField(
-        label="Intitulé",
+        label=_("Intitulé"),
         required=False,
         max_length=200,
-        help_text="Facultatif : le nom du fichier est repris s'il est laissé vide.",
+        help_text=_("Facultatif : le nom du fichier est repris s'il est laissé vide."),
     )
     finding = _FindingChoice(
-        label="Constat étayé",
+        label=_("Constat étayé"),
         required=False,
         queryset=AuditFinding.objects.none(),
-        empty_label="Aucun (preuve de la campagne)",
+        empty_label=_("Aucun (preuve de la campagne)"),
     )
 
     def __init__(self, *args, campaign: AuditCampaign, **kwargs):
@@ -174,21 +179,21 @@ class EvidenceForm(forms.Form):
 class _MeasureChoice(forms.ModelMultipleChoiceField):
     def label_from_instance(self, obj: SecurityMeasure) -> str:
         label = f"{obj.reference} — {obj.title} ({obj.get_status_display().lower()})"
-        return f"{label} — archivée" if obj.is_archived else label
+        return _("%(label)s — archivée") % {"label": label} if obj.is_archived else label
 
 
 class CorrectiveActionForm(forms.Form):
     root_cause = forms.CharField(
-        label="Cause de la non-conformité",
+        label=_("Cause de la non-conformité"),
         max_length=8000,
         widget=forms.Textarea(attrs={"rows": 4}),
-        help_text="Pourquoi l'écart s'est produit : traiter la cause évite qu'il se reproduise.",
+        help_text=_("Pourquoi l'écart s'est produit : traiter la cause évite qu'il se reproduise."),
     )
     measures = _MeasureChoice(
-        label="Actions correctives",
+        label=_("Actions correctives"),
         queryset=SecurityMeasure.objects.none(),
         widget=forms.CheckboxSelectMultiple,
-        help_text="Mesures du plan de traitement qui corrigent la cause.",
+        help_text=_("Mesures du plan de traitement qui corrigent la cause."),
     )
 
     def __init__(self, *args, organization: Organization, finding: AuditFinding, **kwargs):
@@ -200,22 +205,24 @@ class CorrectiveActionForm(forms.Form):
 
 class CloseNonconformityForm(forms.Form):
     comment = forms.CharField(
-        label="Vérification de l'efficacité",
+        label=_("Vérification de l'efficacité"),
         max_length=8000,
         widget=forms.Textarea(attrs={"rows": 5}),
         help_text=(
-            "Ce qui a été vérifié et comment : l'écart a disparu et ne se reproduit pas. "
-            "Après clôture, le suivi ne peut plus être modifié."
+            _(
+                "Ce qui a été vérifié et comment : l'écart a disparu et ne se reproduit pas. "
+                "Après clôture, le suivi ne peut plus être modifié."
+            )
         ),
     )
     confirm = forms.BooleanField(
-        label="Je confirme avoir vérifié l'efficacité des actions correctives.",
+        label=_("Je confirme avoir vérifié l'efficacité des actions correctives."),
     )
 
 
 class NonconformityFilterForm(forms.Form):
     statut = forms.ChoiceField(
-        label="Suivi",
+        label=_("Suivi"),
         required=False,
-        choices=[("", "Non closes"), *NcStatus.choices, ("ALL", "Toutes")],
+        choices=[("", _("Non closes")), *NcStatus.choices, ("ALL", _("Toutes"))],
     )

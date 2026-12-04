@@ -1,54 +1,55 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{{ measure }} — {{ organization.name }}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="treatment" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'treatment:plan' org_id=organization.id %}">Plan de traitement</a> › {{ measure.reference }}</p>
+    <p class="breadcrumb"><a href="{% url 'treatment:plan' org_id=organization.id %}">{% translate "Plan de traitement" %}</a> › {{ measure.reference }}</p>
     <h1>{{ measure }}</h1>
     <p>{% include "treatment/_measure_status.html" %}</p>
 
     <dl class="summary">
-        <div><dt>Type</dt><dd>{{ measure.get_measure_type_display }}</dd></div>
-        <div><dt>Responsable</dt><dd>{{ measure.owner.user.get_full_name }}{% if not measure.owner.is_active %} <span class="badge badge-warning">Inactif — à remplacer</span>{% endif %}</dd></div>
-        <div><dt>Échéance</dt><dd>{{ measure.due_date|date:"d/m/Y" }}</dd></div>
-        <div><dt>Avancement</dt><dd>{% include "treatment/_progress.html" %}</dd></div>
-        <div><dt>Coût estimé</dt><dd>{% if measure.estimated_cost is not None %}{{ measure.estimated_cost }} €{% else %}Non renseigné{% endif %}</dd></div>
+        <div><dt>{% translate "Type" %}</dt><dd>{{ measure.get_measure_type_display }}</dd></div>
+        <div><dt>{% translate "Responsable" %}</dt><dd>{{ measure.owner.user.get_full_name }}{% if not measure.owner.is_active %} <span class="badge badge-warning">{% translate "Inactif — à remplacer" %}</span>{% endif %}</dd></div>
+        <div><dt>{% translate "Échéance" %}</dt><dd>{{ measure.due_date|date:"d/m/Y" }}</dd></div>
+        <div><dt>{% translate "Avancement" %}</dt><dd>{% include "treatment/_progress.html" %}</dd></div>
+        <div><dt>{% translate "Coût estimé" %}</dt><dd>{% if measure.estimated_cost is not None %}{{ measure.estimated_cost }} €{% else %}{% translate "Non renseigné" %}{% endif %}</dd></div>
     </dl>
 
-    {% if measure.description %}<h2>Description</h2><p class="prewrap">{{ measure.description }}</p>{% endif %}
-    {% if measure.progress_note %}<h2>Commentaire d'avancement</h2><p class="prewrap">{{ measure.progress_note }}</p>{% endif %}
+    {% if measure.description %}<h2>{% translate "Description" %}</h2><p class="prewrap">{{ measure.description }}</p>{% endif %}
+    {% if measure.progress_note %}<h2>{% translate "Commentaire d'avancement" %}</h2><p class="prewrap">{{ measure.progress_note }}</p>{% endif %}
 
-    <h2>Risques couverts</h2>
+    <h2>{% translate "Risques couverts" %}</h2>
     {% if measure.risks.all %}
         <ul>{% for risk in measure.risks.all %}
-            <li><a href="{% url 'risk_core:register' org_id=organization.id study_id=risk.study_id %}#{{ risk.reference }}">{{ risk }}</a> <span class="muted small">— {{ risk.study }}</span> {% include "risk_core/_risk_level.html" with level=risk.level %}{% if risk.is_archived %} <span class="badge badge-warning">Retiré du registre</span>{% endif %}</li>
+            <li><a href="{% url 'risk_core:register' org_id=organization.id study_id=risk.study_id %}#{{ risk.reference }}">{{ risk }}</a> <span class="muted small">— {{ risk.study }}</span> {% include "risk_core/_risk_level.html" with level=risk.level %}{% if risk.is_archived %} <span class="badge badge-warning">{% translate "Retiré du registre" %}</span>{% endif %}</li>
         {% endfor %}</ul>
     {% else %}
-        <p class="muted">Cette mesure n'est reliée à aucun risque.</p>
+        <p class="muted">{% translate "Cette mesure n'est reliée à aucun risque." %}</p>
     {% endif %}
 
-    <h2>Exigences de conformité</h2>
+    <h2>{% translate "Exigences de conformité" %}</h2>
     {% if requirements %}
         <ul>{% for item in requirements %}
             <li><a href="{% url 'compliance:detail' org_id=organization.id assessment_id=item.assessment_id %}#{{ item.requirement.ref }}">{{ item.requirement.ref }} — {{ item.requirement.title }}</a> <span class="muted small">— {{ item.assessment }}</span> {% include "compliance/_status.html" %}</li>
         {% endfor %}</ul>
     {% else %}
-        <p class="muted">Cette mesure n'est associée à aucune exigence de conformité.</p>
+        <p class="muted">{% translate "Cette mesure n'est associée à aucune exigence de conformité." %}</p>
     {% endif %}
 
     <div class="form-actions">
         {% if not measure.is_archived %}
-            {% if can_update_progress %}<a class="btn btn-primary" href="{% url 'treatment:progress' org_id=organization.id measure_id=measure.id %}">Mettre à jour l'avancement</a>{% endif %}
+            {% if can_update_progress %}<a class="btn btn-primary" href="{% url 'treatment:progress' org_id=organization.id measure_id=measure.id %}">{% translate "Mettre à jour l'avancement" %}</a>{% endif %}
             {% if can.treatment_edit %}
-                <a class="btn" href="{% url 'treatment:update' org_id=organization.id measure_id=measure.id %}">Modifier</a>
+                <a class="btn" href="{% url 'treatment:update' org_id=organization.id measure_id=measure.id %}">{% translate "Modifier" %}</a>
                 <form method="post" action="{% url 'treatment:archive' org_id=organization.id measure_id=measure.id %}" class="inline-form">
-                    {% csrf_token %}<button type="submit" class="btn btn-ghost">Archiver</button>
+                    {% csrf_token %}<button type="submit" class="btn btn-ghost">{% translate "Archiver" %}</button>
                 </form>
             {% endif %}
         {% elif can.treatment_edit %}
             <form method="post" action="{% url 'treatment:restore' org_id=organization.id measure_id=measure.id %}" class="inline-form">
-                {% csrf_token %}<button type="submit" class="btn">Restaurer</button>
+                {% csrf_token %}<button type="submit" class="btn">{% translate "Restaurer" %}</button>
             </form>
         {% endif %}
-        <a class="btn btn-ghost" href="{% url 'treatment:plan' org_id=organization.id %}">← Plan de traitement</a>
+        <a class="btn btn-ghost" href="{% url 'treatment:plan' org_id=organization.id %}">{% translate "← Plan de traitement" %}</a>
     </div>
 {% endblock %}

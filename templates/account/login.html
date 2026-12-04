@@ -1,11 +1,12 @@
 {% extends "account/base_entrance.html" %}
+{% load i18n %}
 {# Surcharge de la page de connexion d'allauth : #}
 {# - suppression du lien « s'enregistrer » (l'inscription libre est fermée) ; #}
 {# - champs rendus avec notre composant accessible (libellé + aide + erreur). #}
-{% block head_title %}Connexion{% endblock head_title %}
+{% block head_title %}{% translate "Connexion" %}{% endblock head_title %}
 {% block content %}
-    <h1>Connexion</h1>
-    <p class="muted">Les comptes sont créés par l'administrateur de la plateforme.</p>
+    <h1>{% translate "Connexion" %}</h1>
+    <p class="muted">{% translate "Les comptes sont créés par l'administrateur de la plateforme." %}</p>
 
     <form method="post" action="{% url 'account_login' %}" class="form" novalidate>
         {% csrf_token %}
@@ -16,7 +17,7 @@
         {{ redirect_field }}
         <div class="form-actions">
             {# Le lien « Mot de passe oublié ? » est déjà fourni par allauth sous le champ. #}
-            <button type="submit" class="btn btn-primary">Se connecter</button>
+            <button type="submit" class="btn btn-primary">{% translate "Se connecter" %}</button>
         </div>
     </form>
 {% endblock content %}

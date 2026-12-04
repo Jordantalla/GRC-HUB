@@ -1,6 +1,7 @@
+{% load i18n %}
 {# Statut d'une mesure et retard : couleur ET texte (WCAG 1.4.1, EF-30 CA4). #}
 {% if measure.status == "DONE" %}<span class="badge badge-ok">{{ measure.get_status_display }}</span>
 {% elif measure.status == "IN_PROGRESS" %}<span class="badge">{{ measure.get_status_display }}</span>
 {% else %}<span class="badge badge-muted">{{ measure.get_status_display }}</span>{% endif %}
-{% if measure.overdue_days %}<span class="badge badge-danger">En retard de {{ measure.overdue_days }} jour{{ measure.overdue_days|pluralize }}</span>{% endif %}
-{% if measure.is_archived %}<span class="badge badge-warning">Archivée</span>{% endif %}
+{% if measure.overdue_days %}<span class="badge badge-danger">{% blocktranslate with overdue_days=measure.overdue_days overdue_days2=measure.overdue_days|pluralize %}En retard de {{ overdue_days }} jour{{ overdue_days2 }}{% endblocktranslate %}</span>{% endif %}
+{% if measure.is_archived %}<span class="badge badge-warning">{% translate "Archivée" %}</span>{% endif %}

@@ -1,20 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Seuils de la cartographie — {{ study }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with study=study %}Seuils de la cartographie — {{ study }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
 {% block content %}
     <p class="breadcrumb"><a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> ›
-       <a href="{{ cancel_url }}">Atelier 3</a></p>
-    <h1>Seuils de la cartographie de menace</h1>
-    <details class="help-box" open><summary>Comment choisir les seuils ?</summary>
-        <p>Le niveau de menace d'une partie prenante va de 0,06 (relation peu nécessaire, sans accès, très mature et de confiance) à 16 (relation exclusive, accès critiques, immature et douteuse). Les valeurs par défaut (danger à partir de 2,5, contrôle à partir de 1) sont indicatives : adaptez-les à l'appétence au risque de l'organisation et justifiez-les dans le rapport d'étude.</p>
+       <a href="{{ cancel_url }}">{% translate "Atelier 3" %}</a></p>
+    <h1>{% translate "Seuils de la cartographie de menace" %}</h1>
+    <details class="help-box" open><summary>{% translate "Comment choisir les seuils ?" %}</summary>
+        <p>{% translate "Le niveau de menace d'une partie prenante va de 0,06 (relation peu nécessaire, sans accès, très mature et de confiance) à 16 (relation exclusive, accès critiques, immature et douteuse). Les valeurs par défaut (danger à partir de 2,5, contrôle à partir de 1) sont indicatives : adaptez-les à l'appétence au risque de l'organisation et justifiez-les dans le rapport d'étude." %}</p>
     </details>
     <form method="post" class="form" novalidate>
         {% csrf_token %}
         {% include "includes/form_errors.html" %}
         {% for field in form %}{% include "includes/field.html" %}{% endfor %}
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Enregistrer</button>
-            <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+            <button type="submit" class="btn btn-primary">{% translate "Enregistrer" %}</button>
+            <a class="btn btn-ghost" href="{{ cancel_url }}">{% translate "Annuler" %}</a>
         </div>
     </form>
 {% endblock %}

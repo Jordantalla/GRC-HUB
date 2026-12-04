@@ -24,6 +24,9 @@ from dataclasses import dataclass
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from django.utils.functional import Promise
+
+from apps.i18n import reference_language
 
 from .context import get_request_context
 from .models import AuditAction, AuditEvent
@@ -95,7 +98,13 @@ def record_event(
 
     Appelé à l'intérieur de la transaction de l'action métier : si l'écriture du
     journal échoue, l'action est annulée elle aussi (« pas d'action sans trace »).
+
+    Les libellés différés (`gettext_lazy`) reçus dans `changes` sont figés dans la
+    langue de référence : le journal ne dépend pas de la langue de l'utilisateur.
     """
+    with reference_language():
+        changes = _resolve(changes or {})
+        target_repr = str(target_repr or (target if target is not None else ""))
     last = _lock_last_event()
     request_context = get_request_context()
 
@@ -108,8 +117,8 @@ def record_event(
         action=action,
         target_type=type(target).__name__ if target is not None else "",
         target_id=str(target.pk) if target is not None else "",
-        target_repr=(target_repr or (str(target) if target is not None else ""))[:255],
-        changes=changes or {},
+        target_repr=target_repr[:255],
+        changes=changes,
         # Normalisée comme le fera la base (ex. adresses IPv6), pour que
         # l'empreinte calculée maintenant corresponde à la valeur relue plus tard.
         ip_address=AuditEvent._meta.get_field("ip_address").get_prep_value(
@@ -121,6 +130,17 @@ def record_event(
     event.hash = compute_hash(event)
     event.save()
     return event
+
+
+def _resolve(value):
+    """Convertit les libellés différés en texte (récursivement), sans toucher au reste."""
+    if isinstance(value, Promise):
+        return str(value)
+    if isinstance(value, dict):
+        return {str(k): _resolve(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [_resolve(v) for v in value]
+    return value
 
 
 @dataclass(frozen=True)

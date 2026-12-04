@@ -1,27 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Atelier 2 — {{ study }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with study=study %}Atelier 2 — {{ study }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a> ›
-       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> › Atelier 2</p>
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">{% translate "Études de risques" %}</a> ›
+       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> {% translate "› Atelier 2" %}</p>
     {% include "ebios/_workshop_nav.html" %}
-    <h1>Atelier 2 — Sources de risque</h1>
+    <h1>{% translate "Atelier 2 — Sources de risque" %}</h1>
 
     {% if not study.is_editable %}
-        <div class="alert alert-info"><p><span class="alert-label">Lecture seule :</span> cette étude est validée ou archivée.</p></div>
+        <div class="alert alert-info"><p><span class="alert-label">{% translate "Lecture seule :" %}</span> {% translate "cette étude est validée ou archivée." %}</p></div>
     {% endif %}
 
     {% include "ebios/_completeness.html" %}
 
-    {% include "ebios/_section_header.html" with slug="sources-de-risque" title="Couples source de risque / objectif visé" %}
+    {% include "ebios/_section_header.html" with slug="sources-de-risque" title=_("Couples source de risque / objectif visé") %}
     {% if pairs %}
         <div class="table-wrapper"><table>
-            <caption class="visually-hidden">Couples source de risque / objectif visé, les couples retenus en premier</caption>
+            <caption class="visually-hidden">{% translate "Couples source de risque / objectif visé, les couples retenus en premier" %}</caption>
             <thead><tr>
-                <th scope="col">Source de risque</th><th scope="col">Objectif visé</th>
-                <th scope="col">Motivation</th><th scope="col">Ressources</th><th scope="col">Activité</th>
-                <th scope="col">Pertinence</th><th scope="col">Décision</th><th scope="col">Justification</th>
-                <th scope="col"><span class="visually-hidden">Actions</span></th>
+                <th scope="col">{% translate "Source de risque" %}</th><th scope="col">{% translate "Objectif visé" %}</th>
+                <th scope="col">{% translate "Motivation" %}</th><th scope="col">{% translate "Ressources" %}</th><th scope="col">{% translate "Activité" %}</th>
+                <th scope="col">{% translate "Pertinence" %}</th><th scope="col">{% translate "Décision" %}</th><th scope="col">{% translate "Justification" %}</th>
+                <th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th>
             </tr></thead>
             <tbody>{% for item in pairs %}<tr>
                 <td>{{ item.risk_source }}<br><span class="muted small">{{ item.get_source_category_display }}</span></td>
@@ -30,15 +31,15 @@
                 <td>{{ item.get_resources_display }}</td>
                 <td>{{ item.get_activity_display }}</td>
                 <td class="nowrap"><span class="level level-{{ item.relevance.rank }}">{{ item.relevance.score }}/12</span> {{ item.relevance.label }}</td>
-                <td>{% if item.retained %}<span class="badge badge-ok">Retenu</span>{% else %}<span class="badge badge-muted">Écarté</span>{% endif %}</td>
+                <td>{% if item.retained %}<span class="badge badge-ok">{% translate "Retenu" %}</span>{% else %}<span class="badge badge-muted">{% translate "Écarté" %}</span>{% endif %}</td>
                 <td class="prewrap">{{ item.justification|default:"—" }}</td>
                 <td>{% include "ebios/_row_actions.html" with slug="sources-de-risque" %}</td>
             </tr>{% endfor %}</tbody>
         </table></div>
-    {% else %}{% include "ebios/_empty.html" with text="Aucun couple pour le moment. Commencez par lister qui pourrait s'en prendre à l'objet étudié, et dans quel but." %}{% endif %}
+    {% else %}{% include "ebios/_empty.html" with text=_("Aucun couple pour le moment. Commencez par lister qui pourrait s'en prendre à l'objet étudié, et dans quel but.") %}{% endif %}
 
     <p class="form-actions">
-        <a class="btn" href="{% url 'ebios:workshop1' org_id=organization.id study_id=study.id %}">← Atelier 1</a>
-        <a class="btn" href="{% url 'ebios:workshop3' org_id=organization.id study_id=study.id %}">Atelier 3 →</a>
+        <a class="btn" href="{% url 'ebios:workshop1' org_id=organization.id study_id=study.id %}">{% translate "← Atelier 1" %}</a>
+        <a class="btn" href="{% url 'ebios:workshop3' org_id=organization.id study_id=study.id %}">{% translate "Atelier 3 →" %}</a>
     </p>
 {% endblock %}

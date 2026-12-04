@@ -4,6 +4,7 @@ import datetime
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
@@ -19,10 +20,16 @@ class SnapshotError(Exception):
     """Relevé refusé ; le message est destiné à l'utilisateur."""
 
 
+def _already_recorded(period: datetime.date) -> str:
+    return _("Le relevé de %(period)s existe déjà : un seul relevé par mois.") % {
+        "period": f"{period:%m/%Y}"
+    }
+
+
 def _record(organization: Organization, today: datetime.date, user) -> IndicatorSnapshot:
     period = month_of(today)
     if IndicatorSnapshot.objects.filter(organization=organization, period=period).exists():
-        raise SnapshotError(f"Le relevé de {period:%m/%Y} existe déjà : un seul relevé par mois.")
+        raise SnapshotError(_already_recorded(period))
     try:
         # Point de sauvegarde : si deux relevés arrivent en même temps, la contrainte
         # d'unicité refuse le second sans annuler la transaction de l'appelant.
@@ -34,9 +41,7 @@ def _record(organization: Organization, today: datetime.date, user) -> Indicator
                 taken_by=user,
             )
     except IntegrityError as error:
-        raise SnapshotError(
-            f"Le relevé de {period:%m/%Y} existe déjà : un seul relevé par mois."
-        ) from error
+        raise SnapshotError(_already_recorded(period)) from error
     record_event(
         action=AuditAction.INDICATORS_RECORDED,
         actor=user,

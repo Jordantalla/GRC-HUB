@@ -11,6 +11,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views import View
 
 from apps.audit_log.models import AuditAction
@@ -112,8 +113,10 @@ class SoAVersionExportView(_DeliverableMixin, SoAMixin, View):
             # qui ne correspond plus à ce qui a été signé.
             messages.error(
                 request,
-                "Export refusé : le contenu de cette version ne correspond plus à son "
-                "empreinte de validation. Prévenez le RSSI.",
+                _(
+                    "Export refusé : le contenu de cette version ne correspond plus à son "
+                    "empreinte de validation. Prévenez le RSSI."
+                ),
             )
             return HttpResponseRedirect(self.soa_url())
         document = deliverables.soa_version(

@@ -1,27 +1,28 @@
 {% extends "base.html" %}
-{% block title %}SoA v{{ version.number }} — {{ assessment }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with number=version.number assessment=assessment %}SoA v{{ number }} — {{ assessment }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="compliance" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'compliance:list' org_id=organization.id %}">Conformité</a> › <a href="{{ soa_url }}">Déclaration d'applicabilité</a> › v{{ version.number }}</p>
+    <p class="breadcrumb"><a href="{% url 'compliance:list' org_id=organization.id %}">{% translate "Conformité" %}</a> › <a href="{{ soa_url }}">{% translate "Déclaration d'applicabilité" %}</a> › v{{ version.number }}</p>
     <div class="page-header">
-        <h1>Déclaration d'applicabilité — version {{ version.number }}</h1>
+        <h1>{% blocktranslate with number=version.number %}Déclaration d'applicabilité — version {{ number }}{% endblocktranslate %}</h1>
         {% if can.deliverable_export and intact %}
             <p class="header-actions">
-                <a class="btn" href="{% url 'exports:soa_version' org_id=organization.id assessment_id=assessment.id number=version.number fmt='pdf' %}" download>Exporter en PDF<span class="visually-hidden"> la version {{ version.number }}</span></a>
-                <a class="btn" href="{% url 'exports:soa_version' org_id=organization.id assessment_id=assessment.id number=version.number fmt='word' %}" download>Exporter en Word<span class="visually-hidden"> la version {{ version.number }}</span></a>
+                <a class="btn" href="{% url 'exports:soa_version' org_id=organization.id assessment_id=assessment.id number=version.number fmt='pdf' %}" download>{% translate "Exporter en PDF" %}<span class="visually-hidden"> {% blocktranslate with number=version.number %}la version {{ number }}{% endblocktranslate %}</span></a>
+                <a class="btn" href="{% url 'exports:soa_version' org_id=organization.id assessment_id=assessment.id number=version.number fmt='word' %}" download>{% translate "Exporter en Word" %}<span class="visually-hidden"> {% blocktranslate with number=version.number %}la version {{ number }}{% endblocktranslate %}</span></a>
             </p>
         {% endif %}
     </div>
-    <p class="muted">{{ assessment.framework.name }} — évaluation « {{ assessment }} ». Contenu figé à la validation.</p>
+    <p class="muted">{% blocktranslate with name=assessment.framework.name assessment=assessment %}{{ name }} — évaluation « {{ assessment }} ». Contenu figé à la validation.{% endblocktranslate %}</p>
     <dl class="summary">
-        <div><dt>Validée le</dt><dd>{{ version.validated_at|date:"d/m/Y à H:i" }}</dd></div>
-        <div><dt>Par</dt><dd>{{ version.validated_by.get_full_name }}</dd></div>
-        <div><dt>Applicables / exclues</dt><dd>{{ version.applicable_count }} / {{ version.excluded_count }}</dd></div>
-        <div><dt>Intégrité</dt><dd>{% if intact %}<span class="badge badge-ok">Contenu intact</span>{% else %}<span class="badge badge-danger">Contenu altéré</span>{% endif %}</dd></div>
+        <div><dt>{% translate "Validée le" %}</dt><dd>{{ version.validated_at|date:_("d/m/Y à H:i") }}</dd></div>
+        <div><dt>{% translate "Par" %}</dt><dd>{{ version.validated_by.get_full_name }}</dd></div>
+        <div><dt>{% translate "Applicables / exclues" %}</dt><dd>{{ version.applicable_count }} / {{ version.excluded_count }}</dd></div>
+        <div><dt>{% translate "Intégrité" %}</dt><dd>{% if intact %}<span class="badge badge-ok">{% translate "Contenu intact" %}</span>{% else %}<span class="badge badge-danger">{% translate "Contenu altéré" %}</span>{% endif %}</dd></div>
     </dl>
-    <p class="small">Empreinte SHA-256 : <code class="break-all">{{ version.digest }}</code></p>
-    {% if version.comment %}<h2>Commentaire de validation</h2><p class="prewrap">{{ version.comment }}</p>{% endif %}
-    <h2>Contenu</h2>
-    {% include "compliance/_soa_table.html" with caption="Déclaration d'applicabilité validée" edit_links="" %}
-    <p><a class="btn btn-ghost" href="{{ soa_url }}">← Déclaration d'applicabilité</a></p>
+    <p class="small">{% translate "Empreinte SHA-256 :" %} <code class="break-all">{{ version.digest }}</code></p>
+    {% if version.comment %}<h2>{% translate "Commentaire de validation" %}</h2><p class="prewrap">{{ version.comment }}</p>{% endif %}
+    <h2>{% translate "Contenu" %}</h2>
+    {% include "compliance/_soa_table.html" with caption=_("Déclaration d'applicabilité validée") edit_links="" %}
+    <p><a class="btn btn-ghost" href="{{ soa_url }}">{% translate "← Déclaration d'applicabilité" %}</a></p>
 {% endblock %}

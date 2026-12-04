@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Supprimer {{ scenario }} — {{ study }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with scenario=scenario study=study %}Supprimer {{ scenario }} — {{ study }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
 {% block content %}
     {# Suppression définitive : page de confirmation obligatoire (ENF-SEC-8). #}
-    <h1>Supprimer « {{ scenario }} » ?</h1>
-    <p>Cette suppression est <strong>définitive</strong>.{% if scenario.risk %} Le risque {{ scenario.risk.reference }} sera retiré du registre (il sera seulement archivé s'il a déjà fait l'objet d'une acceptation formelle).{% endif %} L'action sera enregistrée à votre nom dans le journal d'audit.</p>
+    <h1>{% blocktranslate with scenario=scenario %}Supprimer « {{ scenario }} » ?{% endblocktranslate %}</h1>
+    <p>{% translate "Cette suppression est" %} <strong>{% translate "définitive" %}</strong>.{% if scenario.risk %} {% blocktranslate with reference=scenario.risk.reference %}Le risque {{ reference }} sera retiré du registre (il sera seulement archivé s'il a déjà fait l'objet d'une acceptation formelle).{% endblocktranslate %}{% endif %} {% translate "L'action sera enregistrée à votre nom dans le journal d'audit." %}</p>
     <form method="post" class="form-actions">
         {% csrf_token %}
-        <button type="submit" class="btn btn-danger">Supprimer définitivement</button>
-        <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+        <button type="submit" class="btn btn-danger">{% translate "Supprimer définitivement" %}</button>
+        <a class="btn btn-ghost" href="{{ cancel_url }}">{% translate "Annuler" %}</a>
     </form>
 {% endblock %}

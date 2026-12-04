@@ -4,6 +4,7 @@ Les règles (mesure efficace à justifier, intitulé unique...) restent dans ser
 """
 
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 from . import rules
 from .models import Scenario
@@ -11,38 +12,52 @@ from .services import SCENARIO_FIELDS
 
 # Pas de valeur par défaut : une cotation préremplie à 1 serait une sous-estimation
 # silencieuse. L'analyste choisit explicitement chaque niveau.
-LEVEL_CHOICES = [("", "Choisir un niveau"), *[(n, str(n)) for n in range(1, 5)]]
+LEVEL_CHOICES = [("", _("Choisir un niveau")), *[(n, str(n)) for n in range(1, 5)]]
 EFFICACY_CHOICES = [
-    ("", "Aucune mesure"),
+    ("", _("Aucune mesure")),
     *[(n, f"{n} — {label}") for n, label in rules.EFFICACY_LABELS.items()],
 ]
 
 HELP = {
-    "natural_exposure": "Chance que le scénario survienne SANS aucune mesure : 1 très faible, "
-    "4 très forte (situation exposée, scénario fréquent dans le secteur).",
-    "intrinsic_impact": "Gravité des conséquences SANS aucune mesure : 1 faible, 4 vitale "
-    "pour l'organisation.",
-    "dissuasion": "Rend l'action moins tentante pour son auteur (sanctions connues, traçabilité "
-    "affichée). Réduit la potentialité.",
-    "prevention": "Empêche ou rend plus difficile la survenue (contrôle d'accès, correctifs, "
-    "chiffrement). Réduit la potentialité.",
-    "confinement": "Limite l'étendue des dégâts directs (cloisonnement réseau, détection "
-    "rapide). Réduit l'impact.",
-    "palliation": "Permet de continuer à fonctionner malgré l'incident (mode dégradé, "
-    "secours). Réduit l'impact.",
-    "recovery": "Permet de récupérer les pertes (sauvegardes restaurables, assurance). "
-    "Réduit l'impact.",
-    "existing_measures": "Obligatoire dès qu'une mesure est efficace ou très efficace : "
-    "décrivez-la pour qu'un auditeur puisse la vérifier.",
+    "natural_exposure": _(
+        "Chance que le scénario survienne SANS aucune mesure : 1 très faible, "
+        "4 très forte (situation exposée, scénario fréquent dans le secteur)."
+    ),
+    "intrinsic_impact": _(
+        "Gravité des conséquences SANS aucune mesure : 1 faible, 4 vitale pour l'organisation."
+    ),
+    "dissuasion": _(
+        "Rend l'action moins tentante pour son auteur (sanctions connues, traçabilité "
+        "affichée). Réduit la potentialité."
+    ),
+    "prevention": _(
+        "Empêche ou rend plus difficile la survenue (contrôle d'accès, correctifs, "
+        "chiffrement). Réduit la potentialité."
+    ),
+    "confinement": _(
+        "Limite l'étendue des dégâts directs (cloisonnement réseau, détection "
+        "rapide). Réduit l'impact."
+    ),
+    "palliation": _(
+        "Permet de continuer à fonctionner malgré l'incident (mode dégradé, "
+        "secours). Réduit l'impact."
+    ),
+    "recovery": _(
+        "Permet de récupérer les pertes (sauvegardes restaurables, assurance). Réduit l'impact."
+    ),
+    "existing_measures": _(
+        "Obligatoire dès qu'une mesure est efficace ou très efficace : "
+        "décrivez-la pour qu'un auditeur puisse la vérifier."
+    ),
 }
 
 
 class ScenarioForm(forms.ModelForm):
     natural_exposure = forms.TypedChoiceField(
-        label="Exposition naturelle", choices=LEVEL_CHOICES, coerce=int
+        label=_("Exposition naturelle"), choices=LEVEL_CHOICES, coerce=int
     )
     intrinsic_impact = forms.TypedChoiceField(
-        label="Impact intrinsèque", choices=LEVEL_CHOICES, coerce=int
+        label=_("Impact intrinsèque"), choices=LEVEL_CHOICES, coerce=int
     )
 
     class Meta:
@@ -54,10 +69,10 @@ class ScenarioForm(forms.ModelForm):
         }
 
     SECTIONS = (
-        ("Le scénario", ("name", "asset", "criterion", "description")),
-        ("Sans aucune mesure", ("natural_exposure", "intrinsic_impact")),
+        (_("Le scénario"), ("name", "asset", "criterion", "description")),
+        (_("Sans aucune mesure"), ("natural_exposure", "intrinsic_impact")),
         (
-            "Mesures en place (efficacité)",
+            _("Mesures en place (efficacité)"),
             (*rules.MEASURE_FIELDS, "existing_measures"),
         ),
     )

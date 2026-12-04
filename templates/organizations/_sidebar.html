@@ -1,37 +1,38 @@
+{% load i18n %}
 {# Navigation latérale d'une organisation. "can" n'affiche que les liens autorisés (confort) ; #}
 {# la vraie vérification reste faite côté serveur. #}
-<nav class="sidebar" aria-label="Navigation de l'organisation">
+<nav class="sidebar" aria-label="{% translate "Navigation de l'organisation" %}">
     <p class="sidebar-org">{{ organization.name }}</p>
     <p class="sidebar-role">{{ membership.get_role_display }}</p>
     <ul>
         <li><a href="{% url 'organizations:home' org_id=organization.id %}"
-               {% if active == "home" %}aria-current="page"{% endif %}>Vue d'ensemble</a></li>
+               {% if active == "home" %}aria-current="page"{% endif %}>{% translate "Vue d'ensemble" %}</a></li>
         <li><a href="{% url 'dashboard:dashboard' org_id=organization.id %}"
-               {% if active == "dashboard" %}aria-current="page"{% endif %}>Tableau de bord</a></li>
+               {% if active == "dashboard" %}aria-current="page"{% endif %}>{% translate "Tableau de bord" %}</a></li>
         <li><a href="{% url 'indicators:index' org_id=organization.id %}"
-               {% if active == "indicators" %}aria-current="page"{% endif %}>Indicateurs</a></li>
+               {% if active == "indicators" %}aria-current="page"{% endif %}>{% translate "Indicateurs" %}</a></li>
         <li><a href="{% url 'risk_core:list' org_id=organization.id %}"
-               {% if active == "studies" %}aria-current="page"{% endif %}>Études de risques</a></li>
+               {% if active == "studies" %}aria-current="page"{% endif %}>{% translate "Études de risques" %}</a></li>
         <li><a href="{% url 'treatment:plan' org_id=organization.id %}"
-               {% if active == "treatment" %}aria-current="page"{% endif %}>Plan de traitement</a></li>
+               {% if active == "treatment" %}aria-current="page"{% endif %}>{% translate "Plan de traitement" %}</a></li>
         <li><a href="{% url 'treatment:acceptances' org_id=organization.id %}"
-               {% if active == "acceptances" %}aria-current="page"{% endif %}>Acceptation des risques</a></li>
+               {% if active == "acceptances" %}aria-current="page"{% endif %}>{% translate "Acceptation des risques" %}</a></li>
         {% if can.action_update_assigned %}
             <li><a href="{% url 'treatment:my_actions' org_id=organization.id %}"
-                   {% if active == "my_actions" %}aria-current="page"{% endif %}>Mes actions</a></li>
+                   {% if active == "my_actions" %}aria-current="page"{% endif %}>{% translate "Mes actions" %}</a></li>
         {% endif %}
         <li><a href="{% url 'compliance:list' org_id=organization.id %}"
-               {% if active == "compliance" %}aria-current="page"{% endif %}>Conformité</a></li>
+               {% if active == "compliance" %}aria-current="page"{% endif %}>{% translate "Conformité" %}</a></li>
         <li><a href="{% url 'audits:list' org_id=organization.id %}"
-               {% if active == "audits" %}aria-current="page"{% endif %}>Audits</a></li>
+               {% if active == "audits" %}aria-current="page"{% endif %}>{% translate "Audits" %}</a></li>
         {% if can.org_manage_members %}
             <li><a href="{% url 'organizations:members' org_id=organization.id %}"
-                   {% if active == "members" %}aria-current="page"{% endif %}>Membres</a></li>
+                   {% if active == "members" %}aria-current="page"{% endif %}>{% translate "Membres" %}</a></li>
         {% endif %}
         {% if can.audit_view %}
             <li><a href="{% url 'audit_log:organization' org_id=organization.id %}"
-                   {% if active == "audit" %}aria-current="page"{% endif %}>Journal d'audit</a></li>
+                   {% if active == "audit" %}aria-current="page"{% endif %}>{% translate "Journal d'audit" %}</a></li>
         {% endif %}
     </ul>
-    <p><a href="{% url 'organizations:list' %}">← Changer d'organisation</a></p>
+    <p><a href="{% url 'organizations:list' %}">← {% translate "Changer d'organisation" %}</a></p>
 </nav>

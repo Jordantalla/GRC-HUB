@@ -4,6 +4,7 @@ Formulaires de conformité. Les listes de choix ne proposent que des objets auto
 """
 
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 from apps.treatment.models import SecurityMeasure
 
@@ -21,29 +22,29 @@ class _FrameworkChoice(forms.ModelChoiceField):
 class _MeasureChoice(forms.ModelMultipleChoiceField):
     def label_from_instance(self, obj: SecurityMeasure) -> str:
         label = f"{obj.reference} — {obj.title}"
-        return f"{label} (archivée)" if obj.is_archived else label
+        return _("%(label)s (archivée)") % {"label": label} if obj.is_archived else label
 
 
 class AssessmentForm(forms.Form):
     """Création (référentiel compris) ou modification (nom, périmètre) d'une évaluation."""
 
     framework = _FrameworkChoice(
-        label="Référentiel",
+        label=_("Référentiel"),
         queryset=Framework.objects.none(),
-        empty_label="— Choisir —",
-        help_text="Le référentiel d'une évaluation ne change plus après sa création.",
+        empty_label=_("— Choisir —"),
+        help_text=_("Le référentiel d'une évaluation ne change plus après sa création."),
     )
     name = forms.CharField(
-        label="Nom",
+        label=_("Nom"),
         max_length=200,
-        help_text="Exemple : « Évaluation ISO 27001 — 2026 ».",
+        help_text=_("Exemple : « Évaluation ISO 27001 — 2026 »."),
     )
     scope = forms.CharField(
-        label="Périmètre",
+        label=_("Périmètre"),
         required=False,
         max_length=4000,
         widget=TEXTAREA,
-        help_text="Facultatif. Exemple : « Système d'information du dossier patient ».",
+        help_text=_("Facultatif. Exemple : « Système d'information du dossier patient »."),
     )
 
     def __init__(self, *args, editing=False, **kwargs):
@@ -58,34 +59,37 @@ class RequirementAssessmentForm(forms.Form):
     """Évaluation d'une exigence (EF-41 CA1)."""
 
     status = forms.ChoiceField(
-        label="Statut",
+        label=_("Statut"),
         choices=ComplianceStatus.choices,
         widget=forms.RadioSelect,
     )
     comment = forms.CharField(
-        label="Commentaire",
+        label=_("Commentaire"),
         required=False,
         max_length=4000,
         widget=TEXTAREA,
-        help_text="Constat, preuves consultées.",
+        help_text=_("Constat, preuves consultées."),
     )
     justification = forms.CharField(
-        label="Justification d'applicabilité (SoA)",
+        label=_("Justification d'applicabilité (SoA)"),
         required=False,
         max_length=4000,
         widget=TEXTAREA,
         help_text=(
-            "Pourquoi la mesure est retenue ou exclue. Exemples : « Risque R3 (rançongiciel) », "
-            "« Exigence légale (RGPD) », « Aucun local en propre : hébergement externalisé ». "
-            "Obligatoire si l'exigence est « non applicable »."
+            _(
+                "Pourquoi la mesure est retenue ou exclue. Exemples : "
+                "« Risque R3 (rançongiciel) », « Exigence légale (RGPD) », "
+                "« Aucun local en propre : hébergement externalisé ». "
+                "Obligatoire si l'exigence est « non applicable »."
+            )
         ),
     )
     measures = _MeasureChoice(
-        label="Mesures associées",
+        label=_("Mesures associées"),
         required=False,
         queryset=SecurityMeasure.objects.none(),
         widget=forms.CheckboxSelectMultiple,
-        help_text="Mesures du plan de traitement qui répondent à cette exigence.",
+        help_text=_("Mesures du plan de traitement qui répondent à cette exigence."),
     )
 
     def __init__(self, *args, organization, item, **kwargs):
@@ -96,7 +100,7 @@ class RequirementAssessmentForm(forms.Form):
             self.fields["status"].choices = [
                 c for c in ComplianceStatus.choices if c[0] != ComplianceStatus.NOT_APPLICABLE
             ]
-            self.fields["status"].help_text = (
+            self.fields["status"].help_text = _(
                 "Exigence obligatoire du système de management : elle ne peut pas être "
                 "déclarée non applicable."
             )
@@ -108,21 +112,23 @@ class RequirementAssessmentForm(forms.Form):
             cleaned.get("status") == ComplianceStatus.NOT_APPLICABLE
             and not (cleaned.get("justification") or "").strip()
         ):
-            self.add_error("justification", "Justifiez pourquoi cette exigence ne s'applique pas.")
+            self.add_error(
+                "justification", _("Justifiez pourquoi cette exigence ne s'applique pas.")
+            )
         return cleaned
 
 
 class ItemFilterForm(forms.Form):
     status = forms.ChoiceField(
-        label="Statut",
+        label=_("Statut"),
         required=False,
-        choices=[("", "Tous")] + list(ComplianceStatus.choices),
+        choices=[("", _("Tous"))] + list(ComplianceStatus.choices),
     )
-    theme = forms.ChoiceField(label="Thème", required=False, choices=[("", "Tous")])
+    theme = forms.ChoiceField(label=_("Thème"), required=False, choices=[("", _("Tous"))])
 
     def __init__(self, *args, themes=(), **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["theme"].choices = [("", "Tous")] + [
+        self.fields["theme"].choices = [("", _("Tous"))] + [
             (t.ref, f"{t.ref} — {t.title}") for t in themes
         ]
 
@@ -131,17 +137,19 @@ class SoAValidationForm(forms.Form):
     """Validation de la SoA par le RSSI (EF-42 CA3) : acte formel et réfléchi."""
 
     comment = forms.CharField(
-        label="Commentaire de validation",
+        label=_("Commentaire de validation"),
         required=False,
         max_length=4000,
         widget=TEXTAREA,
-        help_text="Facultatif. Exemple : « Revue annuelle, comité de sécurité du 03/12 ».",
+        help_text=_("Facultatif. Exemple : « Revue annuelle, comité de sécurité du 03/12 »."),
     )
     confirm = forms.BooleanField(
         label=(
-            "Je valide cette déclaration d'applicabilité au nom de l'organisation ; "
-            "son contenu sera figé."
+            _(
+                "Je valide cette déclaration d'applicabilité au nom de l'organisation ; "
+                "son contenu sera figé."
+            )
         ),
         required=True,
-        error_messages={"required": "Cochez la case pour confirmer la validation."},
+        error_messages={"required": _("Cochez la case pour confirmer la validation.")},
     )

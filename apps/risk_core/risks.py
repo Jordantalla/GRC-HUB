@@ -8,6 +8,8 @@ Règles du registre des risques : FONCTIONS PURES (aucun accès à la base).
   vraisemblance, avec justification, sans dépasser l'évaluation initiale.
 """
 
+from django.utils.translation import gettext as _
+
 from .scales import LEVEL_COUNT, RiskLevel, ScaleError, risk_level
 
 
@@ -19,13 +21,15 @@ def _rating(value, name: str, *, optional: bool = False):
     if value is None and optional:
         return None
     if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= LEVEL_COUNT:
-        raise RiskRuleError(f"{name} doit être un niveau de 1 à {LEVEL_COUNT}.")
+        raise RiskRuleError(
+            _("%(name)s doit être un niveau de 1 à %(max)s.") % {"name": name, "max": LEVEL_COUNT}
+        )
     return value
 
 
 def computed_likelihood(likelihoods) -> int | None:
     """RM-4 : la plus forte vraisemblance des scénarios opérationnels (None s'il n'y en a pas)."""
-    values = [_rating(v, "La vraisemblance") for v in likelihoods]
+    values = [_rating(v, _("La vraisemblance")) for v in likelihoods]
     return max(values) if values else None
 
 
@@ -45,10 +49,10 @@ def level_or_none(matrix, gravity, likelihood) -> RiskLevel | None:
 
 
 def check_override(override, justification: str) -> None:
-    _rating(override, "La vraisemblance retenue", optional=True)
+    _rating(override, _("La vraisemblance retenue"), optional=True)
     if override is not None and not justification.strip():
         raise RiskRuleError(
-            "Justifiez pourquoi la vraisemblance retenue diffère de la valeur calculée."
+            _("Justifiez pourquoi la vraisemblance retenue diffère de la valeur calculée.")
         )
 
 
@@ -56,32 +60,37 @@ def check_residual(
     *, gravity, likelihood, residual_gravity, residual_likelihood, justification: str
 ) -> None:
     """Évaluation résiduelle complète, justifiée, et jamais pire que l'évaluation initiale."""
-    _rating(residual_gravity, "La gravité résiduelle", optional=True)
-    _rating(residual_likelihood, "La vraisemblance résiduelle", optional=True)
+    _rating(residual_gravity, _("La gravité résiduelle"), optional=True)
+    _rating(residual_likelihood, _("La vraisemblance résiduelle"), optional=True)
     if residual_gravity is None and residual_likelihood is None:
         return
     if residual_gravity is None or residual_likelihood is None:
         raise RiskRuleError(
-            "Évaluation résiduelle incomplète : renseignez la gravité ET la vraisemblance."
+            _("Évaluation résiduelle incomplète : renseignez la gravité ET la vraisemblance.")
         )
     if likelihood is None:
         raise RiskRuleError(
-            "Évaluez d'abord la vraisemblance initiale (scénario opérationnel ou valeur retenue)."
+            _(
+                "Évaluez d'abord la vraisemblance initiale "
+                "(scénario opérationnel ou valeur retenue)."
+            )
         )
     if residual_gravity > gravity or residual_likelihood > likelihood:
         raise RiskRuleError(
-            "Le risque résiduel ne peut pas être plus grave ni plus vraisemblable que le "
-            "risque initial : le traitement réduit le risque, il ne l'augmente pas."
+            _(
+                "Le risque résiduel ne peut pas être plus grave ni plus vraisemblable que le "
+                "risque initial : le traitement réduit le risque, il ne l'augmente pas."
+            )
         )
     if not justification.strip():
-        raise RiskRuleError("Justifiez l'évaluation résiduelle (mesures prises en compte).")
+        raise RiskRuleError(_("Justifiez l'évaluation résiduelle (mesures prises en compte)."))
 
 
 def check_strategy(strategy: str, justification: str, allowed) -> None:
     if strategy and strategy not in allowed:
-        raise RiskRuleError("Stratégie de traitement inconnue.")
+        raise RiskRuleError(_("Stratégie de traitement inconnue."))
     if strategy == "ACCEPT" and not justification.strip():
-        raise RiskRuleError("Justifiez la décision d'accepter ce risque en l'état.")
+        raise RiskRuleError(_("Justifiez la décision d'accepter ce risque en l'état."))
 
 
 def risk_map(

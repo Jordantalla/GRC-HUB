@@ -15,28 +15,29 @@ import uuid
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from apps.organizations.models import Organization, OrganizationScopedModel
 from apps.treatment.models import SecurityMeasure
 
 
 class SourceType(models.TextChoices):
-    STANDARD = "STANDARD", "Norme"
-    REGULATION = "REGULATION", "Réglementation"
+    STANDARD = "STANDARD", _("Norme")
+    REGULATION = "REGULATION", _("Réglementation")
 
 
 class Framework(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    code = models.CharField("code", max_length=30)  # ISO27001, NIS2
-    version = models.CharField("version", max_length=30)  # 2022, 2022/2555
-    name = models.CharField("nom", max_length=200)
-    source_type = models.CharField("type de source", max_length=20, choices=SourceType.choices)
-    source_url = models.URLField("source officielle")
-    license_note = models.TextField("conditions de reprise")
+    code = models.CharField(_("code"), max_length=30)  # ISO27001, NIS2
+    version = models.CharField(_("version"), max_length=30)  # 2022, 2022/2555
+    name = models.CharField(_("nom"), max_length=200)
+    source_type = models.CharField(_("type de source"), max_length=20, choices=SourceType.choices)
+    source_url = models.URLField(_("source officielle"))
+    license_note = models.TextField(_("conditions de reprise"))
 
     class Meta:
-        verbose_name = "référentiel"
-        verbose_name_plural = "référentiels"
+        verbose_name = _("référentiel")
+        verbose_name_plural = _("référentiels")
         ordering = ["code", "version"]
         constraints = [
             models.UniqueConstraint(fields=["code", "version"], name="framework_code_version"),
@@ -54,7 +55,10 @@ class Requirement(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     framework = models.ForeignKey(
-        Framework, on_delete=models.PROTECT, related_name="requirements", verbose_name="référentiel"
+        Framework,
+        on_delete=models.PROTECT,
+        related_name="requirements",
+        verbose_name=_("référentiel"),
     )
     parent = models.ForeignKey(
         "self",
@@ -62,19 +66,19 @@ class Requirement(models.Model):
         null=True,
         blank=True,
         related_name="children",
-        verbose_name="thème",
+        verbose_name=_("thème"),
     )
-    ref = models.CharField("identifiant", max_length=30)  # A.5.15, 21.2.d
-    title = models.CharField("intitulé reformulé", max_length=300)
-    order = models.PositiveIntegerField("ordre")
-    assessable = models.BooleanField("évaluable", default=True)  # False pour un thème
+    ref = models.CharField(_("identifiant"), max_length=30)  # A.5.15, 21.2.d
+    title = models.CharField(_("intitulé reformulé"), max_length=300)
+    order = models.PositiveIntegerField(_("ordre"))
+    assessable = models.BooleanField(_("évaluable"), default=True)  # False pour un thème
     # Exigence OBLIGATOIRE (EF-43) : clauses 4 à 10 de l'ISO 27001. Elle ne peut pas être
     # déclarée « non applicable » et ne figure pas dans la SoA (réservée à l'annexe A).
-    mandatory = models.BooleanField("obligatoire", default=False)
+    mandatory = models.BooleanField(_("obligatoire"), default=False)
 
     class Meta:
-        verbose_name = "exigence"
-        verbose_name_plural = "exigences"
+        verbose_name = _("exigence")
+        verbose_name_plural = _("exigences")
         ordering = ["framework", "order"]
         constraints = [
             models.UniqueConstraint(fields=["framework", "ref"], name="requirement_ref_unique"),
@@ -85,25 +89,28 @@ class Requirement(models.Model):
 
 
 class ComplianceStatus(models.TextChoices):
-    NOT_ASSESSED = "NOT_ASSESSED", "Non évaluée"
-    COMPLIANT = "COMPLIANT", "Conforme"
-    PARTIAL = "PARTIAL", "Partiellement conforme"
-    NON_COMPLIANT = "NON_COMPLIANT", "Non conforme"
-    NOT_APPLICABLE = "NOT_APPLICABLE", "Non applicable"
+    NOT_ASSESSED = "NOT_ASSESSED", _("Non évaluée")
+    COMPLIANT = "COMPLIANT", _("Conforme")
+    PARTIAL = "PARTIAL", _("Partiellement conforme")
+    NON_COMPLIANT = "NON_COMPLIANT", _("Non conforme")
+    NOT_APPLICABLE = "NOT_APPLICABLE", _("Non applicable")
 
 
 class Assessment(OrganizationScopedModel):
     """Évaluation de conformité d'une organisation sur une version de référentiel."""
 
     framework = models.ForeignKey(
-        Framework, on_delete=models.PROTECT, related_name="assessments", verbose_name="référentiel"
+        Framework,
+        on_delete=models.PROTECT,
+        related_name="assessments",
+        verbose_name=_("référentiel"),
     )
-    name = models.CharField("nom", max_length=200)
-    scope = models.TextField("périmètre", blank=True)
+    name = models.CharField(_("nom"), max_length=200)
+    scope = models.TextField(_("périmètre"), blank=True)
 
     class Meta:
-        verbose_name = "évaluation de conformité"
-        verbose_name_plural = "évaluations de conformité"
+        verbose_name = _("évaluation de conformité")
+        verbose_name_plural = _("évaluations de conformité")
         ordering = ["name"]
         constraints = [
             models.UniqueConstraint(fields=["organization", "name"], name="assessment_name_unique"),
@@ -118,38 +125,38 @@ class RequirementAssessment(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     assessment = models.ForeignKey(
-        Assessment, on_delete=models.PROTECT, related_name="items", verbose_name="évaluation"
+        Assessment, on_delete=models.PROTECT, related_name="items", verbose_name=_("évaluation")
     )
     requirement = models.ForeignKey(
-        Requirement, on_delete=models.PROTECT, related_name="+", verbose_name="exigence"
+        Requirement, on_delete=models.PROTECT, related_name="+", verbose_name=_("exigence")
     )
     status = models.CharField(
-        "statut",
+        _("statut"),
         max_length=20,
         choices=ComplianceStatus.choices,
         default=ComplianceStatus.NOT_ASSESSED,
     )
-    comment = models.TextField("commentaire", blank=True)
+    comment = models.TextField(_("commentaire"), blank=True)
     # Déclaration d'applicabilité (EF-42 CA1) : pourquoi la mesure est retenue ou exclue.
-    justification = models.TextField("justification d'applicabilité", blank=True)
+    justification = models.TextField(_("justification d'applicabilité"), blank=True)
     measures = models.ManyToManyField(
         SecurityMeasure,
         related_name="requirement_assessments",
         blank=True,
-        verbose_name="mesures associées",
+        verbose_name=_("mesures associées"),
     )
-    updated_at = models.DateTimeField("modifiée le", auto_now=True)
+    updated_at = models.DateTimeField(_("modifiée le"), auto_now=True)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         null=True,
         related_name="+",
-        verbose_name="modifiée par",
+        verbose_name=_("modifiée par"),
     )
 
     class Meta:
-        verbose_name = "évaluation d'exigence"
-        verbose_name_plural = "évaluations d'exigence"
+        verbose_name = _("évaluation d'exigence")
+        verbose_name_plural = _("évaluations d'exigence")
         ordering = ["requirement__order"]
         constraints = [
             models.UniqueConstraint(
@@ -191,30 +198,33 @@ class SoAVersion(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization = models.ForeignKey(
-        Organization, on_delete=models.PROTECT, related_name="+", verbose_name="organisation"
+        Organization, on_delete=models.PROTECT, related_name="+", verbose_name=_("organisation")
     )
     assessment = models.ForeignKey(
-        Assessment, on_delete=models.PROTECT, related_name="soa_versions", verbose_name="évaluation"
+        Assessment,
+        on_delete=models.PROTECT,
+        related_name="soa_versions",
+        verbose_name=_("évaluation"),
     )
-    number = models.PositiveIntegerField("version")
+    number = models.PositiveIntegerField(_("version"))
     validated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="+",
-        verbose_name="validée par",
+        verbose_name=_("validée par"),
     )
-    validated_at = models.DateTimeField("validée le", auto_now_add=True)
-    comment = models.TextField("commentaire de validation", blank=True)
-    snapshot = models.JSONField("contenu figé")
-    digest = models.CharField("empreinte SHA-256", max_length=64)
-    applicable_count = models.PositiveIntegerField("mesures applicables")
-    excluded_count = models.PositiveIntegerField("mesures exclues")
+    validated_at = models.DateTimeField(_("validée le"), auto_now_add=True)
+    comment = models.TextField(_("commentaire de validation"), blank=True)
+    snapshot = models.JSONField(_("contenu figé"))
+    digest = models.CharField(_("empreinte SHA-256"), max_length=64)
+    applicable_count = models.PositiveIntegerField(_("mesures applicables"))
+    excluded_count = models.PositiveIntegerField(_("mesures exclues"))
 
     objects = AppendOnlyQuerySet.as_manager()
 
     class Meta:
-        verbose_name = "version de SoA"
-        verbose_name_plural = "versions de SoA"
+        verbose_name = _("version de SoA")
+        verbose_name_plural = _("versions de SoA")
         ordering = ["-number"]
         constraints = [
             models.UniqueConstraint(fields=["assessment", "number"], name="soa_version_unique"),
@@ -246,18 +256,18 @@ class RequirementMapping(models.Model):
         Requirement,
         on_delete=models.CASCADE,
         related_name="mappings_out",
-        verbose_name="exigence source",
+        verbose_name=_("exigence source"),
     )
     target = models.ForeignKey(
         Requirement,
         on_delete=models.CASCADE,
         related_name="mappings_in",
-        verbose_name="exigence correspondante",
+        verbose_name=_("exigence correspondante"),
     )
 
     class Meta:
-        verbose_name = "correspondance"
-        verbose_name_plural = "correspondances"
+        verbose_name = _("correspondance")
+        verbose_name_plural = _("correspondances")
         constraints = [
             models.UniqueConstraint(fields=["source", "target"], name="mapping_unique"),
             models.CheckConstraint(

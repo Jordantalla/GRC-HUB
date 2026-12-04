@@ -12,14 +12,15 @@ import uuid
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
+from django.utils.translation import gettext_lazy as _
 
 from apps.organizations.models import Organization
 from apps.risk_core.models import RiskStudy
 
 
 class ReviewConclusion(models.TextChoices):
-    UNCHANGED = "UNCHANGED", "Étude toujours pertinente"
-    UPDATE_REQUIRED = "UPDATE_REQUIRED", "Mise à jour nécessaire (nouvelle version)"
+    UNCHANGED = "UNCHANGED", _("Étude toujours pertinente")
+    UPDATE_REQUIRED = "UPDATE_REQUIRED", _("Mise à jour nécessaire (nouvelle version)")
 
 
 class AppendOnlyQuerySet(models.QuerySet):
@@ -33,33 +34,33 @@ class AppendOnlyQuerySet(models.QuerySet):
 class StudyReview(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization = models.ForeignKey(
-        Organization, on_delete=models.PROTECT, related_name="+", verbose_name="organisation"
+        Organization, on_delete=models.PROTECT, related_name="+", verbose_name=_("organisation")
     )
     study = models.ForeignKey(
-        RiskStudy, on_delete=models.PROTECT, related_name="reviews", verbose_name="étude"
+        RiskStudy, on_delete=models.PROTECT, related_name="reviews", verbose_name=_("étude")
     )
-    review_date = models.DateField("date de la revue")
-    participants = models.TextField("participants")
-    context_changes = models.TextField("évolutions du contexte", blank=True)
-    conclusion = models.CharField("conclusion", max_length=20, choices=ReviewConclusion.choices)
-    summary = models.TextField("synthèse et décisions")
-    next_review_date = models.DateField("prochaine revue")
+    review_date = models.DateField(_("date de la revue"))
+    participants = models.TextField(_("participants"))
+    context_changes = models.TextField(_("évolutions du contexte"), blank=True)
+    conclusion = models.CharField(_("conclusion"), max_length=20, choices=ReviewConclusion.choices)
+    summary = models.TextField(_("synthèse et décisions"))
+    next_review_date = models.DateField(_("prochaine revue"))
     # Instantané de la situation au moment de la revue (CA3) : la revue reste lisible
     # même si le registre évolue ensuite.
-    snapshot = models.JSONField("situation lors de la revue")
+    snapshot = models.JSONField(_("situation lors de la revue"))
     recorded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="+",
-        verbose_name="enregistrée par",
+        verbose_name=_("enregistrée par"),
     )
-    recorded_at = models.DateTimeField("enregistrée le", auto_now_add=True)
+    recorded_at = models.DateTimeField(_("enregistrée le"), auto_now_add=True)
 
     objects = AppendOnlyQuerySet.as_manager()
 
     class Meta:
-        verbose_name = "revue d'étude"
-        verbose_name_plural = "revues d'étude"
+        verbose_name = _("revue d'étude")
+        verbose_name_plural = _("revues d'étude")
         ordering = ["-review_date", "-recorded_at"]
         constraints = [
             models.CheckConstraint(

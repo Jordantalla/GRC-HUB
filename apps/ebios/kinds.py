@@ -10,6 +10,9 @@ description (DRY).
 from dataclasses import dataclass
 
 from django.db import models
+from django.utils.text import capfirst
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 
 from . import models as m
 
@@ -31,24 +34,50 @@ class ItemKind:
     foreign_keys: tuple[str, ...] = ()
     many_to_many: tuple[str, ...] = ()
 
-    def done(self, verb: str) -> str:
-        """« La valeur métier a été créée. » / « Le bien support a été créé. »"""
-        article = "La" if self.feminine else "Le"
-        if self.label[0] in "aeéiouy":
-            article = "L'"
-        ending = "e" if self.feminine else ""
-        separator = "" if article == "L'" else " "
-        return f"{article}{separator}{self.label} a été {verb}{ending}."
+    def done(self, action: str) -> str:
+        """« La valeur métier a été ajoutée. » / « Le bien support a été ajouté. »
+
+        Une phrase COMPLÈTE par genre (le traducteur voit toute la phrase et accorde
+        lui-même) ; on n'assemble jamais des morceaux de phrase traduits séparément.
+        `action` : "added", "updated" ou "deleted".
+        """
+        sentences = FEMININE_DONE if self.feminine else MASCULINE_DONE
+        return capfirst(sentences[action] % {"item": DEFINITE[self.slug]})
+
+
+# Le contexte (pgettext) distingue les deux phrases, identiques en anglais mais pas en français.
+MASCULINE_DONE = {
+    "added": pgettext_lazy("élément masculin", "%(item)s a été ajouté."),
+    "updated": pgettext_lazy("élément masculin", "%(item)s a été modifié."),
+    "deleted": pgettext_lazy("élément masculin", "%(item)s a été supprimé."),
+}
+FEMININE_DONE = {
+    "added": pgettext_lazy("élément féminin", "%(item)s a été ajoutée."),
+    "updated": pgettext_lazy("élément féminin", "%(item)s a été modifiée."),
+    "deleted": pgettext_lazy("élément féminin", "%(item)s a été supprimée."),
+}
+# Nom avec son article défini, traduit d'un bloc (« l'événement redouté », « the feared event »).
+DEFINITE = {
+    "missions": _("la mission"),
+    "valeurs-metier": _("la valeur métier"),
+    "biens-supports": _("le bien support"),
+    "evenements-redoutes": _("l'événement redouté"),
+    "socle": _("le référentiel"),
+    "sources-de-risque": _("le couple source de risque / objectif visé"),
+    "parties-prenantes": _("la partie prenante"),
+    "scenarios-strategiques": _("le scénario stratégique"),
+    "scenarios-operationnels": _("le scénario opérationnel"),
+}
 
 
 KINDS: dict[str, ItemKind] = {
     kind.slug: kind
     for kind in [
-        ItemKind("missions", m.Mission, "mission", True, ("name", "description")),
+        ItemKind("missions", m.Mission, _("mission"), True, ("name", "description")),
         ItemKind(
             "valeurs-metier",
             m.BusinessValue,
-            "valeur métier",
+            _("valeur métier"),
             True,
             ("name", "nature", "owner", "mission", "description"),
             foreign_keys=("mission",),
@@ -56,7 +85,7 @@ KINDS: dict[str, ItemKind] = {
         ItemKind(
             "biens-supports",
             m.SupportingAsset,
-            "bien support",
+            _("bien support"),
             False,
             ("name", "asset_type", "owner", "business_values", "description"),
             many_to_many=("business_values",),
@@ -64,7 +93,7 @@ KINDS: dict[str, ItemKind] = {
         ItemKind(
             "evenements-redoutes",
             m.FearedEvent,
-            "événement redouté",
+            _("événement redouté"),
             False,
             (
                 "business_value",
@@ -80,7 +109,7 @@ KINDS: dict[str, ItemKind] = {
         ItemKind(
             "socle",
             m.SecurityBaselineItem,
-            "référentiel",
+            _("référentiel"),
             False,
             ("name", "baseline_type", "application_status", "gaps", "assessment"),
         ),
@@ -88,7 +117,7 @@ KINDS: dict[str, ItemKind] = {
         ItemKind(
             "sources-de-risque",
             m.RiskOriginPair,
-            "couple source de risque / objectif visé",
+            _("couple source de risque / objectif visé"),
             False,
             (
                 "risk_source",
@@ -107,7 +136,7 @@ KINDS: dict[str, ItemKind] = {
         ItemKind(
             "parties-prenantes",
             m.Stakeholder,
-            "partie prenante",
+            _("partie prenante"),
             True,
             (
                 "name",
@@ -128,7 +157,7 @@ KINDS: dict[str, ItemKind] = {
         ItemKind(
             "scenarios-strategiques",
             m.StrategicScenario,
-            "scénario stratégique",
+            _("scénario stratégique"),
             False,
             ("name", "risk_origin_pair", "feared_event", "attack_path", "stakeholders"),
             workshop=3,
@@ -139,7 +168,7 @@ KINDS: dict[str, ItemKind] = {
         ItemKind(
             "scenarios-operationnels",
             m.OperationalScenario,
-            "scénario opérationnel",
+            _("scénario opérationnel"),
             False,
             (
                 "name",

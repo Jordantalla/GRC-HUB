@@ -19,14 +19,17 @@ SIMPLIFICATION de l'auteur, volontairement lisible : la mesure la plus efficace 
 axe réduit la cotation de 0, 1 ou 2 niveaux, sans descendre sous 1.
 """
 
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
+
 from apps.risk_core.scales import LEVEL_COUNT
 
 # Efficacité d'une mesure, de 1 à 4 (None : aucune mesure de ce type).
 EFFICACY_LABELS = {
-    1: "Insuffisante",
-    2: "Moyenne",
-    3: "Efficace",
-    4: "Très efficace",
+    1: gettext_lazy("Insuffisante"),
+    2: gettext_lazy("Moyenne"),
+    3: gettext_lazy("Efficace"),
+    4: gettext_lazy("Très efficace"),
 }
 
 # Réduction apportée par la MEILLEURE mesure d'un axe, selon son efficacité.
@@ -47,13 +50,15 @@ def _rating(value, name: str, *, optional: bool = False):
         return None
     # bool est un sous-type de int en Python : True vaudrait 1 ; on l'exclut.
     if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= LEVEL_COUNT:
-        raise MehariRuleError(f"{name} doit être un niveau de 1 à {LEVEL_COUNT}.")
+        raise MehariRuleError(
+            _("%(name)s doit être un niveau de 1 à %(max)s.") % {"name": name, "max": LEVEL_COUNT}
+        )
     return value
 
 
 def reduction(efficacies) -> int:
     """Nombre de niveaux retirés par la mesure la plus efficace (0 sans mesure)."""
-    levels = [_rating(e, "L'efficacité d'une mesure", optional=True) for e in efficacies]
+    levels = [_rating(e, _("L'efficacité d'une mesure"), optional=True) for e in efficacies]
     best = max((e for e in levels if e is not None), default=None)
     return REDUCTION[best] if best is not None else 0
 
@@ -69,7 +74,7 @@ def potentiality(natural_exposure: int, dissuasion=None, prevention=None) -> int
 
 def impact(intrinsic_impact: int, confinement=None, palliation=None, recovery=None) -> int:
     return reduced(
-        intrinsic_impact, (confinement, palliation, recovery), name="L'impact intrinsèque"
+        intrinsic_impact, (confinement, palliation, recovery), name=_("L'impact intrinsèque")
     )
 
 
@@ -79,14 +84,16 @@ def check_scenario(data: dict) -> None:
     efficace) doit être décrite : sans preuve, le calcul ne vaut rien en audit.
     """
     _rating(data.get("natural_exposure"), "L'exposition naturelle")
-    _rating(data.get("intrinsic_impact"), "L'impact intrinsèque")
+    _rating(data.get("intrinsic_impact"), _("L'impact intrinsèque"))
     for field in MEASURE_FIELDS:
-        _rating(data.get(field), "L'efficacité d'une mesure", optional=True)
+        _rating(data.get(field), _("L'efficacité d'une mesure"), optional=True)
     if (
         reduction(data.get(f) for f in MEASURE_FIELDS)
         and not (data.get("existing_measures") or "").strip()
     ):
         raise MehariRuleError(
-            "Décrivez les mesures en place : elles justifient la réduction de la "
-            "potentialité ou de l'impact."
+            _(
+                "Décrivez les mesures en place : elles justifient la réduction de la "
+                "potentialité ou de l'impact."
+            )
         )

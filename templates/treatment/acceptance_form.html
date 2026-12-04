@@ -1,12 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Accepter {{ risk.reference }} — {{ organization.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with reference=risk.reference name=organization.name %}Accepter {{ reference }} — {{ name }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="acceptances" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'treatment:acceptances' org_id=organization.id %}">Acceptation des risques</a> › <a href="{{ cancel_url }}">{{ risk.reference }}</a></p>
-    <h1>Accepter {{ risk }}</h1>
+    <p class="breadcrumb"><a href="{% url 'treatment:acceptances' org_id=organization.id %}">{% translate "Acceptation des risques" %}</a> › <a href="{{ cancel_url }}">{{ risk.reference }}</a></p>
+    <h1>{% blocktranslate with risk=risk %}Accepter {{ risk }}{% endblocktranslate %}</h1>
     {% include "treatment/_acceptance_summary.html" %}
-    <div class="alert alert-info"><p><span class="alert-label">Acte formel :</span> l'acceptation est enregistrée à votre nom, avec l'évaluation actuelle du risque. Elle ne pourra être ni modifiée ni supprimée ; pour la revoir, il faudra en enregistrer une nouvelle.</p></div>
-    {% if risk.above %}<div class="alert alert-warning" role="status"><p><span class="alert-label">Attention :</span> ce risque dépasse le seuil d'acceptation de l'étude. Un commentaire est obligatoire.</p></div>{% endif %}
+    <div class="alert alert-info"><p><span class="alert-label">{% translate "Acte formel :" %}</span> {% translate "l'acceptation est enregistrée à votre nom, avec l'évaluation actuelle du risque. Elle ne pourra être ni modifiée ni supprimée ; pour la revoir, il faudra en enregistrer une nouvelle." %}</p></div>
+    {% if risk.above %}<div class="alert alert-warning" role="status"><p><span class="alert-label">{% translate "Attention :" %}</span> {% translate "ce risque dépasse le seuil d'acceptation de l'étude. Un commentaire est obligatoire." %}</p></div>{% endif %}
     <form method="post" class="form" novalidate>
         {% csrf_token %}
         {% include "includes/form_errors.html" %}
@@ -15,10 +16,10 @@
         <div class="field field-check{% if form.confirm.errors %} field-invalid{% endif %}">
             {{ form.confirm }} <label for="{{ form.confirm.id_for_label }}">{{ form.confirm.label }}</label>
         </div>
-        {% for error in form.confirm.errors %}<p class="field-error" id="{{ form.confirm.auto_id }}_error">Erreur : {{ error }}</p>{% endfor %}
+        {% for error in form.confirm.errors %}<p class="field-error" id="{{ form.confirm.auto_id }}_error">{% blocktranslate with error=error %}Erreur : {{ error }}{% endblocktranslate %}</p>{% endfor %}
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Accepter le risque</button>
-            <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+            <button type="submit" class="btn btn-primary">{% translate "Accepter le risque" %}</button>
+            <a class="btn btn-ghost" href="{{ cancel_url }}">{% translate "Annuler" %}</a>
         </div>
     </form>
 {% endblock %}

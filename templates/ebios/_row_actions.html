@@ -1,7 +1,8 @@
+{% load i18n %}
 {# Actions d'une ligne ; le nom de l'élément est ajouté pour les lecteurs d'écran ("Modifier Dossier patient"). #}
 {% if can.study_edit and study.is_editable %}
     <span class="row-actions">
-        <a href="{% url 'ebios:item_update' org_id=organization.id study_id=study.id kind=slug item_id=item.id %}">Modifier<span class="visually-hidden"> {{ item }}</span></a>
-        <a href="{% url 'ebios:item_delete' org_id=organization.id study_id=study.id kind=slug item_id=item.id %}">Supprimer<span class="visually-hidden"> {{ item }}</span></a>
+        <a href="{% url 'ebios:item_update' org_id=organization.id study_id=study.id kind=slug item_id=item.id %}">{% translate "Modifier" %}<span class="visually-hidden"> {{ item }}</span></a>
+        <a href="{% url 'ebios:item_delete' org_id=organization.id study_id=study.id kind=slug item_id=item.id %}">{% translate "Supprimer" %}<span class="visually-hidden"> {{ item }}</span></a>
     </span>
 {% endif %}

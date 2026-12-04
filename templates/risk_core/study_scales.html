@@ -1,12 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Échelles — {{ study }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with study=study %}Échelles — {{ study }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a> ›
-       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study.name }}</a> › Échelles</p>
-    <h1>Échelles de cotation</h1>
-    <p class="muted">Adaptez les libellés à votre contexte. La matrice associe à chaque couple gravité × vraisemblance un niveau de risque ;
-       elle doit rester cohérente : un risque plus grave ou plus vraisemblable ne peut jamais obtenir un niveau inférieur.</p>
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">{% translate "Études de risques" %}</a> ›
+       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study.name }}</a> {% translate "› Échelles" %}</p>
+    <h1>{% translate "Échelles de cotation" %}</h1>
+    <p class="muted">{% blocktranslate trimmed %}Adaptez les libellés à votre contexte. La matrice associe à chaque couple gravité × vraisemblance un niveau de risque ;
+       elle doit rester cohérente : un risque plus grave ou plus vraisemblable ne peut jamais obtenir un niveau inférieur.{% endblocktranslate %}</p>
 
     <form method="post" novalidate>
         {% csrf_token %}
@@ -14,20 +15,20 @@
 
 
         <fieldset class="fieldset">
-            <legend>Échelle de gravité</legend>
+            <legend>{% translate "Échelle de gravité" %}</legend>
             {% include "risk_core/_scale_fields.html" with rows=form.gravity_rows %}
         </fieldset>
 
         <fieldset class="fieldset">
-            <legend>Échelle de vraisemblance</legend>
+            <legend>{% translate "Échelle de vraisemblance" %}</legend>
             {% include "risk_core/_scale_fields.html" with rows=form.likelihood_rows %}
         </fieldset>
 
         <fieldset class="fieldset">
-            <legend>Matrice de risque</legend>
+            <legend>{% translate "Matrice de risque" %}</legend>
             <div class="table-wrapper matrix-wrapper">
                 <table class="matrix matrix-edit">
-                    <caption class="visually-hidden">Niveau de risque pour chaque couple gravité (lignes) × vraisemblance (colonnes)</caption>
+                    <caption class="visually-hidden">{% translate "Niveau de risque pour chaque couple gravité (lignes) × vraisemblance (colonnes)" %}</caption>
                     <thead>
                         <tr><td></td>{% for n in "1234" %}<th scope="col">V{{ n }}</th>{% endfor %}</tr>
                     </thead>
@@ -53,8 +54,8 @@
         </div>
 
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Enregistrer les échelles</button>
-            <a class="btn btn-ghost" href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">Annuler</a>
+            <button type="submit" class="btn btn-primary">{% translate "Enregistrer les échelles" %}</button>
+            <a class="btn btn-ghost" href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{% translate "Annuler" %}</a>
         </div>
     </form>
 {% endblock %}

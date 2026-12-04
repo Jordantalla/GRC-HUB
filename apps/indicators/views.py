@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import TemplateView
 
@@ -84,5 +85,8 @@ class SnapshotCreateView(OrganizationAccessMixin, View):
         except services.SnapshotError as error:
             messages.error(request, str(error))
         else:
-            messages.success(request, f"Relevé de {snapshot.period:%m/%Y} enregistré.")
+            messages.success(
+                request,
+                _("Relevé de %(period)s enregistré.") % {"period": f"{snapshot.period:%m/%Y}"},
+            )
         return HttpResponseRedirect(indicators_url(self.organization))

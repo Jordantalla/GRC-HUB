@@ -113,10 +113,12 @@ def situation(study: RiskStudy, today: datetime.date) -> dict:
     current = [treatment_rules.evaluation_to_accept(r) for r in risks]
     return {
         "risques": len(risks),
-        "par_niveau": {level.label: levels.get(level.value, 0) for level in reversed(RiskLevel)},
+        "par_niveau": {
+            str(level.label): levels.get(level.value, 0) for level in reversed(RiskLevel)
+        },
         "au_dessus_du_seuil": sum(
             1 for e in current if e is not None and not is_acceptable(e.level, threshold)
         ),
-        "seuil": RiskLevel(threshold).label,
+        "seuil": str(RiskLevel(threshold).label),
         "acceptations_a_reexaminer": len(acceptances_to_review(study, today)),
     }

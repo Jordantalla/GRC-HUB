@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Ajouter un membre — {{ organization.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Ajouter un membre" %} — {{ organization.name }}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="members" %}{% endblock %}
 {% block content %}
-    <h1>Ajouter un membre</h1>
+    <h1>{% translate "Ajouter un membre" %}</h1>
 
     <form method="post" class="form" novalidate>
         {% csrf_token %}
@@ -11,8 +12,8 @@
             {% include "includes/field.html" %}
         {% endfor %}
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Ajouter</button>
-            <a class="btn btn-ghost" href="{% url 'organizations:members' org_id=organization.id %}">Annuler</a>
+            <button type="submit" class="btn btn-primary">{% translate "Ajouter" %}</button>
+            <a class="btn btn-ghost" href="{% url 'organizations:members' org_id=organization.id %}">{% translate "Annuler" %}</a>
         </div>
     </form>
 {% endblock %}

@@ -1,55 +1,56 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{{ assessment }} — {{ organization.name }}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="compliance" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'compliance:list' org_id=organization.id %}">Conformité</a> › {{ assessment }}</p>
+    <p class="breadcrumb"><a href="{% url 'compliance:list' org_id=organization.id %}">{% translate "Conformité" %}</a> › {{ assessment }}</p>
     <div class="page-header">
         <h1>{{ assessment }}</h1>
-        {% if assessment.is_archived %}<span class="badge badge-warning">Archivée</span>{% endif %}
+        {% if assessment.is_archived %}<span class="badge badge-warning">{% translate "Archivée" %}</span>{% endif %}
     </div>
-    <p class="muted">{{ assessment.framework.name }} — version {{ assessment.framework.version }}</p>
-    {% if has_soa %}<p><a class="btn" href="{% url 'compliance:soa' org_id=organization.id assessment_id=assessment.id %}">Déclaration d'applicabilité (SoA)</a></p>{% endif %}
-    {% if assessment.scope %}<p class="prewrap"><strong>Périmètre :</strong> {{ assessment.scope }}</p>{% endif %}
+    <p class="muted">{% blocktranslate with name=assessment.framework.name version=assessment.framework.version %}{{ name }} — version {{ version }}{% endblocktranslate %}</p>
+    {% if has_soa %}<p><a class="btn" href="{% url 'compliance:soa' org_id=organization.id assessment_id=assessment.id %}">{% translate "Déclaration d'applicabilité (SoA)" %}</a></p>{% endif %}
+    {% if assessment.scope %}<p class="prewrap"><strong>{% translate "Périmètre :" %}</strong> {{ assessment.scope }}</p>{% endif %}
 
     <dl class="summary">
-        <div><dt>Taux de conformité</dt><dd><strong>{{ rate_text }}</strong></dd></div>
-        <div><dt>Exigences évaluées</dt><dd>{{ summary.assessed }} / {{ summary.total }}</dd></div>
-        <div><dt>Applicables</dt><dd>{{ summary.applicable }}</dd></div>
-        {% for part in parts %}<div><dt>{{ part.label }}</dt><dd><strong>{{ part.rate_text }}</strong> <span class="muted small">({{ part.summary.assessed }} / {{ part.summary.total }} évaluées)</span></dd></div>{% endfor %}
+        <div><dt>{% translate "Taux de conformité" %}</dt><dd><strong>{{ rate_text }}</strong></dd></div>
+        <div><dt>{% translate "Exigences évaluées" %}</dt><dd>{{ summary.assessed }} / {{ summary.total }}</dd></div>
+        <div><dt>{% translate "Applicables" %}</dt><dd>{{ summary.applicable }}</dd></div>
+        {% for part in parts %}<div><dt>{{ part.label }}</dt><dd><strong>{{ part.rate_text }}</strong> <span class="muted small">{% blocktranslate with assessed=part.summary.assessed total=part.summary.total %}({{ assessed }} / {{ total }} évaluées){% endblocktranslate %}</span></dd></div>{% endfor %}
     </dl>
 
     {% if comparables %}
         <section aria-labelledby="correspondances">
-            <h2 id="correspondances">Correspondances avec un autre référentiel</h2>
-            <p class="muted small">Correspondances établies par l'auteur du projet, à titre indicatif : elles suggèrent un statut à partir d'une autre évaluation, sans remplacer votre analyse. Une suggestion n'est faite que si toutes les exigences correspondantes applicables sont évaluées.</p>
-            <form method="get" class="filters" aria-label="Choisir l'évaluation à comparer">
-                <div class="field"><label for="comparer">Comparer avec l'évaluation</label>
+            <h2 id="correspondances">{% translate "Correspondances avec un autre référentiel" %}</h2>
+            <p class="muted small">{% translate "Correspondances établies par l'auteur du projet, à titre indicatif : elles suggèrent un statut à partir d'une autre évaluation, sans remplacer votre analyse. Une suggestion n'est faite que si toutes les exigences correspondantes applicables sont évaluées." %}</p>
+            <form method="get" class="filters" aria-label="{% translate "Choisir l'évaluation à comparer" %}">
+                <div class="field"><label for="comparer">{% translate "Comparer avec l'évaluation" %}</label>
                     <select name="comparer" id="comparer">
-                        <option value="">— Aucune —</option>
+                        <option value="">{% translate "— Aucune —" %}</option>
                         {% for other in comparables %}<option value="{{ other.id }}"{% if other == compare %} selected{% endif %}>{{ other }} ({{ other.framework.name }})</option>{% endfor %}
                     </select>
                 </div>
-                <div class="filters-actions"><button type="submit" class="btn">Comparer</button></div>
+                <div class="filters-actions"><button type="submit" class="btn">{% translate "Comparer" %}</button></div>
             </form>
             {% if compare %}
-                <p role="status">{{ pending_suggestions }} exigence{{ pending_suggestions|pluralize }} non évaluée{{ pending_suggestions|pluralize }} {{ pending_suggestions|pluralize:"peut,peuvent" }} reprendre le statut suggéré par « {{ compare }} ».</p>
+                <p role="status">{% blocktranslate with pending_suggestions=pending_suggestions pending_suggestions2=pending_suggestions|pluralize pending_suggestions3=pending_suggestions|pluralize:"peut,peuvent" compare=compare %}{{ pending_suggestions }} exigence{{ pending_suggestions2 }} non évaluée{{ pending_suggestions2 }} {{ pending_suggestions3 }} reprendre le statut suggéré par « {{ compare }} ».{% endblocktranslate %}</p>
                 {% if can.compliance_edit and not assessment.is_archived and pending_suggestions %}
                     <form method="post" action="{% url 'compliance:apply_suggestions' org_id=organization.id assessment_id=assessment.id %}" class="inline-form">
                         {% csrf_token %}<input type="hidden" name="source" value="{{ compare.id }}">
-                        <button type="submit" class="btn btn-primary">Reprendre {{ pending_suggestions|pluralize:"la suggestion,les suggestions" }} ({{ pending_suggestions }})</button>
+                        <button type="submit" class="btn btn-primary">{% blocktranslate with pending_suggestions=pending_suggestions|pluralize:"la suggestion,les suggestions" pending_suggestions2=pending_suggestions %}Reprendre {{ pending_suggestions }} ({{ pending_suggestions2 }}){% endblocktranslate %}</button>
                     </form>
-                    <p class="muted small">Seules les exigences encore non évaluées sont concernées : une évaluation déjà saisie n'est jamais écrasée. Chaque reprise est tracée au journal d'audit.</p>
+                    <p class="muted small">{% translate "Seules les exigences encore non évaluées sont concernées : une évaluation déjà saisie n'est jamais écrasée. Chaque reprise est tracée au journal d'audit." %}</p>
                 {% endif %}
             {% endif %}
         </section>
     {% endif %}
 
-    <h2>Taux par thème</h2>
+    <h2>{% translate "Taux par thème" %}</h2>
     <div class="table-wrapper"><table>
-        <caption class="visually-hidden">Taux de conformité par thème</caption>
-        <thead><tr><th scope="col">Thème</th><th scope="col">Taux</th><th scope="col">Conformes</th><th scope="col">Partielles</th><th scope="col">Non conformes</th><th scope="col">Non applicables</th><th scope="col">Non évaluées</th></tr></thead>
+        <caption class="visually-hidden">{% translate "Taux de conformité par thème" %}</caption>
+        <thead><tr><th scope="col">{% translate "Thème" %}</th><th scope="col">{% translate "Taux" %}</th><th scope="col">{% translate "Conformes" %}</th><th scope="col">{% translate "Partielles" %}</th><th scope="col">{% translate "Non conformes" %}</th><th scope="col">{% translate "Non applicables" %}</th><th scope="col">{% translate "Non évaluées" %}</th></tr></thead>
         <tbody>{% for theme in themes %}<tr>
-            <th scope="row">{{ theme.theme.ref }} — {{ theme.theme.title }}{% if theme.theme.mandatory %} <span class="badge">Obligatoire</span>{% endif %}</th>
+            <th scope="row">{{ theme.theme.ref }} — {{ theme.theme.title }}{% if theme.theme.mandatory %} <span class="badge">{% translate "Obligatoire" %}</span>{% endif %}</th>
             <td class="nowrap"><strong>{{ theme.rate_text }}</strong></td>
             <td>{{ theme.summary.counts.COMPLIANT }}</td>
             <td>{{ theme.summary.counts.PARTIAL }}</td>
@@ -59,60 +60,60 @@
         </tr>{% endfor %}</tbody>
     </table></div>
 
-    <h2>Exigences</h2>
-    <form method="get" class="filters" aria-label="Filtrer les exigences">
+    <h2>{% translate "Exigences" %}</h2>
+    <form method="get" class="filters" aria-label="{% translate "Filtrer les exigences" %}">
         {% for field in filter_form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
         {% if compare %}<input type="hidden" name="comparer" value="{{ compare.id }}">{% endif %}
         <div class="filters-actions">
-            <button type="submit" class="btn">Appliquer</button>
-            {% if filtered %}<a class="btn btn-ghost" href="{% url 'compliance:detail' org_id=organization.id assessment_id=assessment.id %}{% if compare %}?comparer={{ compare.id }}{% endif %}">Réinitialiser</a>{% endif %}
+            <button type="submit" class="btn">{% translate "Appliquer" %}</button>
+            {% if filtered %}<a class="btn btn-ghost" href="{% url 'compliance:detail' org_id=organization.id assessment_id=assessment.id %}{% if compare %}?comparer={{ compare.id }}{% endif %}">{% translate "Réinitialiser" %}</a>{% endif %}
         </div>
     </form>
-    <p role="status">{{ shown }} exigence{{ shown|pluralize }} affichée{{ shown|pluralize }}.</p>
+    <p role="status">{% blocktranslate with shown=shown shown2=shown|pluralize %}{{ shown }} exigence{{ shown2 }} affichée{{ shown2 }}.{% endblocktranslate %}</p>
 
     {% for theme in themes %}{% if theme.items %}
-        <h3>{{ theme.theme.ref }} — {{ theme.theme.title }} <span class="muted small">({{ theme.rate_text }})</span>{% if theme.theme.mandatory %} <span class="badge">Obligatoire</span>{% endif %}</h3>
+        <h3>{{ theme.theme.ref }} — {{ theme.theme.title }} <span class="muted small">({{ theme.rate_text }})</span>{% if theme.theme.mandatory %} <span class="badge">{% translate "Obligatoire" %}</span>{% endif %}</h3>
         <div class="table-wrapper"><table>
-            <caption class="visually-hidden">Exigences du thème {{ theme.theme.ref }}</caption>
-            <thead><tr><th scope="col">Réf.</th><th scope="col">Exigence</th><th scope="col">Statut</th><th scope="col">Mesures</th>{% if compare %}<th scope="col">Selon « {{ compare }} »</th>{% endif %}{% if can.compliance_edit and not assessment.is_archived %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+            <caption class="visually-hidden">{% blocktranslate with ref=theme.theme.ref %}Exigences du thème {{ ref }}{% endblocktranslate %}</caption>
+            <thead><tr><th scope="col">{% translate "Réf." %}</th><th scope="col">{% translate "Exigence" %}</th><th scope="col">{% translate "Statut" %}</th><th scope="col">{% translate "Mesures" %}</th>{% if compare %}<th scope="col">{% blocktranslate with compare=compare %}Selon « {{ compare }} »{% endblocktranslate %}</th>{% endif %}{% if can.compliance_edit and not assessment.is_archived %}<th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th>{% endif %}</tr></thead>
             <tbody>{% for item in theme.items %}<tr id="{{ item.requirement.ref }}">
                 <th scope="row" class="nowrap">{{ item.requirement.ref }}</th>
                 <td class="requirement-title">{{ item.requirement.title }}{% if item.comment %}<br><span class="muted small prewrap">{{ item.comment }}</span>{% endif %}</td>
                 <td>{% include "compliance/_status.html" %}</td>
-                <td>{% for measure in item.measures.all %}<a class="nowrap" href="{% url 'treatment:detail' org_id=organization.id measure_id=measure.id %}">{{ measure.reference }}</a>{% if measure.is_archived %} <span class="muted small">(archivée)</span>{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Aucune</span>{% endfor %}</td>
+                <td>{% for measure in item.measures.all %}<a class="nowrap" href="{% url 'treatment:detail' org_id=organization.id measure_id=measure.id %}">{{ measure.reference }}</a>{% if measure.is_archived %} <span class="muted small">{% translate "(archivée)" %}</span>{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">{% translate "Aucune" %}</span>{% endfor %}</td>
                 {% if compare %}<td>{% with match=item.correspondence %}{% if match %}
-                    <details><summary>{% if match.suggestion %}{% include "compliance/_status_value.html" with status=match.suggestion label=match.suggestion_label %}{% else %}Pas de suggestion{% endif %}<span class="visually-hidden"> pour {{ item.requirement.ref }}</span></summary>
+                    <details><summary>{% if match.suggestion %}{% include "compliance/_status_value.html" with status=match.suggestion label=match.suggestion_label %}{% else %}{% translate "Pas de suggestion" %}{% endif %}<span class="visually-hidden"> {% blocktranslate with ref=item.requirement.ref %}pour {{ ref }}{% endblocktranslate %}</span></summary>
                         <ul class="small">{% for ref, title, status, label in match.rows %}<li><span class="nowrap">{{ ref }}</span> — {{ title }} : {{ label|lower }}</li>{% endfor %}</ul>
-                    </details>{% if not match.suggestion %}<span class="muted small">Correspondances non toutes évaluées.</span>{% endif %}
-                {% else %}<span class="muted">Aucune correspondance</span>{% endif %}{% endwith %}</td>{% endif %}
+                    </details>{% if not match.suggestion %}<span class="muted small">{% translate "Correspondances non toutes évaluées." %}</span>{% endif %}
+                {% else %}<span class="muted">{% translate "Aucune correspondance" %}</span>{% endif %}{% endwith %}</td>{% endif %}
                 {% if can.compliance_edit and not assessment.is_archived %}<td><div class="actions-stack">
-                    <a class="btn btn-small" href="{% url 'compliance:item' org_id=organization.id assessment_id=assessment.id item_id=item.id %}">Évaluer<span class="visually-hidden"> {{ item.requirement.ref }}</span></a>
+                    <a class="btn btn-small" href="{% url 'compliance:item' org_id=organization.id assessment_id=assessment.id item_id=item.id %}">{% translate "Évaluer" %}<span class="visually-hidden"> {{ item.requirement.ref }}</span></a>
                     {% if can.treatment_edit and item.status in gap_statuses %}
                         <form method="post" action="{% url 'compliance:create_measure' org_id=organization.id assessment_id=assessment.id item_id=item.id %}" class="inline-form">
-                            {% csrf_token %}<button type="submit" class="btn btn-small btn-ghost">Créer une mesure<span class="visually-hidden"> pour {{ item.requirement.ref }}</span></button>
+                            {% csrf_token %}<button type="submit" class="btn btn-small btn-ghost">{% translate "Créer une mesure" %}<span class="visually-hidden"> {% blocktranslate with ref=item.requirement.ref %}pour {{ ref }}{% endblocktranslate %}</span></button>
                         </form>
                     {% endif %}
                 </div></td>{% endif %}
             </tr>{% endfor %}</tbody>
         </table></div>
     {% endif %}{% empty %}
-        <p class="muted">Ce référentiel ne contient aucune exigence.</p>
+        <p class="muted">{% translate "Ce référentiel ne contient aucune exigence." %}</p>
     {% endfor %}
-    {% if not shown and themes %}<div class="empty-state empty-state-small"><p class="muted">Aucune exigence ne correspond à ces filtres.</p></div>{% endif %}
+    {% if not shown and themes %}<div class="empty-state empty-state-small"><p class="muted">{% translate "Aucune exigence ne correspond à ces filtres." %}</p></div>{% endif %}
 
     <div class="form-actions">
         {% if can.compliance_edit %}
             {% if not assessment.is_archived %}
-                <a class="btn" href="{% url 'compliance:update' org_id=organization.id assessment_id=assessment.id %}">Modifier</a>
+                <a class="btn" href="{% url 'compliance:update' org_id=organization.id assessment_id=assessment.id %}">{% translate "Modifier" %}</a>
                 <form method="post" action="{% url 'compliance:archive' org_id=organization.id assessment_id=assessment.id %}" class="inline-form">
-                    {% csrf_token %}<button type="submit" class="btn btn-ghost">Archiver</button>
+                    {% csrf_token %}<button type="submit" class="btn btn-ghost">{% translate "Archiver" %}</button>
                 </form>
             {% else %}
                 <form method="post" action="{% url 'compliance:restore' org_id=organization.id assessment_id=assessment.id %}" class="inline-form">
-                    {% csrf_token %}<button type="submit" class="btn">Restaurer</button>
+                    {% csrf_token %}<button type="submit" class="btn">{% translate "Restaurer" %}</button>
                 </form>
             {% endif %}
         {% endif %}
-        <a class="btn btn-ghost" href="{% url 'compliance:list' org_id=organization.id %}">← Conformité</a>
+        <a class="btn btn-ghost" href="{% url 'compliance:list' org_id=organization.id %}">{% translate "← Conformité" %}</a>
     </div>
 {% endblock %}

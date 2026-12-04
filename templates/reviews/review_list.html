@@ -1,51 +1,52 @@
 {% extends "base.html" %}
-{% block title %}Revues — {{ study }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with study=study %}Revues — {{ study }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a> ›
-       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> › Revues périodiques</p>
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">{% translate "Études de risques" %}</a> ›
+       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> {% translate "› Revues périodiques" %}</p>
     <div class="page-header">
-        <h1>Revues périodiques</h1>
-        {% if can.study_review and is_reference %}<a class="btn btn-primary" href="{% url 'reviews:create' org_id=organization.id study_id=study.id %}">Enregistrer une revue</a>{% endif %}
+        <h1>{% translate "Revues périodiques" %}</h1>
+        {% if can.study_review and is_reference %}<a class="btn btn-primary" href="{% url 'reviews:create' org_id=organization.id study_id=study.id %}">{% translate "Enregistrer une revue" %}</a>{% endif %}
     </div>
-    <p class="muted">Une étude validée est revue à intervalles planifiés : le contexte a-t-il changé ? L'appréciation des risques reste-t-elle juste ? (ISO/IEC 27001 §8.2, ISO/IEC 27005 §10)</p>
+    <p class="muted">{% translate "Une étude validée est revue à intervalles planifiés : le contexte a-t-il changé ? L'appréciation des risques reste-t-elle juste ? (ISO/IEC 27001 §8.2, ISO/IEC 27005 §10)" %}</p>
 
     {% if is_reference %}
         <dl class="summary">
-            <div><dt>Dernière revue</dt><dd>{% if schedule.last_review %}{{ schedule.last_review|date:"d/m/Y" }}{% else %}Aucune{% endif %}</dd></div>
-            <div><dt>Prochaine revue</dt><dd>{{ schedule.due|date:"d/m/Y" }}</dd></div>
-            <div><dt>État</dt><dd>{% include "reviews/_review_state.html" with row=schedule %}</dd></div>
+            <div><dt>{% translate "Dernière revue" %}</dt><dd>{% if schedule.last_review %}{{ schedule.last_review|date:"d/m/Y" }}{% else %}{% translate "Aucune" %}{% endif %}</dd></div>
+            <div><dt>{% translate "Prochaine revue" %}</dt><dd>{{ schedule.due|date:"d/m/Y" }}</dd></div>
+            <div><dt>{% translate "État" %}</dt><dd>{% include "reviews/_review_state.html" with row=schedule %}</dd></div>
         </dl>
-        {% if not schedule.last_review %}<p class="small muted">Sans revue enregistrée, la première est prévue 12 mois après la validation de l'étude.</p>{% endif %}
+        {% if not schedule.last_review %}<p class="small muted">{% translate "Sans revue enregistrée, la première est prévue 12 mois après la validation de l'étude." %}</p>{% endif %}
         {% include "reviews/_acceptances_to_review.html" %}
     {% else %}
-        <div class="alert alert-info"><p><span class="alert-label">Pas de revue à prévoir :</span>
-            {% if study.is_archived %}l'étude est archivée.
-            {% elif study.status != "VALIDATED" %}l'étude n'est pas encore validée ; elle se revoit une fois validée.
-            {% else %}une version plus récente de l'étude a été validée et la remplace.{% endif %}
+        <div class="alert alert-info"><p><span class="alert-label">{% translate "Pas de revue à prévoir :" %}</span>
+            {% if study.is_archived %}{% translate "l'étude est archivée." %}
+            {% elif study.status != "VALIDATED" %}{% translate "l'étude n'est pas encore validée ; elle se revoit une fois validée." %}
+            {% else %}{% translate "une version plus récente de l'étude a été validée et la remplace." %}{% endif %}
         </p></div>
     {% endif %}
 
-    <h2>Historique</h2>
+    <h2>{% translate "Historique" %}</h2>
     {% if reviews %}
         {% for review in reviews %}
             <article class="card review">
-                <h3 class="card-title">Revue du {{ review.review_date|date:"d/m/Y" }} — {% if review.conclusion == "UPDATE_REQUIRED" %}<span class="badge badge-warning">{{ review.get_conclusion_display }}</span>{% else %}<span class="badge badge-ok">{{ review.get_conclusion_display }}</span>{% endif %}</h3>
+                <h3 class="card-title">{% blocktranslate with review_date=review.review_date|date:"d/m/Y" %}Revue du {{ review_date }} —{% endblocktranslate %} {% if review.conclusion == "UPDATE_REQUIRED" %}<span class="badge badge-warning">{{ review.get_conclusion_display }}</span>{% else %}<span class="badge badge-ok">{{ review.get_conclusion_display }}</span>{% endif %}</h3>
                 <dl class="review-facts">
-                    <dt>Participants</dt><dd class="prewrap">{{ review.participants }}</dd>
-                    {% if review.context_changes %}<dt>Évolutions du contexte</dt><dd class="prewrap">{{ review.context_changes }}</dd>{% endif %}
-                    <dt>Synthèse et décisions</dt><dd class="prewrap">{{ review.summary }}</dd>
-                    <dt>Situation lors de la revue</dt>
-                    <dd>{{ review.snapshot.risques }} risque{{ review.snapshot.risques|pluralize }}
-                        ({% for label, count in review.snapshot.par_niveau.items %}{{ label }} : {{ count }}{% if not forloop.last %} ; {% endif %}{% endfor %}),
-                        {{ review.snapshot.au_dessus_du_seuil }} au-dessus du seuil « {{ review.snapshot.seuil }} »,
-                        {{ review.snapshot.acceptations_a_reexaminer }} acceptation{{ review.snapshot.acceptations_a_reexaminer|pluralize }} à réexaminer.</dd>
-                    <dt>Prochaine revue fixée au</dt><dd>{{ review.next_review_date|date:"d/m/Y" }}</dd>
+                    <dt>{% translate "Participants" %}</dt><dd class="prewrap">{{ review.participants }}</dd>
+                    {% if review.context_changes %}<dt>{% translate "Évolutions du contexte" %}</dt><dd class="prewrap">{{ review.context_changes }}</dd>{% endif %}
+                    <dt>{% translate "Synthèse et décisions" %}</dt><dd class="prewrap">{{ review.summary }}</dd>
+                    <dt>{% translate "Situation lors de la revue" %}</dt>
+                    <dd>{% blocktranslate with risques=review.snapshot.risques risques2=review.snapshot.risques|pluralize trimmed %}{{ risques }} risque{{ risques2 }}
+                        ({% endblocktranslate %}{% for label, count in review.snapshot.par_niveau.items %}{{ label }} : {{ count }}{% if not forloop.last %} ; {% endif %}{% endfor %}{% blocktranslate with au_dessus_du_seuil=review.snapshot.au_dessus_du_seuil seuil=review.snapshot.seuil acceptations_a_reexaminer=review.snapshot.acceptations_a_reexaminer acceptations_a_reexaminer2=review.snapshot.acceptations_a_reexaminer|pluralize trimmed %}),
+                        {{ au_dessus_du_seuil }} au-dessus du seuil « {{ seuil }} »,
+                        {{ acceptations_a_reexaminer }} acceptation{{ acceptations_a_reexaminer2 }} à réexaminer.{% endblocktranslate %}</dd>
+                    <dt>{% translate "Prochaine revue fixée au" %}</dt><dd>{{ review.next_review_date|date:"d/m/Y" }}</dd>
                 </dl>
-                <p class="small muted">Enregistrée par {{ review.recorded_by.get_full_name|default:review.recorded_by.email }} le {{ review.recorded_at|date:"d/m/Y à H:i" }}. Une revue ne se modifie pas : une erreur se corrige par une nouvelle revue.</p>
+                <p class="small muted">{% blocktranslate with get_full_name=review.recorded_by.get_full_name|default:review.recorded_by.email recorded_at=review.recorded_at|date:_("d/m/Y à H:i") %}Enregistrée par {{ get_full_name }} le {{ recorded_at }}. Une revue ne se modifie pas : une erreur se corrige par une nouvelle revue.{% endblocktranslate %}</p>
             </article>
         {% endfor %}
     {% else %}
-        <p class="muted">Aucune revue enregistrée pour cette version de l'étude.</p>
+        <p class="muted">{% translate "Aucune revue enregistrée pour cette version de l'étude." %}</p>
     {% endif %}
 {% endblock %}

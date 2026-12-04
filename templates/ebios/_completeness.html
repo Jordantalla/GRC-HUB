@@ -1,13 +1,14 @@
+{% load i18n %}
 {# Complétude : guide l'utilisateur sans le bloquer (la méthode est itérative). #}
 <section class="card completeness" aria-labelledby="completude">
-    <h2 id="completude" class="card-title">Avancement : {{ done_count }} / {{ checks|length }} points
-        {% if complete %}<span class="badge badge-ok">Atelier complet</span>{% endif %}</h2>
+    <h2 id="completude" class="card-title">{% blocktranslate with done_count=done_count checks=checks|length %}Avancement : {{ done_count }} / {{ checks }} points{% endblocktranslate %}
+        {% if complete %}<span class="badge badge-ok">{% translate "Atelier complet" %}</span>{% endif %}</h2>
     <ul class="checklist">
         {% for check in checks %}
             <li class="{% if check.ok %}check-ok{% else %}check-todo{% endif %}">
                 {# Le symbole est décoratif ; l'état est donné en texte pour les lecteurs d'écran. #}
                 <span aria-hidden="true">{% if check.ok %}✓{% else %}○{% endif %}</span>
-                <span class="visually-hidden">{% if check.ok %}Fait :{% else %}À faire :{% endif %}</span>
+                <span class="visually-hidden">{% if check.ok %}{% translate "Fait :" %}{% else %}{% translate "À faire :" %}{% endif %}</span>
                 {{ check.label }}
             </li>
         {% endfor %}

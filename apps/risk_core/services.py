@@ -20,6 +20,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
@@ -90,11 +91,13 @@ def lock_editable_study(actor: Membership, study: RiskStudy, *, method: str) -> 
 def _ensure_editable(study: RiskStudy) -> None:
     if study.status == StudyStatus.VALIDATED:
         raise StudyError(
-            "Cette étude est validée : elle est figée. "
-            "Créez une nouvelle version pour la faire évoluer."
+            _(
+                "Cette étude est validée : elle est figée. "
+                "Créez une nouvelle version pour la faire évoluer."
+            )
         )
     if study.is_archived:
-        raise StudyError("Cette étude est archivée. Restaurez-la avant de la modifier.")
+        raise StudyError(_("Cette étude est archivée. Restaurez-la avant de la modifier."))
 
 
 def _ensure_name_available(actor: Membership, name: str, version: int, exclude=None) -> None:
@@ -112,13 +115,13 @@ def _ensure_name_available(actor: Membership, name: str, version: int, exclude=N
         others = others.exclude(pk=exclude.pk)
     wanted = name.casefold()
     if any(other.casefold() == wanted for other in others.values_list("name", flat=True)):
-        raise StudyError("Une étude porte déjà ce nom dans votre organisation.")
+        raise StudyError(_("Une étude porte déjà ce nom dans votre organisation."))
 
 
 def _clean_name(name: str) -> str:
     name = (name or "").strip()
     if not name:
-        raise StudyError("Le nom de l'étude est obligatoire.")
+        raise StudyError(_("Le nom de l'étude est obligatoire."))
     return name
 
 
@@ -154,7 +157,7 @@ def create_study(
     """
     require_permission(actor, Perm.STUDY_EDIT)
     if method not in StudyMethod.values:
-        raise StudyError("Méthode d'analyse inconnue.")
+        raise StudyError(_("Méthode d'analyse inconnue."))
     name = _clean_name(name)
     _ensure_name_available(actor, name, version=1)
     study = RiskStudy.objects.create(
@@ -170,7 +173,7 @@ def create_study(
         AuditAction.STUDY_CREATED,
         actor,
         study,
-        {"version": 1, "methode": study.get_method_display()},
+        {"version": 1, "methode": StudyMethod(study.method).label},
     )
     return study
 
@@ -212,7 +215,7 @@ def update_scales(
     _ensure_editable(study)
     try:
         new_values = {
-            "gravity_levels": scales.validate_levels(gravity_levels, scale_name="gravité"),
+            "gravity_levels": scales.validate_levels(gravity_levels, scale_name=_("gravité")),
             "likelihood_levels": scales.validate_levels(
                 likelihood_levels, scale_name="vraisemblance"
             ),
@@ -255,10 +258,10 @@ def start_study(*, actor: Membership, study: RiskStudy) -> RiskStudy:
     study = _lock(actor, study)
     _ensure_editable(study)
     if study.status != StudyStatus.DRAFT:
-        raise StudyError("Cette étude est déjà démarrée.")
+        raise StudyError(_("Cette étude est déjà démarrée."))
     study.status = StudyStatus.IN_PROGRESS
     _touch(study, actor, ["status"])
-    _audit(AuditAction.STUDY_STARTED, actor, study, {"statut": study.get_status_display()})
+    _audit(AuditAction.STUDY_STARTED, actor, study, {"statut": StudyStatus(study.status).label})
     return study
 
 
@@ -272,12 +275,12 @@ def validate_study(*, actor: Membership, study: RiskStudy) -> RiskStudy:
     study = _lock(actor, study)
     _ensure_editable(study)  # refuse aussi une double validation
     if study.status != StudyStatus.IN_PROGRESS:
-        raise StudyError("Seule une étude en cours peut être validée. Démarrez-la d'abord.")
+        raise StudyError(_("Seule une étude en cours peut être validée. Démarrez-la d'abord."))
     study.status = StudyStatus.VALIDATED
     study.validated_by = actor.user
     study.validated_at = timezone.now()
     _touch(study, actor, ["status", "validated_by", "validated_at"])
-    _audit(AuditAction.STUDY_VALIDATED, actor, study, {"statut": study.get_status_display()})
+    _audit(AuditAction.STUDY_VALIDATED, actor, study, {"statut": StudyStatus(study.status).label})
     return study
 
 
@@ -293,11 +296,13 @@ def create_new_version(*, actor: Membership, study: RiskStudy) -> RiskStudy:
     require_permission(actor, Perm.STUDY_EDIT)
     source = _lock(actor, study)
     if source.status != StudyStatus.VALIDATED:
-        raise StudyError("Une nouvelle version ne peut être créée qu'à partir d'une étude validée.")
+        raise StudyError(
+            _("Une nouvelle version ne peut être créée qu'à partir d'une étude validée.")
+        )
     if source.is_archived:
-        raise StudyError("Cette étude est archivée. Restaurez-la d'abord.")
+        raise StudyError(_("Cette étude est archivée. Restaurez-la d'abord."))
     if RiskStudy.objects.filter(previous_version=source).exists():
-        raise StudyError("Une version suivante de cette étude existe déjà.")
+        raise StudyError(_("Une version suivante de cette étude existe déjà."))
     _ensure_name_available(actor, source.name, source.version + 1)
 
     try:
@@ -316,7 +321,7 @@ def create_new_version(*, actor: Membership, study: RiskStudy) -> RiskStudy:
                 updated_by=actor.user,
             )
     except IntegrityError as error:
-        raise StudyError("Une version suivante de cette étude existe déjà.") from error
+        raise StudyError(_("Une version suivante de cette étude existe déjà.")) from error
 
     source_scales = source.scales
     RatingScaleSet.objects.create(
@@ -359,7 +364,7 @@ def archive_study(*, actor: Membership, study: RiskStudy) -> RiskStudy:
     require_permission(actor, Perm.STUDY_EDIT)
     study = _lock(actor, study)
     if study.is_archived:
-        raise StudyError("Cette étude est déjà archivée.")
+        raise StudyError(_("Cette étude est déjà archivée."))
     study.is_archived = True
     _touch(study, actor, ["is_archived"])
     _audit(AuditAction.STUDY_ARCHIVED, actor, study)
@@ -371,7 +376,7 @@ def restore_study(*, actor: Membership, study: RiskStudy) -> RiskStudy:
     require_permission(actor, Perm.STUDY_EDIT)
     study = _lock(actor, study)
     if not study.is_archived:
-        raise StudyError("Cette étude n'est pas archivée.")
+        raise StudyError(_("Cette étude n'est pas archivée."))
     study.is_archived = False
     _touch(study, actor, ["is_archived"])
     _audit(AuditAction.STUDY_RESTORED, actor, study)

@@ -1,31 +1,32 @@
 {% extends "base.html" %}
-{% block title %}Indicateurs — {{ organization.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with name=organization.name %}Indicateurs — {{ name }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="indicators" %}{% endblock %}
 {% block content %}
     <div class="page-header">
-        <h1>Indicateurs de pilotage</h1>
+        <h1>{% translate "Indicateurs de pilotage" %}</h1>
         {% if can.indicators_record %}
             {% if month_recorded %}
-                <p class="muted small">Relevé du mois enregistré.</p>
+                <p class="muted small">{% translate "Relevé du mois enregistré." %}</p>
             {% else %}
                 <form method="post" action="{% url 'indicators:record' org_id=organization.id %}" class="inline-form">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-primary">Enregistrer le relevé de {{ today|date:"F Y" }}</button>
+                    <button type="submit" class="btn btn-primary">{% blocktranslate with today=today|date:"F Y" %}Enregistrer le relevé de {{ today }}{% endblocktranslate %}</button>
                 </form>
             {% endif %}
         {% endif %}
     </div>
-    <p class="muted">Mesurer pour piloter (ISO/IEC 27001 §9.1). Les valeurs « actuelles » sont calculées à l'instant ; un relevé mensuel les fige pour suivre leur évolution. L'évolution compare la valeur actuelle au dernier relevé{% if last %} ({{ last.period|date:"F Y" }}){% endif %}.</p>
+    <p class="muted">{% translate "Mesurer pour piloter (ISO/IEC 27001 §9.1). Les valeurs « actuelles » sont calculées à l'instant ; un relevé mensuel les fige pour suivre leur évolution. L'évolution compare la valeur actuelle au dernier relevé" %}{% if last %} ({{ last.period|date:"F Y" }}){% endif %}.</p>
     {% if not snapshots %}
-        <div class="alert alert-info"><p><span class="alert-label">Aucun relevé :</span> l'évolution apparaîtra après le premier relevé mensuel.</p></div>
+        <div class="alert alert-info"><p><span class="alert-label">{% translate "Aucun relevé :" %}</span> {% translate "l'évolution apparaîtra après le premier relevé mensuel." %}</p></div>
     {% endif %}
 
     <div class="table-wrapper"><table class="indicators-table">
-        <caption class="visually-hidden">Indicateurs de pilotage : valeur actuelle, évolution et historique des relevés</caption>
+        <caption class="visually-hidden">{% translate "Indicateurs de pilotage : valeur actuelle, évolution et historique des relevés" %}</caption>
         <thead><tr>
-            <th scope="col">Indicateur</th>
-            <th scope="col">Actuel</th>
-            <th scope="col">Évolution</th>
+            <th scope="col">{% translate "Indicateur" %}</th>
+            <th scope="col">{% translate "Actuel" %}</th>
+            <th scope="col">{% translate "Évolution" %}</th>
             {% for snapshot in snapshots %}<th scope="col" class="nowrap">{{ snapshot.period|date:"m/Y" }}</th>{% endfor %}
         </tr></thead>
         <tbody>{% for row in rows %}
@@ -33,7 +34,7 @@
             <tr>
                 <th scope="row">
                     {{ row.indicator.label }}
-                    <details class="indicator-formula"><summary>Définition</summary><p class="small">{{ row.indicator.formula }} Souhaité : {% if row.indicator.better == "up" %}à la hausse{% else %}à la baisse{% endif %}.</p></details>
+                    <details class="indicator-formula"><summary>{% translate "Définition" %}</summary><p class="small">{% blocktranslate with formula=row.indicator.formula %}{{ formula }} Souhaité :{% endblocktranslate %} {% if row.indicator.better == "up" %}{% translate "à la hausse" %}{% else %}{% translate "à la baisse" %}{% endif %}.</p></details>
                 </th>
                 <td class="nowrap indicator-value">{{ row.current }}</td>
                 <td>{% if row.evolution.state == "FAVORABLE" %}<span class="badge badge-ok">{{ row.delta }} · {{ row.evolution.label }}</span>
@@ -44,5 +45,5 @@
             </tr>
         {% endfor %}</tbody>
     </table></div>
-    {% if last %}<p class="small muted">Dernier relevé : {{ last.taken_at|date:"d/m/Y à H:i" }}{% if last.taken_by %} par {{ last.taken_by.get_full_name|default:last.taken_by.email }}{% else %} (automatique){% endif %}. Les indicateurs de risque portent sur les études validées en vigueur.</p>{% endif %}
+    {% if last %}<p class="small muted">{% blocktranslate with taken_at=last.taken_at|date:_("d/m/Y à H:i") %}Dernier relevé : {{ taken_at }}{% endblocktranslate %}{% if last.taken_by %} {% blocktranslate with get_full_name=last.taken_by.get_full_name|default:last.taken_by.email %}par {{ get_full_name }}{% endblocktranslate %}{% else %} {% translate "(automatique)" %}{% endif %}{% translate ". Les indicateurs de risque portent sur les études validées en vigueur." %}</p>{% endif %}
 {% endblock %}

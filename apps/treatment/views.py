@@ -9,6 +9,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponseRedirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
@@ -44,7 +45,7 @@ class MeasureMixin(OrganizationAccessMixin):
         if not hasattr(self, "_measure"):
             measure = selectors.get_measure(self.organization, self.kwargs["measure_id"])
             if measure is None:
-                raise Http404("Mesure introuvable.")
+                raise Http404(_("Mesure introuvable."))
             self._measure = measure
         return self._measure
 
@@ -169,7 +170,7 @@ class MeasureCreateView(_MeasureFormView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context.update(title="Nouvelle mesure", cancel_url=plan_url(self.organization))
+        context.update(title=_("Nouvelle mesure"), cancel_url=plan_url(self.organization))
         return context
 
     def form_valid(self, form):
@@ -178,7 +179,9 @@ class MeasureCreateView(_MeasureFormView):
         except services.MeasureError as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, f"La mesure {measure.reference} a été créée.")
+        messages.success(
+            self.request, _("La mesure %(ref)s a été créée.") % {"ref": measure.reference}
+        )
         return HttpResponseRedirect(
             reverse(
                 "treatment:detail",
@@ -194,7 +197,7 @@ class MeasureUpdateView(MeasureMixin, _MeasureFormView):
 
     def get(self, request, *args, **kwargs):
         if self.get_measure().is_archived:
-            messages.error(request, "Cette mesure est archivée. Restaurez-la d'abord.")
+            messages.error(request, _("Cette mesure est archivée. Restaurez-la d'abord."))
             return HttpResponseRedirect(self.measure_url())
         return super().get(request, *args, **kwargs)
 
@@ -207,7 +210,8 @@ class MeasureUpdateView(MeasureMixin, _MeasureFormView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(
-            title=f"Modifier {self.get_measure().reference}", cancel_url=self.measure_url()
+            title=_("Modifier %(ref)s") % {"ref": self.get_measure().reference},
+            cancel_url=self.measure_url(),
         )
         return context
 
@@ -220,7 +224,8 @@ class MeasureUpdateView(MeasureMixin, _MeasureFormView):
             form.add_error(None, str(error))
             return self.form_invalid(form)
         messages.success(
-            self.request, f"La mesure {self.get_measure().reference} a été enregistrée."
+            self.request,
+            _("La mesure %(ref)s a été enregistrée.") % {"ref": self.get_measure().reference},
         )
         return HttpResponseRedirect(self.measure_url())
 
@@ -253,7 +258,8 @@ class MeasureProgressView(MeasureMixin, FormView):
             form.add_error(None, str(error))
             return self.form_invalid(form)
         messages.success(
-            self.request, f"L'avancement de {self.get_measure().reference} a été enregistré."
+            self.request,
+            _("L'avancement de %(ref)s a été enregistré.") % {"ref": self.get_measure().reference},
         )
         return HttpResponseRedirect(self.measure_url())
 
@@ -272,8 +278,12 @@ class MeasureArchiveView(MeasureMixin, View):
         except services.MeasureError as error:
             messages.error(request, str(error))
         else:
-            verb = "archivée" if self.archived else "restaurée"
-            messages.success(request, f"La mesure {measure.reference} a été {verb}.")
+            text = (
+                _("La mesure %(ref)s a été archivée.")
+                if self.archived
+                else _("La mesure %(ref)s a été restaurée.")
+            )
+            messages.success(request, text % {"ref": measure.reference})
         return HttpResponseRedirect(self.measure_url())
 
 
@@ -343,7 +353,7 @@ class _AcceptanceRiskMixin(OrganizationAccessMixin):
         if not hasattr(self, "_risk"):
             risk = selectors.get_risk_for_acceptance(self.organization, self.kwargs["risk_id"])
             if risk is None:
-                raise Http404("Risque introuvable.")
+                raise Http404(_("Risque introuvable."))
             self._risk = describe_acceptance(risk, timezone.localdate())
         return self._risk
 
@@ -376,7 +386,7 @@ class AcceptRiskView(_AcceptanceRiskMixin, FormView):
     def get(self, request, *args, **kwargs):
         if self.get_risk().evaluation is None:
             messages.error(
-                request, "Ce risque n'est pas encore évalué : il ne peut pas être accepté."
+                request, _("Ce risque n'est pas encore évalué : il ne peut pas être accepté.")
             )
             return HttpResponseRedirect(self.history_url())
         return super().get(request, *args, **kwargs)
@@ -399,6 +409,7 @@ class AcceptRiskView(_AcceptanceRiskMixin, FormView):
             form.add_error(None, str(error))
             return self.form_invalid(form)
         messages.success(
-            self.request, f"Le risque {self.get_risk().reference} a été formellement accepté."
+            self.request,
+            _("Le risque %(ref)s a été formellement accepté.") % {"ref": self.get_risk().reference},
         )
         return HttpResponseRedirect(self.history_url())

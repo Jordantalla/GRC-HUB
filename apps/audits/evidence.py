@@ -24,6 +24,7 @@ from pathlib import PurePosixPath
 
 from django.conf import settings
 from django.core.files.storage import FileSystemStorage
+from django.utils.translation import gettext_lazy as _
 
 MAX_SIZE = 10 * 1024 * 1024  # 10 Mo (EF-73 CA1)
 MAX_ZIP_ENTRIES = 5000  # un document bureautique en compte quelques dizaines
@@ -39,34 +40,34 @@ class Kind:
 
 KINDS: dict[str, Kind] = {
     "PDF": Kind("PDF", "application/pdf", frozenset({".pdf"})),
-    "PNG": Kind("Image PNG", "image/png", frozenset({".png"})),
-    "JPEG": Kind("Image JPEG", "image/jpeg", frozenset({".jpg", ".jpeg"})),
-    "TEXT": Kind("Texte", "text/plain", frozenset({".txt", ".csv", ".log", ".md"})),
+    "PNG": Kind(_("Image PNG"), "image/png", frozenset({".png"})),
+    "JPEG": Kind(_("Image JPEG"), "image/jpeg", frozenset({".jpg", ".jpeg"})),
+    "TEXT": Kind(_("Texte"), "text/plain", frozenset({".txt", ".csv", ".log", ".md"})),
     "DOCX": Kind(
-        "Document Word",
+        _("Document Word"),
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         frozenset({".docx"}),
     ),
     "XLSX": Kind(
-        "Classeur Excel",
+        _("Classeur Excel"),
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         frozenset({".xlsx"}),
     ),
     "PPTX": Kind(
-        "Présentation PowerPoint",
+        _("Présentation PowerPoint"),
         "application/vnd.openxmlformats-officedocument.presentationml.presentation",
         frozenset({".pptx"}),
     ),
     "ODT": Kind(
-        "Texte OpenDocument", "application/vnd.oasis.opendocument.text", frozenset({".odt"})
+        _("Texte OpenDocument"), "application/vnd.oasis.opendocument.text", frozenset({".odt"})
     ),  # fmt: skip
     "ODS": Kind(
-        "Classeur OpenDocument",
+        _("Classeur OpenDocument"),
         "application/vnd.oasis.opendocument.spreadsheet",
         frozenset({".ods"}),
     ),  # fmt: skip
     "ODP": Kind(
-        "Présentation OpenDocument",
+        _("Présentation OpenDocument"),
         "application/vnd.oasis.opendocument.presentation",
         frozenset({".odp"}),
     ),  # fmt: skip
@@ -173,16 +174,17 @@ def inspect(upload) -> Inspected:
     extension = PurePosixPath(name).suffix.lower()
     if not name or extension not in ACCEPTED_EXTENSIONS:
         raise InvalidFile(
-            "Type de fichier non accepté. Formats acceptés : " + ", ".join(ACCEPTED_EXTENSIONS)
+            _("Type de fichier non accepté. Formats acceptés : %(formats)s")
+            % {"formats": ", ".join(ACCEPTED_EXTENSIONS)}
         )
     if upload.size == 0:
-        raise InvalidFile("Le fichier est vide.")
+        raise InvalidFile(_("Le fichier est vide."))
     if upload.size > MAX_SIZE:
-        raise InvalidFile("Le fichier dépasse la taille maximale de 10 Mo.")
+        raise InvalidFile(_("Le fichier dépasse la taille maximale de 10 Mo."))
     kind = _detect(upload)
     if kind is None or extension not in KINDS[kind].extensions:
         raise InvalidFile(
-            "Le contenu du fichier ne correspond pas à son extension ou à un format accepté."
+            _("Le contenu du fichier ne correspond pas à son extension ou à un format accepté.")
         )
     sha256 = _sha256(upload)
     upload.seek(0)
@@ -214,7 +216,7 @@ def new_storage_name(organization_id) -> str:
 def check_storage_name(name: str) -> str:
     """Défense en profondeur : seul un nom produit par new_storage_name est ouvert."""
     if not _STORAGE_NAME.fullmatch(name):  # fullmatch : pas de « \n » final toléré
-        raise InvalidFile("Nom de stockage invalide.")
+        raise InvalidFile(_("Nom de stockage invalide."))
     return name
 
 

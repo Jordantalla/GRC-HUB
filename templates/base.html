@@ -6,7 +6,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Plateforme GRC{% endblock %} · Plateforme GRC</title>
+    <title>{% block title %}{% translate "Plateforme GRC" %}{% endblock %} · {% translate "Plateforme GRC" %}</title>
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
     {# Configuration de htmx durcie pour la sécurité :                                         #}
     {#  - allowEval / allowScriptTags : false -> htmx n'exécute jamais de code reçu ou écrit     #}
@@ -22,10 +22,10 @@
 </head>
 <body>
     {# Lien d'évitement : permet aux utilisateurs du clavier de sauter directement au contenu (WCAG 2.4.1). #}
-    <a class="skip-link" href="#contenu">Aller au contenu principal</a>
+    <a class="skip-link" href="#contenu">{% translate "Aller au contenu principal" %}</a>
 
     <header class="topbar">
-        <a class="brand" href="{% url 'home' %}">Plateforme <strong>GRC</strong></a>
+        <a class="brand" href="{% url 'home' %}">{% translate "Plateforme" %} <strong>GRC</strong></a>
         <div class="topbar-end">
         {# Sélecteur de langue : POST + jeton CSRF ; propose l'autre langue, nommée dans sa langue (lang). #}
         <form method="post" action="{% url 'set_language' %}" class="inline-form lang-switch">
@@ -38,14 +38,14 @@
             {% endif %}
         </form>
         {% if user.is_authenticated %}
-            <nav class="topbar-nav" aria-label="Compte">
+            <nav class="topbar-nav" aria-label="{% translate "Compte" %}">
                 <span class="topbar-user">{{ user.get_full_name }}</span>
-                <a href="{% url 'mfa_index' %}">Double authentification</a>
-                <a href="{% url 'account_change_password' %}">Mot de passe</a>
+                <a href="{% url 'mfa_index' %}">{% translate "Double authentification" %}</a>
+                <a href="{% url 'account_change_password' %}">{% translate "Mot de passe" %}</a>
                 {# Déconnexion par POST (et non par simple lien) : protège contre la déconnexion forcée par un site tiers. #}
                 <form method="post" action="{% url 'account_logout' %}" class="inline-form">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-ghost">Se déconnecter</button>
+                    <button type="submit" class="btn btn-ghost">{% translate "Se déconnecter" %}</button>
                 </form>
             </nav>
         {% endif %}

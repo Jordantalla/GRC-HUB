@@ -16,6 +16,7 @@ from decimal import Decimal
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import ProtectedError
+from django.utils.translation import gettext as _
 
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
@@ -66,24 +67,24 @@ def _check_relations(kind: ItemKind, study: RiskStudy, data: dict) -> None:
     for field in kind.foreign_keys:
         related = data.get(field)
         if related is not None and related.study_id != study.id:
-            raise PermissionDenied("Élément lié appartenant à une autre étude.")
+            raise PermissionDenied(_("Élément lié appartenant à une autre étude."))
     for field in kind.many_to_many:
         for related in data.get(field) or []:
             if related.study_id != study.id:
-                raise PermissionDenied("Élément lié appartenant à une autre étude.")
+                raise PermissionDenied(_("Élément lié appartenant à une autre étude."))
 
 
 def _check_feared_event(data: dict) -> None:
     gravity = data.get("gravity")
     if isinstance(gravity, bool) or not isinstance(gravity, int):
-        raise StudyError("La gravité doit être un niveau de l'échelle (G1 à G4).")
+        raise StudyError(_("La gravité doit être un niveau de l'échelle (G1 à G4)."))
     if not 1 <= gravity <= LEVEL_COUNT:
-        raise StudyError("La gravité doit être un niveau de l'échelle (G1 à G4).")
+        raise StudyError(_("La gravité doit être un niveau de l'échelle (G1 à G4)."))
     categories = data.get("impact_categories") or []
     if not isinstance(categories, list) or not set(categories) <= set(ImpactCategory.values):
-        raise StudyError("Catégorie d'impact inconnue.")
+        raise StudyError(_("Catégorie d'impact inconnue."))
     if not categories:
-        raise StudyError("Indiquez au moins une catégorie d'impact.")
+        raise StudyError(_("Indiquez au moins une catégorie d'impact."))
     # Ordre stable et sans doublon, quel que soit l'ordre de saisie
     data["impact_categories"] = [c for c in ImpactCategory.values if c in categories]
 
@@ -97,21 +98,23 @@ def _check_levels(data: dict, fields, *, optional: bool = False) -> None:
         try:
             threat.check_level(value, field)
         except threat.ThreatError as error:
-            raise StudyError("Chaque cotation doit être un niveau de 1 à 4.") from error
+            raise StudyError(_("Chaque cotation doit être un niveau de 1 à 4.")) from error
 
 
 def _check_pair(study: RiskStudy, data: dict, item) -> None:
     """Atelier 2 : un couple RETENU doit être justifié ; il reste retenu s'il est utilisé."""
     _check_levels(data, ("motivation", "resources", "activity"))
     if not isinstance(data.get("retained"), bool):
-        raise StudyError("Indiquez si le couple est retenu.")
+        raise StudyError(_("Indiquez si le couple est retenu."))
     data["justification"] = (data.get("justification") or "").strip()
     if data["retained"] and not data["justification"]:
-        raise StudyError("Justifiez pourquoi ce couple est retenu.")
+        raise StudyError(_("Justifiez pourquoi ce couple est retenu."))
     if item is not None and not data["retained"] and item.scenarios.exists():
         raise StudyError(
-            "Ce couple est utilisé par des scénarios stratégiques : il doit rester retenu. "
-            "Modifiez ou supprimez d'abord ces scénarios."
+            _(
+                "Ce couple est utilisé par des scénarios stratégiques : il doit rester retenu. "
+                "Modifiez ou supprimez d'abord ces scénarios."
+            )
         )
 
 
@@ -122,7 +125,7 @@ def _check_stakeholder(study: RiskStudy, data: dict, item) -> None:
     filled = [data.get(field) is not None for field in RESIDUAL_CRITERIA]
     if any(filled) and not all(filled):
         raise StudyError(
-            "Cotation résiduelle incomplète : renseignez les quatre critères, ou aucun."
+            _("Cotation résiduelle incomplète : renseignez les quatre critères, ou aucun.")
         )
 
 
@@ -130,17 +133,17 @@ def _check_scenario(study: RiskStudy, data: dict, item) -> None:
     """Atelier 3 : un scénario part d'un couple SR/OV RETENU à l'atelier 2."""
     pair = data.get("risk_origin_pair")
     if pair is not None and not pair.retained:
-        raise StudyError("Choisissez un couple source de risque / objectif visé retenu.")
+        raise StudyError(_("Choisissez un couple source de risque / objectif visé retenu."))
 
 
 def _check_operational(study: RiskStudy, data: dict, item) -> None:
     """Atelier 4 : vraisemblance V1 à V4, toujours justifiée (EF-23 CA2)."""
     value = data.get("likelihood")
     if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= LEVEL_COUNT:
-        raise StudyError("La vraisemblance doit être un niveau de l'échelle (V1 à V4).")
+        raise StudyError(_("La vraisemblance doit être un niveau de l'échelle (V1 à V4)."))
     data["likelihood_justification"] = (data.get("likelihood_justification") or "").strip()
     if not data["likelihood_justification"]:
-        raise StudyError("Justifiez la vraisemblance de ce scénario opérationnel.")
+        raise StudyError(_("Justifiez la vraisemblance de ce scénario opérationnel."))
 
 
 # Règles propres à certains types, appliquées après les contrôles communs.
@@ -159,10 +162,10 @@ def _check_baseline(study: RiskStudy, data: dict, item) -> None:
         pk=assessment.pk, organization_id=study.organization_id
     ).first()
     if assessment is None:
-        raise PermissionDenied("Évaluation appartenant à une autre organisation.")
+        raise PermissionDenied(_("Évaluation appartenant à une autre organisation."))
     already_linked = item is not None and item.assessment_id == assessment.pk
     if assessment.is_archived and not already_linked:
-        raise StudyError("Cette évaluation est archivée : choisissez une évaluation active.")
+        raise StudyError(_("Cette évaluation est archivée : choisissez une évaluation active."))
 
 
 _RULES = {
@@ -191,7 +194,9 @@ def _check_unique(kind: ItemKind, study: RiskStudy, data: dict, exclude=None) ->
     for values in others.values_list(*fields):
         if tuple(str(v).casefold() for v in values) == wanted:
             label = " → ".join(str(data.get(f, "")).strip() for f in fields)
-            raise StudyError(f"Un élément « {label} » existe déjà dans cette étude.")
+            raise StudyError(
+                _("Un élément « %(label)s » existe déjà dans cette étude.") % {"label": label}
+            )
 
 
 def _full_clean(item) -> None:
@@ -322,9 +327,11 @@ def delete_item(*, actor: Membership, study: RiskStudy, kind: ItemKind, item) ->
     except ProtectedError as error:
         users = sorted({str(obj) for obj in error.protected_objects})[:5]
         raise StudyError(
-            f"Impossible de supprimer « {description} » : cet élément est encore utilisé par "
-            + ", ".join(f"« {u} »" for u in users)
-            + ". Modifiez ou supprimez d'abord ces éléments."
+            _(
+                "Impossible de supprimer « %(item)s » : cet élément est encore utilisé par "
+                "%(users)s. Modifiez ou supprimez d'abord ces éléments."
+            )
+            % {"item": description, "users": ", ".join(f"« {u} »" for u in users)}
         ) from error
 
 
@@ -420,7 +427,7 @@ def sync_register(*, actor: Membership, study: RiskStudy) -> dict:
     scenarios, risks = register_inputs(study)  # étude déjà verrouillée
     plan = plan_register_sync(scenario_inputs(scenarios), risks)
     if not plan.has_changes:
-        raise StudyError("Le registre est déjà à jour.")
+        raise StudyError(_("Le registre est déjà à jour."))
 
     by_id = {scenario.pk: scenario for scenario in scenarios}
     created, updated = [], []

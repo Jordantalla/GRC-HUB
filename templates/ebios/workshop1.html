@@ -1,61 +1,62 @@
 {% extends "base.html" %}
-{% block title %}Atelier 1 — {{ study }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with study=study %}Atelier 1 — {{ study }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a> ›
-       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> › Atelier 1</p>
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">{% translate "Études de risques" %}</a> ›
+       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> {% translate "› Atelier 1" %}</p>
     {% include "ebios/_workshop_nav.html" %}
-    <h1>Atelier 1 — Cadrage et socle de sécurité</h1>
+    <h1>{% translate "Atelier 1 — Cadrage et socle de sécurité" %}</h1>
 
     {% if not study.is_editable %}
-        <div class="alert alert-info"><p><span class="alert-label">Lecture seule :</span> cette étude est validée ou archivée.</p></div>
+        <div class="alert alert-info"><p><span class="alert-label">{% translate "Lecture seule :" %}</span> {% translate "cette étude est validée ou archivée." %}</p></div>
     {% endif %}
 
     {% include "ebios/_completeness.html" %}
 
-    <nav aria-label="Sections de l'atelier" class="section-nav">
-        <a href="#missions">Missions</a> · <a href="#valeurs-metier">Valeurs métier</a> ·
-        <a href="#biens-supports">Biens supports</a> · <a href="#evenements-redoutes">Événements redoutés</a> ·
-        <a href="#socle">Socle de sécurité</a>
+    <nav aria-label="{% translate "Sections de l'atelier" %}" class="section-nav">
+        <a href="#missions">{% translate "Missions" %}</a> · <a href="#valeurs-metier">{% translate "Valeurs métier" %}</a> ·
+        <a href="#biens-supports">{% translate "Biens supports" %}</a> · <a href="#evenements-redoutes">{% translate "Événements redoutés" %}</a> ·
+        <a href="#socle">{% translate "Socle de sécurité" %}</a>
     </nav>
 
     {# ------------------------------------------------------------------ #}
-    {% include "ebios/_section_header.html" with slug="missions" title="Missions" %}
+    {% include "ebios/_section_header.html" with slug="missions" title=_("Missions") %}
     {% if missions %}
         <div class="table-wrapper"><table>
-            <caption class="visually-hidden">Missions</caption>
-            <thead><tr><th scope="col">Mission</th><th scope="col">Description</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <caption class="visually-hidden">{% translate "Missions" %}</caption>
+            <thead><tr><th scope="col">{% translate "Mission" %}</th><th scope="col">{% translate "Description" %}</th><th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th></tr></thead>
             <tbody>{% for item in missions %}<tr>
                 <td>{{ item.name }}</td>
                 <td class="prewrap">{{ item.description|default:"—" }}</td>
                 <td>{% include "ebios/_row_actions.html" with slug="missions" %}</td>
             </tr>{% endfor %}</tbody>
         </table></div>
-    {% else %}{% include "ebios/_empty.html" with text="Aucune mission pour le moment." %}{% endif %}
+    {% else %}{% include "ebios/_empty.html" with text=_("Aucune mission pour le moment.") %}{% endif %}
 
     {# ------------------------------------------------------------------ #}
-    {% include "ebios/_section_header.html" with slug="valeurs-metier" title="Valeurs métier" %}
+    {% include "ebios/_section_header.html" with slug="valeurs-metier" title=_("Valeurs métier") %}
     {% if business_values %}
         <div class="table-wrapper"><table>
-            <caption class="visually-hidden">Valeurs métier</caption>
-            <thead><tr><th scope="col">Valeur métier</th><th scope="col">Nature</th><th scope="col">Responsable</th><th scope="col">Mission</th><th scope="col">Biens supports</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <caption class="visually-hidden">{% translate "Valeurs métier" %}</caption>
+            <thead><tr><th scope="col">{% translate "Valeur métier" %}</th><th scope="col">{% translate "Nature" %}</th><th scope="col">{% translate "Responsable" %}</th><th scope="col">{% translate "Mission" %}</th><th scope="col">{% translate "Biens supports" %}</th><th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th></tr></thead>
             <tbody>{% for item in business_values %}<tr>
                 <td>{{ item.name }}</td>
                 <td>{{ item.get_nature_display }}</td>
                 <td>{{ item.owner }}</td>
                 <td>{{ item.mission|default:"—" }}</td>
-                <td>{% for asset in item.supporting_assets.all %}{{ asset }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="badge badge-warning">Aucun</span>{% endfor %}</td>
+                <td>{% for asset in item.supporting_assets.all %}{{ asset }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="badge badge-warning">{% translate "Aucun" %}</span>{% endfor %}</td>
                 <td>{% include "ebios/_row_actions.html" with slug="valeurs-metier" %}</td>
             </tr>{% endfor %}</tbody>
         </table></div>
-    {% else %}{% include "ebios/_empty.html" with text="Aucune valeur métier pour le moment." %}{% endif %}
+    {% else %}{% include "ebios/_empty.html" with text=_("Aucune valeur métier pour le moment.") %}{% endif %}
 
     {# ------------------------------------------------------------------ #}
-    {% include "ebios/_section_header.html" with slug="biens-supports" title="Biens supports" %}
+    {% include "ebios/_section_header.html" with slug="biens-supports" title=_("Biens supports") %}
     {% if supporting_assets %}
         <div class="table-wrapper"><table>
-            <caption class="visually-hidden">Biens supports</caption>
-            <thead><tr><th scope="col">Bien support</th><th scope="col">Type</th><th scope="col">Responsable</th><th scope="col">Valeurs métier supportées</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <caption class="visually-hidden">{% translate "Biens supports" %}</caption>
+            <thead><tr><th scope="col">{% translate "Bien support" %}</th><th scope="col">{% translate "Type" %}</th><th scope="col">{% translate "Responsable" %}</th><th scope="col">{% translate "Valeurs métier supportées" %}</th><th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th></tr></thead>
             <tbody>{% for item in supporting_assets %}<tr>
                 <td>{{ item.name }}</td>
                 <td>{{ item.get_asset_type_display }}</td>
@@ -64,14 +65,14 @@
                 <td>{% include "ebios/_row_actions.html" with slug="biens-supports" %}</td>
             </tr>{% endfor %}</tbody>
         </table></div>
-    {% else %}{% include "ebios/_empty.html" with text="Aucun bien support pour le moment." %}{% endif %}
+    {% else %}{% include "ebios/_empty.html" with text=_("Aucun bien support pour le moment.") %}{% endif %}
 
     {# ------------------------------------------------------------------ #}
-    {% include "ebios/_section_header.html" with slug="evenements-redoutes" title="Événements redoutés" %}
+    {% include "ebios/_section_header.html" with slug="evenements-redoutes" title=_("Événements redoutés") %}
     {% if feared_events %}
         <div class="table-wrapper"><table>
-            <caption class="visually-hidden">Événements redoutés, du plus grave au moins grave</caption>
-            <thead><tr><th scope="col">Valeur métier</th><th scope="col">Critère</th><th scope="col">Événement redouté</th><th scope="col">Impacts</th><th scope="col">Gravité</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <caption class="visually-hidden">{% translate "Événements redoutés, du plus grave au moins grave" %}</caption>
+            <thead><tr><th scope="col">{% translate "Valeur métier" %}</th><th scope="col">{% translate "Critère" %}</th><th scope="col">{% translate "Événement redouté" %}</th><th scope="col">{% translate "Impacts" %}</th><th scope="col">{% translate "Gravité" %}</th><th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th></tr></thead>
             <tbody>{% for item in feared_events %}<tr>
                 <td>{{ item.business_value }}</td>
                 <td>{{ item.get_criterion_display }}</td>
@@ -82,29 +83,29 @@
             </tr>{% endfor %}</tbody>
         </table></div>
     {% else %}
-        {% if business_values %}{% include "ebios/_empty.html" with text="Aucun événement redouté pour le moment." %}
-        {% else %}{% include "ebios/_empty.html" with text="Identifiez d'abord les valeurs métier : chaque événement redouté porte sur l'une d'elles." %}{% endif %}
+        {% if business_values %}{% include "ebios/_empty.html" with text=_("Aucun événement redouté pour le moment.") %}
+        {% else %}{% include "ebios/_empty.html" with text=_("Identifiez d'abord les valeurs métier : chaque événement redouté porte sur l'une d'elles.") %}{% endif %}
     {% endif %}
 
     {# ------------------------------------------------------------------ #}
-    {% include "ebios/_section_header.html" with slug="socle" title="Socle de sécurité" %}
+    {% include "ebios/_section_header.html" with slug="socle" title=_("Socle de sécurité") %}
     {% if baseline %}
         <div class="table-wrapper"><table>
-            <caption class="visually-hidden">Référentiels du socle de sécurité</caption>
-            <thead><tr><th scope="col">Référentiel</th><th scope="col">Type</th><th scope="col">État d'application</th><th scope="col">Écarts</th><th scope="col">Évaluation de conformité</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <caption class="visually-hidden">{% translate "Référentiels du socle de sécurité" %}</caption>
+            <thead><tr><th scope="col">{% translate "Référentiel" %}</th><th scope="col">{% translate "Type" %}</th><th scope="col">{% translate "État d'application" %}</th><th scope="col">{% translate "Écarts" %}</th><th scope="col">{% translate "Évaluation de conformité" %}</th><th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th></tr></thead>
             <tbody>{% for item in baseline %}<tr>
                 <td>{{ item.name }}</td>
                 <td>{{ item.get_baseline_type_display }}</td>
                 <td>{% if item.application_status == "APPLIED" %}<span class="badge badge-ok">{% elif item.application_status == "PARTIAL" %}<span class="badge badge-warning">{% else %}<span class="badge badge-danger">{% endif %}{{ item.get_application_status_display }}</span></td>
                 <td class="prewrap">{{ item.gaps|default:"—" }}</td>
-                <td>{% if item.compliance %}<a href="{% url 'compliance:detail' org_id=organization.id assessment_id=item.assessment_id %}">{{ item.assessment.name }}</a>{% if item.assessment.is_archived %} <span class="muted">(archivée)</span>{% endif %}
-                    <br><span class="small">Taux : {{ item.rate_text }} — {{ item.compliance.assessed }} / {{ item.compliance.total }} évaluées</span>
-                    <br><span class="small">{% if item.gap_count %}{{ item.gap_count }} exigence{{ item.gap_count|pluralize }} en écart{% else %}Aucun écart constaté{% endif %}</span>
-                {% else %}<span class="muted">Non reliée</span>{% endif %}</td>
+                <td>{% if item.compliance %}<a href="{% url 'compliance:detail' org_id=organization.id assessment_id=item.assessment_id %}">{{ item.assessment.name }}</a>{% if item.assessment.is_archived %} <span class="muted">{% translate "(archivée)" %}</span>{% endif %}
+                    <br><span class="small">{% blocktranslate with rate_text=item.rate_text assessed=item.compliance.assessed total=item.compliance.total %}Taux : {{ rate_text }} — {{ assessed }} / {{ total }} évaluées{% endblocktranslate %}</span>
+                    <br><span class="small">{% if item.gap_count %}{% blocktranslate with gap_count=item.gap_count gap_count2=item.gap_count|pluralize %}{{ gap_count }} exigence{{ gap_count2 }} en écart{% endblocktranslate %}{% else %}{% translate "Aucun écart constaté" %}{% endif %}</span>
+                {% else %}<span class="muted">{% translate "Non reliée" %}</span>{% endif %}</td>
                 <td>{% include "ebios/_row_actions.html" with slug="socle" %}</td>
             </tr>{% endfor %}</tbody>
         </table></div>
-    {% else %}{% include "ebios/_empty.html" with text="Aucun référentiel pour le moment." %}{% endif %}
+    {% else %}{% include "ebios/_empty.html" with text=_("Aucun référentiel pour le moment.") %}{% endif %}
 
-    <p class="form-actions"><a class="btn" href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">← Retour à l'étude</a></p>
+    <p class="form-actions"><a class="btn" href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{% translate "← Retour à l'étude" %}</a></p>
 {% endblock %}

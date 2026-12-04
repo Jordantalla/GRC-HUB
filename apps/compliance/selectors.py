@@ -6,6 +6,7 @@ Les référentiels, eux, sont communs à toutes les organisations.
 from dataclasses import dataclass
 
 from django.db.models import Prefetch, Q, QuerySet
+from django.utils.translation import gettext as _
 
 from apps.organizations.models import Organization
 from apps.treatment.models import SecurityMeasure
@@ -127,8 +128,8 @@ def parts_of(themes: list[ThemeView]) -> list[PartView]:
     if not groups[True] or not groups[False]:
         return []
     return [
-        PartView("Système de management (clauses 4 à 10)", rates.summarize(groups[True])),
-        PartView("Mesures de sécurité (annexe A)", rates.summarize(groups[False])),
+        PartView(_("Système de management (clauses 4 à 10)"), rates.summarize(groups[True])),
+        PartView(_("Mesures de sécurité (annexe A)"), rates.summarize(groups[False])),
     ]
 
 

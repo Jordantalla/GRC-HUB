@@ -9,6 +9,7 @@ d'une erreur affichée sous le bon champ).
 
 from django import forms
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from apps.organizations.models import Membership
 from apps.risk_core.models import Risk
@@ -41,12 +42,12 @@ class _AmountField(forms.DecimalField):
 
 def _progress_field():
     return forms.IntegerField(
-        label="Avancement (%)",
+        label=_("Avancement (%)"),
         required=False,
         min_value=0,
         max_value=100,
         widget=forms.NumberInput(attrs={"step": 5}),
-        help_text="Calculé automatiquement : 0 % si « À faire », 100 % si « Terminée ».",
+        help_text=_("Calculé automatiquement : 0 % si « À faire », 100 % si « Terminée »."),
     )
 
 
@@ -58,11 +59,11 @@ class _ProgressMixin:
         status = cleaned.get("status")
         if status in (MeasureStatus.IN_PROGRESS, MeasureStatus.ABANDONED):
             if cleaned.get("progress") is None:
-                self.add_error("progress", "Indiquez l'avancement (de 0 à 100 %).")
+                self.add_error("progress", _("Indiquez l'avancement (de 0 à 100 %)."))
         else:
             cleaned["progress"] = 0  # normalisé par le service (0 ou 100)
         if status == MeasureStatus.ABANDONED and not cleaned.get("progress_note", "").strip():
-            self.add_error("progress_note", "Expliquez pourquoi la mesure est abandonnée.")
+            self.add_error("progress_note", _("Expliquez pourquoi la mesure est abandonnée."))
         return cleaned
 
 
@@ -70,48 +71,48 @@ class MeasureForm(_ProgressMixin, forms.Form):
     """Définition d'une mesure (EF-30 CA1, CA2) par le RSSI ou le risk manager."""
 
     section_layout = [
-        ("Mesure", ("title", "description", "measure_type")),
-        ("Pilotage", ("owner", "due_date", "estimated_cost")),
-        ("Avancement", ("status", "progress", "progress_note")),
-        ("Risques couverts", ("risks",)),
+        (_("Mesure"), ("title", "description", "measure_type")),
+        (_("Pilotage"), ("owner", "due_date", "estimated_cost")),
+        (_("Avancement"), ("status", "progress", "progress_note")),
+        (_("Risques couverts"), ("risks",)),
     ]
 
     title = forms.CharField(
-        label="Intitulé",
+        label=_("Intitulé"),
         max_length=200,
-        help_text="Exemple : « Sauvegardes hors ligne du dossier patient ».",
+        help_text=_("Exemple : « Sauvegardes hors ligne du dossier patient »."),
     )
     description = forms.CharField(
-        label="Description", required=False, max_length=4000, widget=TEXTAREA
+        label=_("Description"), required=False, max_length=4000, widget=TEXTAREA
     )
-    measure_type = forms.ChoiceField(label="Type", choices=MeasureType.choices)
+    measure_type = forms.ChoiceField(label=_("Type"), choices=MeasureType.choices)
     owner = _OwnerChoice(
-        label="Responsable",
+        label=_("Responsable"),
         queryset=Membership.objects.none(),
-        empty_label="— Choisir —",
-        help_text="Le responsable retrouve la mesure dans « Mes actions ».",
+        empty_label=_("— Choisir —"),
+        help_text=_("Le responsable retrouve la mesure dans « Mes actions »."),
     )
-    due_date = forms.DateField(label="Échéance", widget=forms.DateInput(attrs={"type": "date"}))
+    due_date = forms.DateField(label=_("Échéance"), widget=forms.DateInput(attrs={"type": "date"}))
     estimated_cost = _AmountField(
-        label="Coût estimé (€)",
+        label=_("Coût estimé (€)"),
         required=False,
         min_value=0,
         max_digits=12,
         decimal_places=2,
         localize=True,
-        help_text="Facultatif. Exemple : 1 500,50.",
+        help_text=_("Facultatif. Exemple : 1 500,50."),
     )
-    status = forms.ChoiceField(label="Statut", choices=MeasureStatus.choices)
+    status = forms.ChoiceField(label=_("Statut"), choices=MeasureStatus.choices)
     progress = _progress_field()
     progress_note = forms.CharField(
-        label="Commentaire d'avancement", required=False, max_length=4000, widget=TEXTAREA
+        label=_("Commentaire d'avancement"), required=False, max_length=4000, widget=TEXTAREA
     )
     risks = _RiskChoice(
-        label="Risques couverts",
+        label=_("Risques couverts"),
         required=False,
         queryset=Risk.objects.none(),
         widget=forms.CheckboxSelectMultiple,
-        help_text="Risques des études non archivées de l'organisation.",
+        help_text=_("Risques des études non archivées de l'organisation."),
     )
 
     def __init__(self, *args, organization, measure=None, **kwargs):
@@ -143,14 +144,14 @@ class MeasureForm(_ProgressMixin, forms.Form):
 class ProgressForm(_ProgressMixin, forms.Form):
     """Mise à jour de l'avancement par le responsable (EF-30 CA3)."""
 
-    status = forms.ChoiceField(label="Statut", choices=MeasureStatus.choices)
+    status = forms.ChoiceField(label=_("Statut"), choices=MeasureStatus.choices)
     progress = _progress_field()
     progress_note = forms.CharField(
-        label="Commentaire d'avancement",
+        label=_("Commentaire d'avancement"),
         required=False,
         max_length=4000,
         widget=TEXTAREA,
-        help_text="Ce qui a été fait, ce qui bloque. Obligatoire en cas d'abandon.",
+        help_text=_("Ce qui a été fait, ce qui bloque. Obligatoire en cas d'abandon."),
     )
 
 
@@ -158,24 +159,27 @@ class PlanFilterForm(forms.Form):
     """Filtres et tri du plan, transmis dans l'adresse (GET)."""
 
     SORTS = [
-        ("due_date", "Échéance"),
-        ("number", "Référence"),
-        ("progress", "Avancement (le plus faible d'abord)"),
-        ("status", "Statut"),
+        ("due_date", _("Échéance")),
+        ("number", _("Référence")),
+        ("progress", _("Avancement (le plus faible d'abord)")),
+        ("status", _("Statut")),
     ]
-    status = forms.ChoiceField(label="Statut", required=False)
+    status = forms.ChoiceField(label=_("Statut"), required=False)
     owner = forms.ModelChoiceField(
-        label="Responsable", required=False, queryset=Membership.objects.none(), empty_label="Tous"
+        label=_("Responsable"),
+        required=False,
+        queryset=Membership.objects.none(),
+        empty_label=_("Tous"),
     )
-    measure_type = forms.ChoiceField(label="Type", required=False)
-    sort = forms.ChoiceField(label="Trier par", required=False, choices=SORTS)
-    overdue = forms.BooleanField(label="En retard uniquement", required=False)
-    archived = forms.BooleanField(label="Mesures archivées", required=False)
+    measure_type = forms.ChoiceField(label=_("Type"), required=False)
+    sort = forms.ChoiceField(label=_("Trier par"), required=False, choices=SORTS)
+    overdue = forms.BooleanField(label=_("En retard uniquement"), required=False)
+    archived = forms.BooleanField(label=_("Mesures archivées"), required=False)
 
     def __init__(self, *args, organization, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["status"].choices = [("", "Tous"), *MeasureStatus.choices]
-        self.fields["measure_type"].choices = [("", "Tous"), *MeasureType.choices]
+        self.fields["status"].choices = [("", _("Tous")), *MeasureStatus.choices]
+        self.fields["measure_type"].choices = [("", _("Tous")), *MeasureType.choices]
         self.fields["owner"].queryset = (
             Membership.objects.filter(organization=organization, assigned_measures__isnull=False)
             .distinct()
@@ -189,43 +193,47 @@ class AcceptanceForm(forms.Form):
     """Acceptation formelle d'un risque par le RSSI (EF-31 CA2-CA3)."""
 
     review_date = forms.DateField(
-        label="Date de revue",
+        label=_("Date de revue"),
         widget=forms.DateInput(attrs={"type": "date"}),
-        help_text="Date à laquelle l'acceptation devra être réexaminée (au plus 3 ans).",
+        help_text=_("Date à laquelle l'acceptation devra être réexaminée (au plus 3 ans)."),
     )
-    comment = forms.CharField(label="Commentaire", required=False, max_length=4000, widget=TEXTAREA)
+    comment = forms.CharField(
+        label=_("Commentaire"), required=False, max_length=4000, widget=TEXTAREA
+    )
     confirm = forms.BooleanField(
-        label="Je confirme accepter ce risque au nom de l'organisation, en connaissance de cause.",
-        error_messages={"required": "Cochez la case pour confirmer l'acceptation."},
+        label=_(
+            "Je confirme accepter ce risque au nom de l'organisation, en connaissance de cause."
+        ),
+        error_messages={"required": _("Cochez la case pour confirmer l'acceptation.")},
     )
 
     def __init__(self, *args, above_threshold: bool, **kwargs):
         super().__init__(*args, **kwargs)
         self.above_threshold = above_threshold
         if above_threshold:
-            self.fields["comment"].help_text = (
+            self.fields["comment"].help_text = _(
                 "Obligatoire : ce risque dépasse le seuil d'acceptation de l'étude. Expliquez "
                 "pourquoi il est accepté en l'état."
             )
         else:
-            self.fields["comment"].help_text = "Facultatif."
+            self.fields["comment"].help_text = _("Facultatif.")
 
     def clean(self):
         cleaned = super().clean()
         if self.above_threshold and not cleaned.get("comment", "").strip():
             self.add_error(
                 "comment",
-                "Ce risque dépasse le seuil d'acceptation : le commentaire est obligatoire.",
+                _("Ce risque dépasse le seuil d'acceptation : le commentaire est obligatoire."),
             )
         return cleaned
 
 
 class AcceptanceFilterForm(forms.Form):
     STATES = [
-        ("", "Tous"),
-        ("NONE", "Non acceptés"),
-        ("VALID", "Acceptés"),
-        ("REVIEW", "À réexaminer"),
+        ("", _("Tous")),
+        ("NONE", _("Non acceptés")),
+        ("VALID", _("Acceptés")),
+        ("REVIEW", _("À réexaminer")),
     ]
-    state = forms.ChoiceField(label="État", required=False, choices=STATES)
-    above = forms.BooleanField(label="Au-dessus du seuil uniquement", required=False)
+    state = forms.ChoiceField(label=_("État"), required=False, choices=STATES)
+    above = forms.BooleanField(label=_("Au-dessus du seuil uniquement"), required=False)

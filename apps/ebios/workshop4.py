@@ -3,6 +3,7 @@ Lecture de l'atelier 4 : scénarios opérationnels regroupés par scénario stra
 """
 
 from django.db.models import Prefetch
+from django.utils.translation import gettext as _
 
 from apps.risk_core.models import RiskStudy
 
@@ -17,13 +18,13 @@ def evaluate_completeness(
     has_strategic = bool(strategic_with_operational)
     has_operational = bool(operational_with_assets)
     return [
-        Check("Au moins un scénario opérationnel est décrit", has_operational),
+        Check(_("Au moins un scénario opérationnel est décrit"), has_operational),
         Check(
-            "Chaque scénario stratégique a au moins un scénario opérationnel",
+            _("Chaque scénario stratégique a au moins un scénario opérationnel"),
             has_strategic and all(strategic_with_operational),
         ),
         Check(
-            "Chaque scénario opérationnel vise au moins un bien support",
+            _("Chaque scénario opérationnel vise au moins un bien support"),
             has_operational and all(operational_with_assets),
         ),
     ]

@@ -1,1 +1,2 @@
-{% if level %}<span class="risk risk-{{ level }}">{% if level == "LOW" %}Faible{% elif level == "MODERATE" %}Modéré{% elif level == "HIGH" %}Élevé{% else %}Critique{% endif %}</span>{% else %}<span class="muted">Non évalué</span>{% endif %}
+{% load i18n %}
+{% if level %}<span class="risk risk-{{ level }}">{% if level == "LOW" %}{% translate "Faible" %}{% elif level == "MODERATE" %}{% translate "Modéré" %}{% elif level == "HIGH" %}{% translate "Élevé" %}{% else %}{% translate "Critique" %}{% endif %}</span>{% else %}<span class="muted">{% translate "Non évalué" %}</span>{% endif %}

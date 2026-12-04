@@ -11,6 +11,7 @@ import uuid
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from apps.organizations.models import Organization
 
@@ -26,11 +27,11 @@ class AppendOnlyQuerySet(models.QuerySet):
 class IndicatorSnapshot(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization = models.ForeignKey(
-        Organization, on_delete=models.PROTECT, related_name="+", verbose_name="organisation"
+        Organization, on_delete=models.PROTECT, related_name="+", verbose_name=_("organisation")
     )
-    period = models.DateField("mois")  # toujours le 1er du mois
-    values = models.JSONField("valeurs")
-    taken_at = models.DateTimeField("relevé le", auto_now_add=True)
+    period = models.DateField(_("mois"))  # toujours le 1er du mois
+    values = models.JSONField(_("valeurs"))
+    taken_at = models.DateTimeField(_("relevé le"), auto_now_add=True)
     # Vide : relevé automatique (commande capture_indicators).
     taken_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -38,14 +39,14 @@ class IndicatorSnapshot(models.Model):
         null=True,
         blank=True,
         related_name="+",
-        verbose_name="relevé par",
+        verbose_name=_("relevé par"),
     )
 
     objects = AppendOnlyQuerySet.as_manager()
 
     class Meta:
-        verbose_name = "relevé d'indicateurs"
-        verbose_name_plural = "relevés d'indicateurs"
+        verbose_name = _("relevé d'indicateurs")
+        verbose_name_plural = _("relevés d'indicateurs")
         ordering = ["-period"]
         constraints = [
             models.UniqueConstraint(

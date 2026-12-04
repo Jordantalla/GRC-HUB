@@ -14,6 +14,9 @@ from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
 
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
+
 from apps.risk_core.scales import LEVEL_COUNT
 
 # Seuils par défaut de la cartographie de menace. VALEURS INDICATIVES, choix de
@@ -32,7 +35,10 @@ class ThreatError(ValueError):
 def check_level(value, name: str) -> int:
     """Une cotation est un ENTIER de 1 à 4 (un booléen n'est pas accepté)."""
     if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= LEVEL_COUNT:
-        raise ThreatError(f"{name} : la cotation doit être un entier de 1 à {LEVEL_COUNT}.")
+        raise ThreatError(
+            _("%(name)s : la cotation doit être un entier de 1 à %(max)s.")
+            % {"name": name, "max": LEVEL_COUNT}
+        )
     return value
 
 
@@ -43,7 +49,12 @@ def check_level(value, name: str) -> int:
 # Score = motivation + ressources + activité (de 3 à 12). Choix de conception
 # INDICATIF : il aide à comparer les couples, la décision de les retenir reste
 # humaine et justifiée.
-RELEVANCE_LABELS = [(5, "Faible"), (8, "Moyenne"), (10, "Élevée"), (12, "Très élevée")]
+RELEVANCE_LABELS = [
+    (5, gettext_lazy("Faible")),
+    (8, gettext_lazy("Moyenne")),
+    (10, gettext_lazy("Élevée")),
+    (12, gettext_lazy("Très élevée")),
+]
 
 
 @dataclass(frozen=True)
@@ -55,14 +66,14 @@ class Relevance:
 
 def relevance(motivation: int, resources: int, activity: int) -> Relevance:
     score = (
-        check_level(motivation, "Motivation")
-        + check_level(resources, "Ressources")
-        + check_level(activity, "Activité")
+        check_level(motivation, _("Motivation"))
+        + check_level(resources, _("Ressources"))
+        + check_level(activity, _("Activité"))
     )
     for rank, (ceiling, label) in enumerate(RELEVANCE_LABELS, start=1):
         if score <= ceiling:
             return Relevance(score, label, rank)
-    raise AssertionError("inaccessible : le score est au plus 12")  # pragma: no cover
+    raise AssertionError(_("inaccessible : le score est au plus 12"))  # pragma: no cover
 
 
 # --------------------------------------------------------------------------- #
@@ -78,8 +89,8 @@ def threat_level(dependency: int, penetration: int, maturity: int, trust: int) -
     expose ; plus elle est mature en cybersécurité et digne de confiance, moins elle
     expose.
     """
-    exposure = check_level(dependency, "Dépendance") * check_level(penetration, "Pénétration")
-    reliability = check_level(maturity, "Maturité cyber") * check_level(trust, "Confiance")
+    exposure = check_level(dependency, _("Dépendance")) * check_level(penetration, _("Pénétration"))
+    reliability = check_level(maturity, _("Maturité cyber")) * check_level(trust, _("Confiance"))
     return Fraction(exposure, reliability)
 
 
@@ -88,18 +99,25 @@ class Zone:
     CONTROL = "CONTROL"
     WATCH = "WATCH"
 
-    LABELS = {DANGER: "Danger", CONTROL: "Contrôle", WATCH: "Veille"}
+    LABELS = {
+        DANGER: gettext_lazy("Danger"),
+        CONTROL: gettext_lazy("Contrôle"),
+        WATCH: gettext_lazy("Veille"),
+    }
 
 
 def check_thresholds(danger, control) -> None:
     """Les deux seuils doivent être ordonnés et dans les bornes du niveau de menace."""
     for value in (danger, control):
         if isinstance(value, bool) or not isinstance(value, (int, Decimal, Fraction)):
-            raise ThreatError("Les seuils doivent être des nombres.")
+            raise ThreatError(_("Les seuils doivent être des nombres."))
     if not MIN_THREAT < Fraction(control) < Fraction(danger) <= MAX_THREAT:
         raise ThreatError(
-            "Le seuil de contrôle doit être strictement inférieur au seuil de danger, "
-            f"et les deux compris entre {float(MIN_THREAT):g} (exclu) et {MAX_THREAT}."
+            _(
+                "Le seuil de contrôle doit être strictement inférieur au seuil de danger, "
+                "et les deux compris entre %(min)s (exclu) et %(max)s."
+            )
+            % {"min": f"{float(MIN_THREAT):g}", "max": MAX_THREAT}
         )
 
 

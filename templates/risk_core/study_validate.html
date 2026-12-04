@@ -1,16 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Valider {{ study }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with study=study %}Valider {{ study }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
 {% block content %}
     {# Page de confirmation : la validation fige l'étude, elle ne doit pas partir d'un clic involontaire. #}
-    <h1>Valider « {{ study }} » ?</h1>
-    <p>Une fois validée, l'étude devient <strong>figée</strong> : plus aucune modification ne sera possible.
+    <h1>{% blocktranslate with study=study %}Valider « {{ study }} » ?{% endblocktranslate %}</h1>
+    <p>{% translate "Une fois validée, l'étude devient" %} <strong>{% translate "figée" %}</strong> {% blocktranslate trimmed %}: plus aucune modification ne sera possible.
        Elle servira de référence (par exemple comme preuve lors d'un audit). Pour la faire évoluer,
-       il faudra créer une nouvelle version.</p>
-    <p>La validation sera enregistrée à votre nom dans le journal d'audit.</p>
+       il faudra créer une nouvelle version.{% endblocktranslate %}</p>
+    <p>{% translate "La validation sera enregistrée à votre nom dans le journal d'audit." %}</p>
     <form method="post" class="form-actions">
         {% csrf_token %}
-        <button type="submit" class="btn btn-primary">Valider définitivement</button>
-        <a class="btn btn-ghost" href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">Annuler</a>
+        <button type="submit" class="btn btn-primary">{% translate "Valider définitivement" %}</button>
+        <a class="btn btn-ghost" href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{% translate "Annuler" %}</a>
     </form>
 {% endblock %}

@@ -15,6 +15,7 @@ from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 
 class UserManager(BaseUserManager):
@@ -59,21 +60,21 @@ class User(AbstractBaseUser, PermissionsMixin):
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    email = models.EmailField("adresse e-mail", unique=True)
-    full_name = models.CharField("nom complet", max_length=150, blank=True)
+    email = models.EmailField(_("adresse e-mail"), unique=True)
+    full_name = models.CharField(_("nom complet"), max_length=150, blank=True)
     is_active = models.BooleanField(
-        "actif",
+        _("actif"),
         default=True,
-        help_text="Décocher pour désactiver le compte sans le supprimer.",
+        help_text=_("Décocher pour désactiver le compte sans le supprimer."),
     )
     is_staff = models.BooleanField(
-        "administrateur de plateforme",
+        _("administrateur de plateforme"),
         default=False,
-        help_text="Autorise l'accès à l'interface d'administration technique.",
+        help_text=_("Autorise l'accès à l'interface d'administration technique."),
     )
-    date_joined = models.DateTimeField("date de création", default=timezone.now)
+    date_joined = models.DateTimeField(_("date de création"), default=timezone.now)
     # Langue de l'interface (étape 17), choisie avec le sélecteur de l'en-tête.
-    language = models.CharField("langue", max_length=8, choices=settings.LANGUAGES, default="fr")
+    language = models.CharField(_("langue"), max_length=8, choices=settings.LANGUAGES, default="fr")
 
     objects = UserManager()
 

@@ -1,24 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Registre des risques — {{ study }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with study=study %}Registre des risques — {{ study }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a> ›
-       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> › Registre des risques</p>
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">{% translate "Études de risques" %}</a> ›
+       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> {% translate "› Registre des risques" %}</p>
     <div class="page-header">
-        <h1>Registre des risques</h1>
+        <h1>{% translate "Registre des risques" %}</h1>
         {% if can.deliverable_export %}
             {# Le livrable reprend TOUT le registre, sans les filtres de la page. #}
             <p class="header-actions">
-                <a class="btn" href="{% url 'exports:risk_register' org_id=organization.id study_id=study.id fmt='pdf' %}" download>Exporter en PDF<span class="visually-hidden"> le registre complet</span></a>
-                <a class="btn" href="{% url 'exports:risk_register' org_id=organization.id study_id=study.id fmt='word' %}" download>Exporter en Word<span class="visually-hidden"> le registre complet</span></a>
+                <a class="btn" href="{% url 'exports:risk_register' org_id=organization.id study_id=study.id fmt='pdf' %}" download>{% translate "Exporter en PDF" %}<span class="visually-hidden"> {% translate "le registre complet" %}</span></a>
+                <a class="btn" href="{% url 'exports:risk_register' org_id=organization.id study_id=study.id fmt='word' %}" download>{% translate "Exporter en Word" %}<span class="visually-hidden"> {% translate "le registre complet" %}</span></a>
             </p>
         {% endif %}
     </div>
-    <p class="muted">Seuil d'acceptation de l'étude : {% include "risk_core/_risk_level.html" with level=threshold %}. Les risques au-dessus de ce seuil sont signalés « Au-dessus du seuil ».</p>
+    <p class="muted">{% translate "Seuil d'acceptation de l'étude :" %} {% include "risk_core/_risk_level.html" with level=threshold %}{% translate ". Les risques au-dessus de ce seuil sont signalés « Au-dessus du seuil »." %}</p>
 
     {% if total %}
         {# Filtres en GET : l'adresse obtenue peut être enregistrée ou partagée. #}
-        <form method="get" class="filters" aria-label="Filtrer le registre">
+        <form method="get" class="filters" aria-label="{% translate "Filtrer le registre" %}">
             {% for field in filter_form %}
                 <div class="field">
                     <label for="{{ field.id_for_label }}">{{ field.label }}</label>
@@ -26,41 +27,41 @@
                 </div>
             {% endfor %}
             <div class="filters-actions">
-                <button type="submit" class="btn">Appliquer</button>
-                {% if filtered %}<a class="btn btn-ghost" href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">Réinitialiser</a>{% endif %}
+                <button type="submit" class="btn">{% translate "Appliquer" %}</button>
+                {% if filtered %}<a class="btn btn-ghost" href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">{% translate "Réinitialiser" %}</a>{% endif %}
             </div>
         </form>
-        <p role="status">{{ risks|length }} risque{{ risks|length|pluralize }} affiché{{ risks|length|pluralize }} sur {{ total }}.</p>
+        <p role="status">{% blocktranslate with risks=risks|length risks2=risks|length|pluralize total=total %}{{ risks }} risque{{ risks2 }} affiché{{ risks2 }} sur {{ total }}.{% endblocktranslate %}</p>
     {% endif %}
 
     {% if risks %}
         <div class="table-wrapper"><table>
-            <caption class="visually-hidden">Registre des risques de l'étude</caption>
+            <caption class="visually-hidden">{% translate "Registre des risques de l'étude" %}</caption>
             <thead><tr>
-                <th scope="col">Réf.</th><th scope="col">Risque</th><th scope="col">Gravité</th><th scope="col">Vraisemblance</th>
-                <th scope="col">Niveau initial</th><th scope="col">Traitement</th><th scope="col">Propriétaire</th>
-                <th scope="col">Niveau résiduel</th><th scope="col"><span class="visually-hidden">Actions</span></th>
+                <th scope="col">{% translate "Réf." %}</th><th scope="col">{% translate "Risque" %}</th><th scope="col">{% translate "Gravité" %}</th><th scope="col">{% translate "Vraisemblance" %}</th>
+                <th scope="col">{% translate "Niveau initial" %}</th><th scope="col">{% translate "Traitement" %}</th><th scope="col">{% translate "Propriétaire" %}</th>
+                <th scope="col">{% translate "Niveau résiduel" %}</th><th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th>
             </tr></thead>
             <tbody>{% for risk in risks %}<tr id="{{ risk.reference }}">
                 <th scope="row">{{ risk.reference }}</th>
                 <td>{{ risk.name }}</td>
                 <td class="nowrap"><span class="gravity gravity-{{ risk.gravity }}">G{{ risk.gravity }}</span></td>
-                <td class="nowrap">{% if risk.likelihood %}V{{ risk.likelihood }}{% if risk.likelihood_override %} <span class="muted small">(retenue)</span>{% endif %}{% else %}<span class="muted">Non évaluée</span>{% endif %}</td>
-                <td class="nowrap">{% include "risk_core/_risk_level.html" with level=risk.level %}{% if risk.level and not risk.acceptable %}<br><span class="small">Au-dessus du seuil</span>{% endif %}</td>
-                <td>{{ risk.get_treatment_strategy_display|default:"À décider" }}</td>
+                <td class="nowrap">{% if risk.likelihood %}V{{ risk.likelihood }}{% if risk.likelihood_override %} <span class="muted small">{% translate "(retenue)" %}</span>{% endif %}{% else %}<span class="muted">{% translate "Non évaluée" %}</span>{% endif %}</td>
+                <td class="nowrap">{% include "risk_core/_risk_level.html" with level=risk.level %}{% if risk.level and not risk.acceptable %}<br><span class="small">{% translate "Au-dessus du seuil" %}</span>{% endif %}</td>
+                <td>{{ risk.get_treatment_strategy_display|default:_("À décider") }}</td>
                 <td>{{ risk.owner|default:"—" }}</td>
-                <td class="nowrap">{% if risk.residual_level %}{% include "risk_core/_risk_level.html" with level=risk.residual_level %} <span class="muted small">G{{ risk.residual_gravity }} V{{ risk.residual_likelihood }}</span>{% else %}<span class="muted">Non évalué</span>{% endif %}</td>
-                <td>{% if can.study_edit and study.is_editable %}<a href="{% url 'risk_core:risk_update' org_id=organization.id study_id=study.id risk_id=risk.id %}">Modifier<span class="visually-hidden"> {{ risk.reference }}</span></a>{% endif %}</td>
+                <td class="nowrap">{% if risk.residual_level %}{% include "risk_core/_risk_level.html" with level=risk.residual_level %} <span class="muted small">G{{ risk.residual_gravity }} V{{ risk.residual_likelihood }}</span>{% else %}<span class="muted">{% translate "Non évalué" %}</span>{% endif %}</td>
+                <td>{% if can.study_edit and study.is_editable %}<a href="{% url 'risk_core:risk_update' org_id=organization.id study_id=study.id risk_id=risk.id %}">{% translate "Modifier" %}<span class="visually-hidden"> {{ risk.reference }}</span></a>{% endif %}</td>
             </tr>{% endfor %}</tbody>
         </table></div>
     {% elif total %}
-        <div class="empty-state empty-state-small"><p class="muted">Aucun risque ne correspond à ces filtres.</p></div>
+        <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucun risque ne correspond à ces filtres." %}</p></div>
     {% else %}
-        <div class="empty-state empty-state-small"><p class="muted">Le registre est vide. {% if study.method == "MEHARI" %}Il se remplit automatiquement à chaque scénario MEHARI enregistré.{% else %}Il se remplit depuis l'atelier 5 de l'étude (« Mettre à jour le registre »), à partir des scénarios stratégiques et opérationnels.{% endif %}</p></div>
+        <div class="empty-state empty-state-small"><p class="muted">{% translate "Le registre est vide." %} {% if study.method == "MEHARI" %}{% translate "Il se remplit automatiquement à chaque scénario MEHARI enregistré." %}{% else %}{% translate "Il se remplit depuis l'atelier 5 de l'étude (« Mettre à jour le registre »), à partir des scénarios stratégiques et opérationnels." %}{% endif %}</p></div>
     {% endif %}
 
     <p class="form-actions">
-        <a class="btn" href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">← Retour à l'étude</a>
-        <a class="btn" href="{% url 'ebios:workshop5' org_id=organization.id study_id=study.id %}">Atelier 5 — Traitement</a>
+        <a class="btn" href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{% translate "← Retour à l'étude" %}</a>
+        <a class="btn" href="{% url 'ebios:workshop5' org_id=organization.id study_id=study.id %}">{% translate "Atelier 5 — Traitement" %}</a>
     </p>
 {% endblock %}

@@ -19,6 +19,7 @@ import uuid
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from apps.organizations.models import OrganizationScopedModel
 
@@ -27,26 +28,26 @@ from .scales import RiskLevel
 
 
 class StudyMethod(models.TextChoices):
-    EBIOS_RM = "EBIOS_RM", "EBIOS Risk Manager"
-    MEHARI = "MEHARI", "MEHARI"
+    EBIOS_RM = "EBIOS_RM", _("EBIOS Risk Manager")
+    MEHARI = "MEHARI", _("MEHARI")
 
 
 class StudyStatus(models.TextChoices):
-    DRAFT = "DRAFT", "Brouillon"
-    IN_PROGRESS = "IN_PROGRESS", "En cours"
-    VALIDATED = "VALIDATED", "Validée"
+    DRAFT = "DRAFT", _("Brouillon")
+    IN_PROGRESS = "IN_PROGRESS", _("En cours")
+    VALIDATED = "VALIDATED", _("Validée")
 
 
 class RiskStudy(OrganizationScopedModel):
-    name = models.CharField("nom", max_length=200)
-    scope = models.TextField("périmètre", blank=True)
+    name = models.CharField(_("nom"), max_length=200)
+    scope = models.TextField(_("périmètre"), blank=True)
     method = models.CharField(
-        "méthode", max_length=20, choices=StudyMethod.choices, default=StudyMethod.EBIOS_RM
+        _("méthode"), max_length=20, choices=StudyMethod.choices, default=StudyMethod.EBIOS_RM
     )
     status = models.CharField(
-        "statut", max_length=20, choices=StudyStatus.choices, default=StudyStatus.DRAFT
+        _("statut"), max_length=20, choices=StudyStatus.choices, default=StudyStatus.DRAFT
     )
-    version = models.PositiveSmallIntegerField("version", default=1)
+    version = models.PositiveSmallIntegerField(_("version"), default=1)
     # OneToOneField : une version ne peut avoir qu'UNE version suivante. Les versions
     # forment donc une chaîne linéaire v1 -> v2 -> v3, sans embranchement.
     previous_version = models.OneToOneField(
@@ -55,7 +56,7 @@ class RiskStudy(OrganizationScopedModel):
         null=True,
         blank=True,
         related_name="next_version",
-        verbose_name="version précédente",
+        verbose_name=_("version précédente"),
     )
     validated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -63,13 +64,13 @@ class RiskStudy(OrganizationScopedModel):
         null=True,
         blank=True,
         related_name="+",
-        verbose_name="validée par",
+        verbose_name=_("validée par"),
     )
-    validated_at = models.DateTimeField("validée le", null=True, blank=True)
+    validated_at = models.DateTimeField(_("validée le"), null=True, blank=True)
 
     class Meta:
-        verbose_name = "étude de risques"
-        verbose_name_plural = "études de risques"
+        verbose_name = _("étude de risques")
+        verbose_name_plural = _("études de risques")
         ordering = ["name", "-version"]
         constraints = [
             models.UniqueConstraint(
@@ -119,22 +120,22 @@ class RatingScaleSet(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     study = models.OneToOneField(
-        RiskStudy, on_delete=models.PROTECT, related_name="scales", verbose_name="étude"
+        RiskStudy, on_delete=models.PROTECT, related_name="scales", verbose_name=_("étude")
     )
-    gravity_levels = models.JSONField("échelle de gravité")
-    likelihood_levels = models.JSONField("échelle de vraisemblance")
-    matrix = models.JSONField("matrice de risque")
+    gravity_levels = models.JSONField(_("échelle de gravité"))
+    likelihood_levels = models.JSONField(_("échelle de vraisemblance"))
+    matrix = models.JSONField(_("matrice de risque"))
     acceptance_threshold = models.CharField(
-        "seuil d'acceptation",
+        _("seuil d'acceptation"),
         max_length=20,
         choices=RiskLevel.choices,
         default=scales.DEFAULT_ACCEPTANCE_THRESHOLD,
     )
-    updated_at = models.DateTimeField("modifiée le", auto_now=True)
+    updated_at = models.DateTimeField(_("modifiée le"), auto_now=True)
 
     class Meta:
-        verbose_name = "échelles de cotation"
-        verbose_name_plural = "échelles de cotation"
+        verbose_name = _("échelles de cotation")
+        verbose_name_plural = _("échelles de cotation")
         constraints = [
             models.CheckConstraint(
                 condition=Q(acceptance_threshold__in=RiskLevel.values),
@@ -178,10 +179,10 @@ class RatingScaleSet(models.Model):
 
 
 class TreatmentStrategy(models.TextChoices):
-    REDUCE = "REDUCE", "Réduire"
-    TRANSFER = "TRANSFER", "Transférer"
-    AVOID = "AVOID", "Éviter"
-    ACCEPT = "ACCEPT", "Accepter"
+    REDUCE = "REDUCE", _("Réduire")
+    TRANSFER = "TRANSFER", _("Transférer")
+    AVOID = "AVOID", _("Éviter")
+    ACCEPT = "ACCEPT", _("Accepter")
 
 
 def _rating_range(field: str) -> Q:
@@ -199,49 +200,51 @@ class ActiveRiskManager(models.Manager):
 
 class Risk(OrganizationScopedModel):
     study = models.ForeignKey(
-        RiskStudy, on_delete=models.PROTECT, related_name="risks", verbose_name="étude"
+        RiskStudy, on_delete=models.PROTECT, related_name="risks", verbose_name=_("étude")
     )
-    number = models.PositiveIntegerField("numéro")  # R1, R2... stable dans l'étude
-    name = models.CharField("intitulé", max_length=200)
+    number = models.PositiveIntegerField(_("numéro"))  # R1, R2... stable dans l'étude
+    name = models.CharField(_("intitulé"), max_length=200)
 
     # --- Évaluation initiale (alimentée par la méthode) ---
-    gravity = models.PositiveSmallIntegerField("gravité")
+    gravity = models.PositiveSmallIntegerField(_("gravité"))
     computed_likelihood = models.PositiveSmallIntegerField(
-        "vraisemblance calculée", null=True, blank=True
+        _("vraisemblance calculée"), null=True, blank=True
     )
     likelihood_override = models.PositiveSmallIntegerField(
-        "vraisemblance retenue", null=True, blank=True
+        _("vraisemblance retenue"), null=True, blank=True
     )
     override_justification = models.TextField(
-        "justification de la vraisemblance retenue", blank=True
+        _("justification de la vraisemblance retenue"), blank=True
     )
     # Valeurs DÉRIVÉES, stockées pour trier et filtrer le registre (ARCHITECTURE §7) ;
     # toujours recalculées par les services (jamais saisies).
-    likelihood = models.PositiveSmallIntegerField("vraisemblance", null=True, blank=True)
+    likelihood = models.PositiveSmallIntegerField(_("vraisemblance"), null=True, blank=True)
     level = models.CharField(
-        "niveau de risque", max_length=10, choices=RiskLevel.choices, blank=True
+        _("niveau de risque"), max_length=10, choices=RiskLevel.choices, blank=True
     )
 
     # --- Traitement (atelier 5) ---
-    owner = models.CharField("propriétaire du risque", max_length=150, blank=True)
+    owner = models.CharField(_("propriétaire du risque"), max_length=150, blank=True)
     treatment_strategy = models.CharField(
-        "stratégie de traitement", max_length=10, choices=TreatmentStrategy.choices, blank=True
+        _("stratégie de traitement"), max_length=10, choices=TreatmentStrategy.choices, blank=True
     )
-    treatment_justification = models.TextField("justification de la stratégie", blank=True)
+    treatment_justification = models.TextField(_("justification de la stratégie"), blank=True)
 
     # --- Évaluation résiduelle (EF-31 CA1) ---
-    residual_gravity = models.PositiveSmallIntegerField("gravité résiduelle", null=True, blank=True)
-    residual_likelihood = models.PositiveSmallIntegerField(
-        "vraisemblance résiduelle", null=True, blank=True
+    residual_gravity = models.PositiveSmallIntegerField(
+        _("gravité résiduelle"), null=True, blank=True
     )
-    residual_justification = models.TextField("justification du risque résiduel", blank=True)
+    residual_likelihood = models.PositiveSmallIntegerField(
+        _("vraisemblance résiduelle"), null=True, blank=True
+    )
+    residual_justification = models.TextField(_("justification du risque résiduel"), blank=True)
     residual_level = models.CharField(
-        "niveau résiduel", max_length=10, choices=RiskLevel.choices, blank=True
+        _("niveau résiduel"), max_length=10, choices=RiskLevel.choices, blank=True
     )
 
     class Meta:
-        verbose_name = "risque"
-        verbose_name_plural = "risques"
+        verbose_name = _("risque")
+        verbose_name_plural = _("risques")
         ordering = ["study", "number"]
         # Gestionnaire « technique » (liens, relations) : TOUS les risques, y compris
         # retirés ; le code applicatif lit Risk.objects (risques actifs).

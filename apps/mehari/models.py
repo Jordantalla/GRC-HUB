@@ -10,6 +10,7 @@ le registre commun. La méthode pointe vers le noyau, jamais l'inverse (ADR-002)
 
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from apps.organizations.models import OrganizationScopedModel
 from apps.risk_core.models import Risk, RiskStudy
@@ -19,9 +20,9 @@ from . import rules
 
 
 class Criterion(models.TextChoices):
-    AVAILABILITY = "AVAILABILITY", "Disponibilité"
-    INTEGRITY = "INTEGRITY", "Intégrité"
-    CONFIDENTIALITY = "CONFIDENTIALITY", "Confidentialité"
+    AVAILABILITY = "AVAILABILITY", _("Disponibilité")
+    INTEGRITY = "INTEGRITY", _("Intégrité")
+    CONFIDENTIALITY = "CONFIDENTIALITY", _("Confidentialité")
 
 
 def _level_field(label: str, *, optional: bool = False):
@@ -37,22 +38,22 @@ def _range(field: str, *, optional: bool = False) -> Q:
 
 class Scenario(OrganizationScopedModel):
     study = models.ForeignKey(
-        RiskStudy, on_delete=models.PROTECT, related_name="+", verbose_name="étude"
+        RiskStudy, on_delete=models.PROTECT, related_name="+", verbose_name=_("étude")
     )
-    name = models.CharField("intitulé", max_length=200)
-    asset = models.CharField("actif concerné", max_length=200)
-    criterion = models.CharField("critère atteint", max_length=20, choices=Criterion.choices)
-    description = models.TextField("description", blank=True)
+    name = models.CharField(_("intitulé"), max_length=200)
+    asset = models.CharField(_("actif concerné"), max_length=200)
+    criterion = models.CharField(_("critère atteint"), max_length=20, choices=Criterion.choices)
+    description = models.TextField(_("description"), blank=True)
 
-    natural_exposure = _level_field("exposition naturelle")
-    intrinsic_impact = _level_field("impact intrinsèque")
+    natural_exposure = _level_field(_("exposition naturelle"))
+    intrinsic_impact = _level_field(_("impact intrinsèque"))
 
-    dissuasion = _level_field("dissuasion", optional=True)
-    prevention = _level_field("prévention", optional=True)
-    confinement = _level_field("confinement", optional=True)
-    palliation = _level_field("palliation", optional=True)
-    recovery = _level_field("récupération", optional=True)
-    existing_measures = models.TextField("mesures en place", blank=True)
+    dissuasion = _level_field(_("dissuasion"), optional=True)
+    prevention = _level_field(_("prévention"), optional=True)
+    confinement = _level_field(_("confinement"), optional=True)
+    palliation = _level_field(_("palliation"), optional=True)
+    recovery = _level_field(_("récupération"), optional=True)
+    existing_measures = models.TextField(_("mesures en place"), blank=True)
 
     # Risque du registre issu de ce scénario, créé et tenu à jour par les services.
     risk = models.OneToOneField(
@@ -61,12 +62,12 @@ class Scenario(OrganizationScopedModel):
         null=True,
         blank=True,
         related_name="mehari_scenario",
-        verbose_name="risque",
+        verbose_name=_("risque"),
     )
 
     class Meta:
-        verbose_name = "scénario MEHARI"
-        verbose_name_plural = "scénarios MEHARI"
+        verbose_name = _("scénario MEHARI")
+        verbose_name_plural = _("scénarios MEHARI")
         ordering = ["name"]
         constraints = [
             models.UniqueConstraint(fields=["study", "name"], name="mehari_scenario_unique"),

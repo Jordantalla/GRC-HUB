@@ -1,8 +1,9 @@
+{% load i18n %}
 {# Lignes d'une échelle : code (G1...), libellé et description, avec erreurs liées aux champs. #}
 <div class="table-wrapper">
     <table>
         <thead>
-            <tr><th scope="col">Niveau</th><th scope="col">Libellé</th><th scope="col">Description</th></tr>
+            <tr><th scope="col">{% translate "Niveau" %}</th><th scope="col">{% translate "Libellé" %}</th><th scope="col">{% translate "Description" %}</th></tr>
         </thead>
         <tbody>
             {% for row in rows %}
@@ -11,12 +12,12 @@
                     <td>
                         <label class="visually-hidden" for="{{ row.label.id_for_label }}">{{ row.label.label }}</label>
                         {{ row.label }}
-                        {% for error in row.label.errors %}<p class="field-error">Erreur : {{ error }}</p>{% endfor %}
+                        {% for error in row.label.errors %}<p class="field-error">{% blocktranslate with error=error %}Erreur : {{ error }}{% endblocktranslate %}</p>{% endfor %}
                     </td>
                     <td>
                         <label class="visually-hidden" for="{{ row.description.id_for_label }}">{{ row.description.label }}</label>
                         {{ row.description }}
-                        {% for error in row.description.errors %}<p class="field-error">Erreur : {{ error }}</p>{% endfor %}
+                        {% for error in row.description.errors %}<p class="field-error">{% blocktranslate with error=error %}Erreur : {{ error }}{% endblocktranslate %}</p>{% endfor %}
                     </td>
                 </tr>
             {% endfor %}

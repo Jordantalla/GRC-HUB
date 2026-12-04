@@ -1,89 +1,90 @@
 {% extends "base.html" %}
-{% block title %}Tableau de bord — {{ organization.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with name=organization.name %}Tableau de bord — {{ name }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="dashboard" %}{% endblock %}
 {% block content %}
-    <h1>Tableau de bord</h1>
-    <p class="muted">Vue d'ensemble de l'organisation : risques, plan de traitement et conformité. Chaque graphique est accompagné de ses valeurs en texte.</p>
+    <h1>{% translate "Tableau de bord" %}</h1>
+    <p class="muted">{% translate "Vue d'ensemble de l'organisation : risques, plan de traitement et conformité. Chaque graphique est accompagné de ses valeurs en texte." %}</p>
 
     {# ------------------------------------------------------------------ #}
     <section aria-labelledby="titre-risques" class="dashboard-section">
-        <h2 id="titre-risques">Risques</h2>
+        <h2 id="titre-risques">{% translate "Risques" %}</h2>
         {% if not studies %}
-            <div class="empty-state empty-state-small"><p class="muted">Aucune étude de risques. <a href="{% url 'risk_core:list' org_id=organization.id %}">Créer une étude</a>.</p></div>
+            <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucune étude de risques." %} <a href="{% url 'risk_core:list' org_id=organization.id %}">{% translate "Créer une étude" %}</a>.</p></div>
         {% else %}
             {% if studies|length > 1 %}
-                <form method="get" class="filters" aria-label="Choisir l'étude affichée">
-                    <div class="field"><label for="id_etude">Étude</label>
+                <form method="get" class="filters" aria-label="{% translate "Choisir l'étude affichée" %}">
+                    <div class="field"><label for="id_etude">{% translate "Étude" %}</label>
                         <select name="etude" id="id_etude">{% for item in studies %}<option value="{{ item.id }}"{% if item.id == study.id %} selected{% endif %}>{{ item }}</option>{% endfor %}</select>
                     </div>
-                    <div class="filters-actions"><button type="submit" class="btn">Afficher</button></div>
+                    <div class="filters-actions"><button type="submit" class="btn">{% translate "Afficher" %}</button></div>
                 </form>
             {% endif %}
-            <p>Étude : <a href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">{{ study }}</a> — {{ risks.total }} risque{{ risks.total|pluralize }} au registre ; seuil d'acceptation : {{ risks.threshold }}.</p>
+            <p>{% translate "Étude :" %} <a href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">{{ study }}</a> {% blocktranslate with total=risks.total total2=risks.total|pluralize threshold=risks.threshold %}— {{ total }} risque{{ total2 }} au registre ; seuil d'acceptation : {{ threshold }}.{% endblocktranslate %}</p>
             {% if risks.total %}
                 <div class="risk-maps risk-maps-compact">
-                    {% include "risk_core/_risk_map.html" with rows=risks.initial_map caption="Risques initiaux (avant traitement)" %}
-                    {% include "risk_core/_risk_map.html" with rows=risks.residual_map caption="Risques résiduels (après traitement)" %}
+                    {% include "risk_core/_risk_map.html" with rows=risks.initial_map caption=_("Risques initiaux (avant traitement)") %}
+                    {% include "risk_core/_risk_map.html" with rows=risks.residual_map caption=_("Risques résiduels (après traitement)") %}
                 </div>
-                {% if risks.not_reassessed %}<p class="small muted">* Risque sans évaluation résiduelle : placé à son niveau initial ({{ risks.not_reassessed }} risque{{ risks.not_reassessed|pluralize }}).</p>{% endif %}
+                {% if risks.not_reassessed %}<p class="small muted">{% blocktranslate with not_reassessed=risks.not_reassessed not_reassessed2=risks.not_reassessed|pluralize %}* Risque sans évaluation résiduelle : placé à son niveau initial ({{ not_reassessed }} risque{{ not_reassessed2 }}).{% endblocktranslate %}</p>{% endif %}
 
                 <div class="table-wrapper"><table class="dashboard-table">
-                    <caption>Nombre de risques par niveau, avant et après traitement</caption>
-                    <thead><tr><th scope="col">Niveau</th><th scope="col">Avant traitement</th><th scope="col">Après traitement</th></tr></thead>
+                    <caption>{% translate "Nombre de risques par niveau, avant et après traitement" %}</caption>
+                    <thead><tr><th scope="col">{% translate "Niveau" %}</th><th scope="col">{% translate "Avant traitement" %}</th><th scope="col">{% translate "Après traitement" %}</th></tr></thead>
                     <tbody>{% for row in risks.distribution %}<tr>
                         <th scope="row">{% if row.level %}<span class="risk risk-{{ row.level }}">{{ row.label }}</span>{% else %}{{ row.label }}{% endif %}</th>
                         <td><span class="bar-cell"><progress max="{{ risks.total }}" value="{{ row.initial }}" aria-hidden="true"></progress> {{ row.initial }}</span></td>
                         <td><span class="bar-cell"><progress max="{{ risks.total }}" value="{{ row.residual }}" aria-hidden="true"></progress> {{ row.residual }}</span></td>
                     </tr>{% endfor %}</tbody>
                 </table></div>
-                <p>{% if risks.above_threshold %}<span class="badge badge-danger">{{ risks.above_threshold|length }} au-dessus du seuil</span> après traitement : {{ risks.above_threshold|join:", " }}. <a href="{% url 'treatment:acceptances' org_id=organization.id %}">Voir les acceptations</a>.{% else %}<span class="badge badge-ok">Aucun risque au-dessus du seuil</span> après traitement.{% endif %}</p>
+                <p>{% if risks.above_threshold %}<span class="badge badge-danger">{% blocktranslate with above_threshold=risks.above_threshold|length %}{{ above_threshold }} au-dessus du seuil{% endblocktranslate %}</span> {% blocktranslate with above_threshold=risks.above_threshold|join:", " %}après traitement : {{ above_threshold }}.{% endblocktranslate %} <a href="{% url 'treatment:acceptances' org_id=organization.id %}">{% translate "Voir les acceptations" %}</a>.{% else %}<span class="badge badge-ok">{% translate "Aucun risque au-dessus du seuil" %}</span> {% translate "après traitement." %}{% endif %}</p>
             {% else %}
-                <p class="muted">Le registre de cette étude est vide (atelier 5).</p>
+                <p class="muted">{% translate "Le registre de cette étude est vide (atelier 5)." %}</p>
             {% endif %}
         {% endif %}
     </section>
 
     {# ------------------------------------------------------------------ #}
     <section aria-labelledby="titre-plan" class="dashboard-section">
-        <h2 id="titre-plan">Plan de traitement</h2>
+        <h2 id="titre-plan">{% translate "Plan de traitement" %}</h2>
         {% if not treatment.total %}
-            <div class="empty-state empty-state-small"><p class="muted">Aucune mesure. <a href="{% url 'treatment:plan' org_id=organization.id %}">Ouvrir le plan de traitement</a>.</p></div>
+            <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucune mesure." %} <a href="{% url 'treatment:plan' org_id=organization.id %}">{% translate "Ouvrir le plan de traitement" %}</a>.</p></div>
         {% else %}
             <div class="table-wrapper"><table class="dashboard-table">
-                <caption>Mesures par statut ({{ treatment.total }} au total)</caption>
-                <thead><tr><th scope="col">Statut</th><th scope="col">Mesures</th></tr></thead>
+                <caption>{% blocktranslate with total=treatment.total %}Mesures par statut ({{ total }} au total){% endblocktranslate %}</caption>
+                <thead><tr><th scope="col">{% translate "Statut" %}</th><th scope="col">{% translate "Mesures" %}</th></tr></thead>
                 <tbody>{% for row in treatment.by_status %}<tr>
                     <th scope="row">{{ row.label }}</th>
                     <td><span class="bar-cell"><progress max="100" value="{{ row.percent }}" aria-hidden="true"></progress> {{ row.count }} ({{ row.percent }} %)</span></td>
                 </tr>{% endfor %}</tbody>
             </table></div>
-            <h3>Mesures en retard</h3>
+            <h3>{% translate "Mesures en retard" %}</h3>
             {% if treatment.overdue %}
                 <ul>{% for measure in treatment.overdue %}
-                    <li><a href="{% url 'treatment:detail' org_id=organization.id measure_id=measure.id %}">{{ measure }}</a> — {{ measure.owner.user.get_full_name }} <span class="badge badge-danger">En retard de {{ measure.overdue_days }} jour{{ measure.overdue_days|pluralize }}</span></li>
+                    <li><a href="{% url 'treatment:detail' org_id=organization.id measure_id=measure.id %}">{{ measure }}</a> — {{ measure.owner.user.get_full_name }} <span class="badge badge-danger">{% blocktranslate with overdue_days=measure.overdue_days overdue_days2=measure.overdue_days|pluralize %}En retard de {{ overdue_days }} jour{{ overdue_days2 }}{% endblocktranslate %}</span></li>
                 {% endfor %}</ul>
-                {% if treatment.overdue_count > treatment.overdue|length %}<p><a href="{% url 'treatment:plan' org_id=organization.id %}?overdue=on">Voir les {{ treatment.overdue_count }} mesures en retard</a></p>{% endif %}
+                {% if treatment.overdue_count > treatment.overdue|length %}<p><a href="{% url 'treatment:plan' org_id=organization.id %}?overdue=on">{% blocktranslate with overdue_count=treatment.overdue_count %}Voir les {{ overdue_count }} mesures en retard{% endblocktranslate %}</a></p>{% endif %}
             {% else %}
-                <p><span class="badge badge-ok">Aucune mesure en retard</span></p>
+                <p><span class="badge badge-ok">{% translate "Aucune mesure en retard" %}</span></p>
             {% endif %}
         {% endif %}
     </section>
 
     {# ------------------------------------------------------------------ #}
     <section aria-labelledby="titre-conformite" class="dashboard-section">
-        <h2 id="titre-conformite">Conformité</h2>
+        <h2 id="titre-conformite">{% translate "Conformité" %}</h2>
         {% if not assessments %}
-            <div class="empty-state empty-state-small"><p class="muted">Aucune évaluation de conformité. <a href="{% url 'compliance:list' org_id=organization.id %}">Ouvrir la conformité</a>.</p></div>
+            <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucune évaluation de conformité." %} <a href="{% url 'compliance:list' org_id=organization.id %}">{% translate "Ouvrir la conformité" %}</a>.</p></div>
         {% else %}
             <div class="table-wrapper"><table class="dashboard-table">
-                <caption>Taux de conformité par évaluation</caption>
-                <thead><tr><th scope="col">Évaluation</th><th scope="col">Référentiel</th><th scope="col">Taux</th><th scope="col">Évaluées</th><th scope="col">SoA</th></tr></thead>
+                <caption>{% translate "Taux de conformité par évaluation" %}</caption>
+                <thead><tr><th scope="col">{% translate "Évaluation" %}</th><th scope="col">{% translate "Référentiel" %}</th><th scope="col">{% translate "Taux" %}</th><th scope="col">{% translate "Évaluées" %}</th><th scope="col">{% translate "SoA" %}</th></tr></thead>
                 <tbody>{% for assessment in assessments %}<tr>
                     <th scope="row"><a href="{% url 'compliance:detail' org_id=organization.id assessment_id=assessment.id %}">{{ assessment.name }}</a></th>
                     <td>{{ assessment.framework.name }}</td>
                     <td class="nowrap">{% if assessment.rate_percent is None %}{{ assessment.rate_text }}{% else %}<span class="bar-cell"><progress max="100" value="{{ assessment.rate_percent }}" aria-hidden="true"></progress> {{ assessment.rate_text }}</span>{% endif %}</td>
                     <td class="nowrap">{{ assessment.summary.assessed }} / {{ assessment.summary.total }}</td>
-                    <td>{% if not assessment.has_soa %}<span class="muted">—</span>{% elif assessment.latest_soa %}<a href="{% url 'compliance:soa_version' org_id=organization.id assessment_id=assessment.id number=assessment.latest_soa.number %}">v{{ assessment.latest_soa.number }}</a> du {{ assessment.latest_soa.validated_at|date:"d/m/Y" }}{% else %}<a href="{% url 'compliance:soa' org_id=organization.id assessment_id=assessment.id %}">Non validée</a>{% endif %}</td>
+                    <td>{% if not assessment.has_soa %}<span class="muted">—</span>{% elif assessment.latest_soa %}<a href="{% url 'compliance:soa_version' org_id=organization.id assessment_id=assessment.id number=assessment.latest_soa.number %}">v{{ assessment.latest_soa.number }}</a> {% blocktranslate with validated_at=assessment.latest_soa.validated_at|date:"d/m/Y" %}du {{ validated_at }}{% endblocktranslate %}{% else %}<a href="{% url 'compliance:soa' org_id=organization.id assessment_id=assessment.id %}">{% translate "Non validée" %}</a>{% endif %}</td>
                 </tr>{% endfor %}</tbody>
             </table></div>
         {% endif %}
@@ -91,42 +92,42 @@
 
     {# ------------------------------------------------------------------ #}
     <section aria-labelledby="titre-revues" class="dashboard-section">
-        <h2 id="titre-revues">Revues des études</h2>
+        <h2 id="titre-revues">{% translate "Revues des études" %}</h2>
         {% if reviews %}
             <div class="table-wrapper"><table class="dashboard-table">
-                <caption>Échéancier des revues périodiques (études validées en vigueur), la plus urgente en premier</caption>
-                <thead><tr><th scope="col">Étude</th><th scope="col">Dernière revue</th><th scope="col">Échéance</th><th scope="col">État</th></tr></thead>
+                <caption>{% translate "Échéancier des revues périodiques (études validées en vigueur), la plus urgente en premier" %}</caption>
+                <thead><tr><th scope="col">{% translate "Étude" %}</th><th scope="col">{% translate "Dernière revue" %}</th><th scope="col">{% translate "Échéance" %}</th><th scope="col">{% translate "État" %}</th></tr></thead>
                 <tbody>{% for row in reviews %}<tr>
                     <th scope="row"><a href="{% url 'reviews:list' org_id=organization.id study_id=row.study.id %}">{{ row.study }}</a></th>
-                    <td>{% if row.last_review %}{{ row.last_review|date:"d/m/Y" }}{% else %}<span class="muted">Aucune</span>{% endif %}</td>
+                    <td>{% if row.last_review %}{{ row.last_review|date:"d/m/Y" }}{% else %}<span class="muted">{% translate "Aucune" %}</span>{% endif %}</td>
                     <td class="nowrap">{{ row.due|date:"d/m/Y" }}</td>
                     <td>{% include "reviews/_review_state.html" %}</td>
                 </tr>{% endfor %}</tbody>
             </table></div>
         {% else %}
-            <p class="muted">Aucune étude validée : les revues périodiques commencent après la validation d'une étude.</p>
+            <p class="muted">{% translate "Aucune étude validée : les revues périodiques commencent après la validation d'une étude." %}</p>
         {% endif %}
     </section>
 
     {# ------------------------------------------------------------------ #}
     <section aria-labelledby="titre-audits" class="dashboard-section">
-        <h2 id="titre-audits">Non-conformités d'audit</h2>
+        <h2 id="titre-audits">{% translate "Non-conformités d'audit" %}</h2>
         {% if not nonconformities.total %}
-            <p><span class="badge badge-ok">Aucune non-conformité en cours de suivi</span> <a href="{% url 'audits:list' org_id=organization.id %}">Ouvrir les audits</a></p>
+            <p><span class="badge badge-ok">{% translate "Aucune non-conformité en cours de suivi" %}</span> <a href="{% url 'audits:list' org_id=organization.id %}">{% translate "Ouvrir les audits" %}</a></p>
         {% else %}
             <div class="table-wrapper"><table class="dashboard-table">
-                <caption>Non-conformités non closes ({{ nonconformities.total }})</caption>
-                <thead><tr><th scope="col">Suivi</th><th scope="col">Non-conformités</th></tr></thead>
+                <caption>{% blocktranslate with total=nonconformities.total %}Non-conformités non closes ({{ total }}){% endblocktranslate %}</caption>
+                <thead><tr><th scope="col">{% translate "Suivi" %}</th><th scope="col">{% translate "Non-conformités" %}</th></tr></thead>
                 <tbody>{% for value, label, count in nonconformities.by_status %}<tr>
                     <th scope="row"><a href="{% url 'audits:nc_list' org_id=organization.id %}?statut={{ value }}">{{ label }}</a></th>
                     <td>{{ count }}</td>
                 </tr>{% endfor %}</tbody>
             </table></div>
-            <h3>Les plus anciennes</h3>
+            <h3>{% translate "Les plus anciennes" %}</h3>
             <ul>{% for finding in nonconformities.oldest %}
                 <li><a href="{% url 'audits:nc_detail' org_id=organization.id campaign_id=finding.campaign_id finding_id=finding.id %}">{{ finding.reference }} — {{ finding.title }}</a> <span class="small muted">({{ finding.campaign.name }})</span> {% include "audits/_nc_status.html" %}</li>
             {% endfor %}</ul>
-            {% if nonconformities.total > nonconformities.oldest|length %}<p><a href="{% url 'audits:nc_list' org_id=organization.id %}">Voir les {{ nonconformities.total }} non-conformités</a></p>{% endif %}
+            {% if nonconformities.total > nonconformities.oldest|length %}<p><a href="{% url 'audits:nc_list' org_id=organization.id %}">{% blocktranslate with total=nonconformities.total %}Voir les {{ total }} non-conformités{% endblocktranslate %}</a></p>{% endif %}
         {% endif %}
     </section>
 {% endblock %}

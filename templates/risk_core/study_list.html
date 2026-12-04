@@ -1,33 +1,34 @@
 {% extends "base.html" %}
-{% block title %}Études de risques — {{ organization.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with name=organization.name %}Études de risques — {{ name }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
 {% block content %}
     <div class="page-header">
-        <h1>{% if show_archived %}Études archivées{% else %}Études de risques{% endif %}</h1>
+        <h1>{% if show_archived %}{% translate "Études archivées" %}{% else %}{% translate "Études de risques" %}{% endif %}</h1>
         {% if can.study_edit and not show_archived %}
-            <a class="btn btn-primary" href="{% url 'risk_core:create' org_id=organization.id %}">Nouvelle étude</a>
+            <a class="btn btn-primary" href="{% url 'risk_core:create' org_id=organization.id %}">{% translate "Nouvelle étude" %}</a>
         {% endif %}
     </div>
 
     <p>
         {% if show_archived %}
-            <a href="{% url 'risk_core:list' org_id=organization.id %}">← Retour aux études en cours</a>
+            <a href="{% url 'risk_core:list' org_id=organization.id %}">{% translate "← Retour aux études en cours" %}</a>
         {% else %}
-            <a href="{% url 'risk_core:list' org_id=organization.id %}?archivees=1">Voir les études archivées</a>
+            <a href="{% url 'risk_core:list' org_id=organization.id %}?archivees=1">{% translate "Voir les études archivées" %}</a>
         {% endif %}
     </p>
 
     {% if studies %}
         <div class="table-wrapper">
             <table>
-                <caption class="visually-hidden">Études de risques de {{ organization.name }}</caption>
+                <caption class="visually-hidden">{% blocktranslate with name=organization.name %}Études de risques de {{ name }}{% endblocktranslate %}</caption>
                 <thead>
                     <tr>
-                        <th scope="col">Étude</th>
-                        <th scope="col">Version</th>
-                        <th scope="col">Méthode</th>
-                        <th scope="col">Statut</th>
-                        <th scope="col">Dernière modification</th>
+                        <th scope="col">{% translate "Étude" %}</th>
+                        <th scope="col">{% translate "Version" %}</th>
+                        <th scope="col">{% translate "Méthode" %}</th>
+                        <th scope="col">{% translate "Statut" %}</th>
+                        <th scope="col">{% translate "Dernière modification" %}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -47,12 +48,12 @@
         {# État vide : expliquer et proposer l'action suivante (ENF-UX-3). #}
         <div class="empty-state">
             {% if show_archived %}
-                <p>Aucune étude archivée.</p>
+                <p>{% translate "Aucune étude archivée." %}</p>
             {% else %}
-                <p><strong>Aucune étude de risques pour le moment.</strong></p>
-                <p class="muted">Une étude se conduit selon EBIOS Risk Manager (cinq ateliers, du cadrage au traitement du risque) ou selon MEHARI (scénarios réduits par les mesures en place).</p>
+                <p><strong>{% translate "Aucune étude de risques pour le moment." %}</strong></p>
+                <p class="muted">{% translate "Une étude se conduit selon EBIOS Risk Manager (cinq ateliers, du cadrage au traitement du risque) ou selon MEHARI (scénarios réduits par les mesures en place)." %}</p>
                 {% if can.study_edit %}
-                    <p><a class="btn btn-primary" href="{% url 'risk_core:create' org_id=organization.id %}">Créer la première étude</a></p>
+                    <p><a class="btn btn-primary" href="{% url 'risk_core:create' org_id=organization.id %}">{% translate "Créer la première étude" %}</a></p>
                 {% endif %}
             {% endif %}
         </div>

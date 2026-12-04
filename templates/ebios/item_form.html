@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{% if item %}Modifier{% else %}Ajouter{% endif %} : {{ kind.label }} — {{ study }}{% endblock %}
+{% load i18n %}
+{% block title %}{% if item %}{% translate "Modifier" %}{% else %}{% translate "Ajouter" %}{% endif %} : {{ kind.label }} — {{ study }}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
 {% block content %}
     <p class="breadcrumb"><a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> ›
-       <a href="{{ cancel_url }}">Atelier {{ kind.workshop }}</a></p>
-    <h1>{% if item %}Modifier : {{ item }}{% else %}Ajouter : {{ kind.label }}{% endif %}</h1>
-    <details class="help-box"><summary>Aide méthodologique</summary><p>{{ help_text }}</p></details>
+       <a href="{{ cancel_url }}">{% blocktranslate with workshop=kind.workshop %}Atelier {{ workshop }}{% endblocktranslate %}</a></p>
+    <h1>{% if item %}{% blocktranslate with item=item %}Modifier : {{ item }}{% endblocktranslate %}{% else %}{% blocktranslate with label=kind.label %}Ajouter : {{ label }}{% endblocktranslate %}{% endif %}</h1>
+    <details class="help-box"><summary>{% translate "Aide méthodologique" %}</summary><p>{{ help_text }}</p></details>
 
     <form method="post" class="form" novalidate>
         {% csrf_token %}
@@ -24,8 +25,8 @@
             {% endfor %}
         {% endif %}
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">{% if item %}Enregistrer{% else %}Ajouter{% endif %}</button>
-            <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+            <button type="submit" class="btn btn-primary">{% if item %}{% translate "Enregistrer" %}{% else %}{% translate "Ajouter" %}{% endif %}</button>
+            <a class="btn btn-ghost" href="{{ cancel_url }}">{% translate "Annuler" %}</a>
         </div>
     </form>
 {% endblock %}

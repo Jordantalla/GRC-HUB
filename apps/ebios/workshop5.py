@@ -9,6 +9,7 @@ confirmer, et le service applique ce même plan.
 from dataclasses import dataclass, field
 
 from django.db.models import Max, OuterRef, Prefetch, Subquery
+from django.utils.translation import gettext as _
 
 from apps.risk_core import risks as rules
 from apps.risk_core.models import Risk, RiskStudy, TreatmentStrategy
@@ -68,7 +69,7 @@ class RegisterPlan:
 
 
 def _rating(prefix: str, value) -> str:
-    return f"{prefix}{value}" if value is not None else "non évaluée"
+    return f"{prefix}{value}" if value is not None else _("non évaluée")
 
 
 def plan_register_sync(scenarios: list[ScenarioInput], risks: list[RiskInput]) -> RegisterPlan:
@@ -98,13 +99,19 @@ def plan_register_sync(scenarios: list[ScenarioInput], risks: list[RiskInput]) -
         linked.add(risk.risk_id)
         details = []
         if risk.name != scenario.name:
-            details.append(f"intitulé : « {scenario.name} »")
+            details.append(_("intitulé : « %(name)s »") % {"name": scenario.name})
         if risk.gravity != scenario.gravity:
-            details.append(f"gravité G{risk.gravity} → G{scenario.gravity}")
+            details.append(
+                _("gravité G%(before)s → G%(after)s")
+                % {"before": risk.gravity, "after": scenario.gravity}
+            )
         if risk.computed_likelihood != scenario.computed_likelihood:
             details.append(
-                f"vraisemblance calculée {_rating('V', risk.computed_likelihood)} → "
-                f"{_rating('V', scenario.computed_likelihood)}"
+                _("vraisemblance calculée %(before)s → %(after)s")
+                % {
+                    "before": _rating("V", risk.computed_likelihood),
+                    "after": _rating("V", scenario.computed_likelihood),
+                }
             )
         if details:
             likelihood = rules.effective_likelihood(
@@ -115,7 +122,7 @@ def plan_register_sync(scenarios: list[ScenarioInput], risks: list[RiskInput]) -
                 or risk.residual_gravity > scenario.gravity
                 or risk.residual_likelihood > likelihood
             ):
-                details.append("évaluation résiduelle à refaire")
+                details.append(_("évaluation résiduelle à refaire"))
             plan.updates.append(
                 Change(
                     label=f"{risk.reference} — {risk.name}",
@@ -129,7 +136,7 @@ def plan_register_sync(scenarios: list[ScenarioInput], risks: list[RiskInput]) -
             plan.removals.append(
                 Change(
                     label=f"{risk.reference} — {risk.name}",
-                    details=("le scénario stratégique d'origine n'existe plus",),
+                    details=(_("le scénario stratégique d'origine n'existe plus"),),
                     risk_id=risk.risk_id,
                 )
             )
@@ -208,11 +215,11 @@ def evaluate_completeness(
 ) -> list[Check]:  # fmt: skip
     """FONCTION PURE : points à vérifier pour l'atelier 5 (guide, pas blocage)."""
     return [
-        Check("Le registre des risques est à jour avec les scénarios", risks > 0 and up_to_date),
-        Check("Chaque risque a une vraisemblance évaluée", risks > 0 and all(evaluated)),
-        Check("Chaque risque a une stratégie de traitement", risks > 0 and all(with_strategy)),
+        Check(_("Le registre des risques est à jour avec les scénarios"), risks > 0 and up_to_date),
+        Check(_("Chaque risque a une vraisemblance évaluée"), risks > 0 and all(evaluated)),
+        Check(_("Chaque risque a une stratégie de traitement"), risks > 0 and all(with_strategy)),
         Check(
-            "Chaque risque réduit, transféré ou évité a une évaluation résiduelle",
+            _("Chaque risque réduit, transféré ou évité a une évaluation résiduelle"),
             risks > 0 and all(treated_with_residual),
         ),
     ]

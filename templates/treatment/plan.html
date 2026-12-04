@@ -1,28 +1,29 @@
 {% extends "base.html" %}
-{% block title %}Plan de traitement — {{ organization.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with name=organization.name %}Plan de traitement — {{ name }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="treatment" %}{% endblock %}
 {% block content %}
     <div class="page-header">
-        <h1>Plan de traitement</h1>
+        <h1>{% translate "Plan de traitement" %}</h1>
         <p class="header-actions">
             {% if can.deliverable_export %}
                 {# Le livrable reprend tout le plan (mesures non archivées), sans les filtres. #}
-                <a class="btn" href="{% url 'exports:treatment_plan' org_id=organization.id fmt='pdf' %}" download>Exporter en PDF<span class="visually-hidden"> le plan de traitement complet</span></a>
-                <a class="btn" href="{% url 'exports:treatment_plan' org_id=organization.id fmt='word' %}" download>Exporter en Word<span class="visually-hidden"> le plan de traitement complet</span></a>
+                <a class="btn" href="{% url 'exports:treatment_plan' org_id=organization.id fmt='pdf' %}" download>{% translate "Exporter en PDF" %}<span class="visually-hidden"> {% translate "le plan de traitement complet" %}</span></a>
+                <a class="btn" href="{% url 'exports:treatment_plan' org_id=organization.id fmt='word' %}" download>{% translate "Exporter en Word" %}<span class="visually-hidden"> {% translate "le plan de traitement complet" %}</span></a>
             {% endif %}
-            {% if can.treatment_edit %}<a class="btn btn-primary" href="{% url 'treatment:create' org_id=organization.id %}">Nouvelle mesure</a>{% endif %}
+            {% if can.treatment_edit %}<a class="btn btn-primary" href="{% url 'treatment:create' org_id=organization.id %}">{% translate "Nouvelle mesure" %}</a>{% endif %}
         </p>
     </div>
-    <p class="muted">Mesures de sécurité de l'organisation, reliées aux risques qu'elles réduisent.</p>
+    <p class="muted">{% translate "Mesures de sécurité de l'organisation, reliées aux risques qu'elles réduisent." %}</p>
 
     <dl class="summary">
-        <div><dt>Mesures</dt><dd>{{ summary.total }}</dd></div>
-        <div><dt>Ouvertes</dt><dd>{{ summary.open }}</dd></div>
-        <div><dt>En retard</dt><dd>{% if summary.overdue %}<span class="badge badge-danger">{{ summary.overdue }} en retard</span>{% else %}Aucune{% endif %}</dd></div>
+        <div><dt>{% translate "Mesures" %}</dt><dd>{{ summary.total }}</dd></div>
+        <div><dt>{% translate "Ouvertes" %}</dt><dd>{{ summary.open }}</dd></div>
+        <div><dt>{% translate "En retard" %}</dt><dd>{% if summary.overdue %}<span class="badge badge-danger">{% blocktranslate with overdue=summary.overdue %}{{ overdue }} en retard{% endblocktranslate %}</span>{% else %}{% translate "Aucune" %}{% endif %}</dd></div>
     </dl>
 
     {% if summary.total or archived or filtered %}
-        <form method="get" class="filters" aria-label="Filtrer le plan de traitement">
+        <form method="get" class="filters" aria-label="{% translate "Filtrer le plan de traitement" %}">
             {% for field in filter_form %}
                 {% if field.name == "overdue" or field.name == "archived" %}
                     <div class="field field-check">{{ field }} <label for="{{ field.id_for_label }}">{{ field.label }}</label></div>
@@ -31,21 +32,21 @@
                 {% endif %}
             {% endfor %}
             <div class="filters-actions">
-                <button type="submit" class="btn">Appliquer</button>
-                {% if filtered %}<a class="btn btn-ghost" href="{% url 'treatment:plan' org_id=organization.id %}">Réinitialiser</a>{% endif %}
+                <button type="submit" class="btn">{% translate "Appliquer" %}</button>
+                {% if filtered %}<a class="btn btn-ghost" href="{% url 'treatment:plan' org_id=organization.id %}">{% translate "Réinitialiser" %}</a>{% endif %}
             </div>
         </form>
-        <p role="status">{{ measures|length }} mesure{{ measures|length|pluralize }} affichée{{ measures|length|pluralize }}{% if archived %} (archivées){% endif %}.</p>
+        <p role="status">{% blocktranslate with measures=measures|length measures2=measures|length|pluralize %}{{ measures }} mesure{{ measures2 }} affichée{{ measures2 }}{% endblocktranslate %}{% if archived %} {% translate "(archivées)" %}{% endif %}.</p>
     {% endif %}
 
     {% if measures %}
-        {% include "treatment/_measure_table.html" with caption="Mesures du plan de traitement" %}
+        {% include "treatment/_measure_table.html" with caption=_("Mesures du plan de traitement") %}
     {% elif summary.total or archived or filtered %}
-        <div class="empty-state empty-state-small"><p class="muted">Aucune mesure ne correspond à ces filtres.</p></div>
+        <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucune mesure ne correspond à ces filtres." %}</p></div>
     {% else %}
         <div class="empty-state">
-            <p>Le plan de traitement est vide.</p>
-            <p class="muted">Créez une mesure ici, ou depuis l'atelier 5 d'une étude (lien « Ajouter une mesure » sur chaque risque).</p>
+            <p>{% translate "Le plan de traitement est vide." %}</p>
+            <p class="muted">{% translate "Créez une mesure ici, ou depuis l'atelier 5 d'une étude (lien « Ajouter une mesure » sur chaque risque)." %}</p>
         </div>
     {% endif %}
 {% endblock %}

@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load i18n %}
 {# Page d'erreur 403 : message compréhensible, aucune information technique. #}
-{% block title %}Accès refusé{% endblock %}
+{% block title %}{% translate "Accès refusé" %}{% endblock %}
 {% block content %}
     <div class="empty-state">
-        <h1>Accès refusé</h1>
-        <p>Votre rôle ne vous permet pas d'effectuer cette action. Si vous pensez qu'il s'agit d'une erreur, contactez le RSSI de votre organisation.</p>
-        <p><a class="btn btn-primary" href="{% url 'home' %}">Retour à l'accueil</a></p>
+        <h1>{% translate "Accès refusé" %}</h1>
+        <p>{% translate "Votre rôle ne vous permet pas d'effectuer cette action. Si vous pensez qu'il s'agit d'une erreur, contactez le RSSI de votre organisation." %}</p>
+        <p><a class="btn btn-primary" href="{% url 'home' %}">{% translate "Retour à l'accueil" %}</a></p>
     </div>
 {% endblock %}

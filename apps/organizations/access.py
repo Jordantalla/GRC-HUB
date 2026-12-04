@@ -20,6 +20,7 @@ from django.contrib.auth.mixins import AccessMixin
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.http import Http404
 from django.shortcuts import redirect
+from django.utils.translation import gettext as _
 
 from .models import Membership, Organization
 from .permissions import ROLES_REQUIRING_MFA, Perm, role_has_permission
@@ -54,8 +55,11 @@ class OrganizationAccessMixin(AccessMixin):
         ):
             messages.warning(
                 request,
-                f"Votre rôle ({membership.get_role_display()}) exige la double "
-                "authentification. Activez-la pour accéder à cette organisation.",
+                _(
+                    "Votre rôle (%(role)s) exige la double authentification. "
+                    "Activez-la pour accéder à cette organisation."
+                )
+                % {"role": membership.get_role_display()},
             )
             return redirect("mfa_activate_totp")
 

@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from django import forms
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from apps.compliance.models import Assessment
 from apps.risk_core.models import RiskStudy
@@ -63,7 +64,7 @@ class MissionForm(_StudyItemForm):
         model = Mission
         fields = KINDS["missions"].fields
         widgets = {"description": TEXTAREA}
-        help_texts = {"name": "Exemple : « Prendre en charge les patients aux urgences »."}
+        help_texts = {"name": _("Exemple : « Prendre en charge les patients aux urgences ».")}
 
 
 class BusinessValueForm(_StudyItemForm):
@@ -73,16 +74,18 @@ class BusinessValueForm(_StudyItemForm):
         widgets = {"description": TEXTAREA}
         help_texts = {
             "name": (
-                "Exemple : « Dossier patient » (information) "
-                "ou « Régulation des appels » (processus)."
+                _(
+                    "Exemple : « Dossier patient » (information) "
+                    "ou « Régulation des appels » (processus)."
+                )
             ),
-            "owner": "Entité ou fonction responsable, par exemple « Direction des soins ».",
+            "owner": _("Entité ou fonction responsable, par exemple « Direction des soins »."),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["mission"].queryset = Mission.objects.filter(study=self.study)
-        self.fields["mission"].empty_label = "— Aucune mission —"
+        self.fields["mission"].empty_label = _("— Aucune mission —")
 
 
 class SupportingAssetForm(_StudyItemForm):
@@ -96,8 +99,8 @@ class SupportingAssetForm(_StudyItemForm):
             "business_values": forms.CheckboxSelectMultiple,
         }
         help_texts = {
-            "business_values": "Cochez les valeurs métier qui reposent sur ce bien support.",
-            "owner": "Entité ou fonction responsable, par exemple « Direction informatique ».",
+            "business_values": _("Cochez les valeurs métier qui reposent sur ce bien support."),
+            "owner": _("Entité ou fonction responsable, par exemple « Direction informatique »."),
         }
 
     def __init__(self, *args, **kwargs):
@@ -107,12 +110,12 @@ class SupportingAssetForm(_StudyItemForm):
 
 class FearedEventForm(_StudyItemForm):
     impact_categories = forms.MultipleChoiceField(
-        label="Catégories d'impacts",
+        label=_("Catégories d'impacts"),
         choices=ImpactCategory.choices,
         widget=forms.CheckboxSelectMultiple,
-        help_text="Cochez toutes les catégories concernées.",
+        help_text=_("Cochez toutes les catégories concernées."),
     )
-    gravity = forms.TypedChoiceField(label="Gravité", coerce=int)
+    gravity = forms.TypedChoiceField(label=_("Gravité"), coerce=int)
 
     class Meta:
         model = FearedEvent
@@ -120,11 +123,13 @@ class FearedEventForm(_StudyItemForm):
         widgets = {"description": TEXTAREA, "impacts": TEXTAREA}
         help_texts = {
             "description": (
-                "Exemple : « Indisponibilité du dossier patient pendant plus de 4 heures »."
+                _("Exemple : « Indisponibilité du dossier patient pendant plus de 4 heures ».")
             ),
             "impacts": (
-                "Décrivez concrètement les conséquences "
-                "(patients, activité, obligations légales...)."
+                _(
+                    "Décrivez concrètement les conséquences "
+                    "(patients, activité, obligations légales...)."
+                )
             ),
         }
 
@@ -145,12 +150,17 @@ class SecurityBaselineForm(_StudyItemForm):
         widgets = {"gaps": TEXTAREA}
         help_texts = {
             "name": (
-                "Exemple : « ISO/IEC 27001:2022 », « Directive NIS2 », « PSSI de l'établissement »."
+                _(
+                    "Exemple : « ISO/IEC 27001:2022 », « Directive NIS2 », "
+                    "« PSSI de l'établissement »."
+                )
             ),
-            "gaps": "Écarts connus entre le référentiel et la situation actuelle.",
+            "gaps": _("Écarts connus entre le référentiel et la situation actuelle."),
             "assessment": (
-                "Facultatif : reliez le référentiel à une évaluation du module Conformité ; "
-                "son taux et ses écarts s'afficheront dans l'atelier."
+                _(
+                    "Facultatif : reliez le référentiel à une évaluation du module Conformité ; "
+                    "son taux et ses écarts s'afficheront dans l'atelier."
+                )
             ),
         }
 
@@ -166,7 +176,7 @@ class SecurityBaselineForm(_StudyItemForm):
             .select_related("framework")
             .order_by("name")
         )
-        field.empty_label = "Aucune (écarts saisis librement)"
+        field.empty_label = _("Aucune (écarts saisis librement)")
 
 
 # --------------------------------------------------------------------------- #
@@ -177,11 +187,11 @@ class SecurityBaselineForm(_StudyItemForm):
 class RiskOriginPairForm(_StudyItemForm):
     section_layout = [
         (
-            "Couple source de risque / objectif visé",
+            _("Couple source de risque / objectif visé"),
             ("risk_source", "source_category", "target_objective"),
         ),
-        ("Évaluation", ("motivation", "resources", "activity")),
-        ("Décision", ("retained", "justification")),
+        (_("Évaluation"), ("motivation", "resources", "activity")),
+        (_("Décision"), ("retained", "justification")),
     ]
 
     class Meta:
@@ -189,24 +199,30 @@ class RiskOriginPairForm(_StudyItemForm):
         fields = KINDS["sources-de-risque"].fields
         widgets = {"justification": TEXTAREA}
         help_texts = {
-            "risk_source": "Qui pourrait attaquer ? Exemple : « Groupe cybercriminel spécialisé "
-            "dans les rançongiciels ».",
-            "target_objective": "Que cherche-t-elle à obtenir ? Exemple : « Extorquer une rançon "
-            "en bloquant le système d'information ».",
-            "motivation": "À quel point la source de risque tient-elle à atteindre cet objectif ?",
-            "resources": "Moyens financiers, techniques et humains dont elle dispose.",
-            "activity": "Activité constatée de cette source dans le secteur ou l'écosystème.",
-            "justification": "Obligatoire si le couple est retenu ; recommandé s'il est écarté.",
+            "risk_source": _(
+                "Qui pourrait attaquer ? Exemple : « Groupe cybercriminel spécialisé "
+                "dans les rançongiciels »."
+            ),
+            "target_objective": _(
+                "Que cherche-t-elle à obtenir ? Exemple : « Extorquer une rançon "
+                "en bloquant le système d'information »."
+            ),
+            "motivation": _(
+                "À quel point la source de risque tient-elle à atteindre cet objectif ?"
+            ),
+            "resources": _("Moyens financiers, techniques et humains dont elle dispose."),
+            "activity": _("Activité constatée de cette source dans le secteur ou l'écosystème."),
+            "justification": _("Obligatoire si le couple est retenu ; recommandé s'il est écarté."),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        _set_empty_label(self, ("motivation", "resources", "activity"), "— Choisir —")
+        _set_empty_label(self, ("motivation", "resources", "activity"), _("— Choisir —"))
 
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("retained") and not (cleaned.get("justification") or "").strip():
-            self.add_error("justification", "Justifiez pourquoi ce couple est retenu.")
+            self.add_error("justification", _("Justifiez pourquoi ce couple est retenu."))
         return cleaned
 
 
@@ -217,10 +233,10 @@ class RiskOriginPairForm(_StudyItemForm):
 
 class StakeholderForm(_StudyItemForm):
     section_layout = [
-        ("Partie prenante", ("name", "category", "description")),
-        ("Cotation actuelle (niveau de menace)", CRITERIA),
+        (_("Partie prenante"), ("name", "category", "description")),
+        (_("Cotation actuelle (niveau de menace)"), CRITERIA),
         (
-            "Mesures de sécurité et cotation résiduelle (facultatif)",
+            _("Mesures de sécurité et cotation résiduelle (facultatif)"),
             ("measures", *RESIDUAL_CRITERIA),
         ),
     ]
@@ -230,22 +246,27 @@ class StakeholderForm(_StudyItemForm):
         fields = KINDS["parties-prenantes"].fields
         widgets = {"description": TEXTAREA, "measures": TEXTAREA}
         help_texts = {
-            "name": "Exemple : « Éditeur du logiciel du dossier patient (fictif) ».",
-            "dependency": "À quel point vos missions dépendent-elles de cette relation ?",
-            "penetration": "Quels accès cette partie prenante a-t-elle à votre système "
-            "d'information ?",
-            "cyber_maturity": "Niveau de sécurité de ses propres pratiques.",
-            "trust": "Ce que vous savez de ses intentions et de sa fiabilité.",
-            "measures": "Exemple : « Clause de sécurité au contrat, accès d'administration "
-            "via un bastion, revue annuelle ».",
-            "residual_dependency": "Cotations attendues une fois les mesures appliquées : "
-            "renseignez les quatre, ou aucune.",
+            "name": _("Exemple : « Éditeur du logiciel du dossier patient (fictif) »."),
+            "dependency": _("À quel point vos missions dépendent-elles de cette relation ?"),
+            "penetration": _(
+                "Quels accès cette partie prenante a-t-elle à votre système d'information ?"
+            ),
+            "cyber_maturity": _("Niveau de sécurité de ses propres pratiques."),
+            "trust": _("Ce que vous savez de ses intentions et de sa fiabilité."),
+            "measures": _(
+                "Exemple : « Clause de sécurité au contrat, accès d'administration "
+                "via un bastion, revue annuelle »."
+            ),
+            "residual_dependency": _(
+                "Cotations attendues une fois les mesures appliquées : "
+                "renseignez les quatre, ou aucune."
+            ),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        _set_empty_label(self, CRITERIA, "— Choisir —")
-        _set_empty_label(self, RESIDUAL_CRITERIA, "— Non évalué —")
+        _set_empty_label(self, CRITERIA, _("— Choisir —"))
+        _set_empty_label(self, RESIDUAL_CRITERIA, _("— Non évalué —"))
 
     def clean(self):
         cleaned = super().clean()
@@ -253,7 +274,9 @@ class StakeholderForm(_StudyItemForm):
         if any(filled) and not all(filled):
             for name, ok in zip(RESIDUAL_CRITERIA, filled, strict=True):
                 if not ok:
-                    self.add_error(name, "Renseignez les quatre cotations résiduelles, ou aucune.")
+                    self.add_error(
+                        name, _("Renseignez les quatre cotations résiduelles, ou aucune.")
+                    )
         return cleaned
 
 
@@ -265,8 +288,8 @@ class _FearedEventChoice(forms.ModelChoiceField):
 class StrategicScenarioForm(_StudyItemForm):
     feared_event = _FearedEventChoice(
         queryset=FearedEvent.objects.none(),
-        label="Événement redouté visé",
-        help_text="La gravité du scénario sera celle de cet événement redouté.",
+        label=_("Événement redouté visé"),
+        help_text=_("La gravité du scénario sera celle de cet événement redouté."),
     )
 
     class Meta:
@@ -274,12 +297,15 @@ class StrategicScenarioForm(_StudyItemForm):
         fields = KINDS["scenarios-strategiques"].fields
         widgets = {"attack_path": TEXTAREA, "stakeholders": forms.CheckboxSelectMultiple}
         help_texts = {
-            "name": "Exemple : « Rançongiciel via l'éditeur du dossier patient ».",
-            "risk_origin_pair": "Seuls les couples RETENUS à l'atelier 2 sont proposés.",
-            "attack_path": "Étapes de haut niveau : par où passe l'attaquant, quels biens "
-            "supports il atteint, comment il réalise son objectif.",
-            "stakeholders": "Cochez les parties prenantes par lesquelles passe l'attaque, s'il y "
-            "en a.",
+            "name": _("Exemple : « Rançongiciel via l'éditeur du dossier patient »."),
+            "risk_origin_pair": _("Seuls les couples RETENUS à l'atelier 2 sont proposés."),
+            "attack_path": _(
+                "Étapes de haut niveau : par où passe l'attaquant, quels biens "
+                "supports il atteint, comment il réalise son objectif."
+            ),
+            "stakeholders": _(
+                "Cochez les parties prenantes par lesquelles passe l'attaque, s'il y en a."
+            ),
         }
 
     def __init__(self, *args, **kwargs):
@@ -299,7 +325,7 @@ class StrategicScenarioForm(_StudyItemForm):
 
 
 class OperationalScenarioForm(_StudyItemForm):
-    likelihood = forms.TypedChoiceField(label="Vraisemblance", coerce=int)
+    likelihood = forms.TypedChoiceField(label=_("Vraisemblance"), coerce=int)
 
     class Meta:
         model = OperationalScenario
@@ -310,12 +336,16 @@ class OperationalScenarioForm(_StudyItemForm):
             "supporting_assets": forms.CheckboxSelectMultiple,
         }
         help_texts = {
-            "name": "Exemple : « Hameçonnage du compte de télémaintenance puis chiffrement ».",
-            "operating_mode": "Étapes techniques : reconnaissance, intrusion, propagation, "
-            "action sur l'objectif.",
-            "supporting_assets": "Cochez les biens supports que l'attaquant exploite ou atteint.",
-            "likelihood_justification": "Facilité d'exécution, vulnérabilités connues, mesures "
-            "déjà en place...",
+            "name": _("Exemple : « Hameçonnage du compte de télémaintenance puis chiffrement »."),
+            "operating_mode": _(
+                "Étapes techniques : reconnaissance, intrusion, propagation, action sur l'objectif."
+            ),
+            "supporting_assets": _(
+                "Cochez les biens supports que l'attaquant exploite ou atteint."
+            ),
+            "likelihood_justification": _(
+                "Facilité d'exécution, vulnérabilités connues, mesures déjà en place..."
+            ),
         }
 
     def __init__(self, *args, **kwargs):
@@ -326,7 +356,7 @@ class OperationalScenarioForm(_StudyItemForm):
         self.fields["supporting_assets"].queryset = SupportingAsset.objects.filter(study=self.study)
         # Niveaux et libellés de l'ÉCHELLE DE L'ÉTUDE.
         self.fields["likelihood"].choices = [
-            ("", "— Choisir —"),
+            ("", _("— Choisir —")),
             *[
                 (n, f"V{n} — {level['label']}")
                 for n, level in enumerate(self.study.scales.likelihood_levels, start=1)
@@ -347,15 +377,18 @@ class ThresholdsForm(forms.Form):
         "widget": forms.TextInput(attrs={"inputmode": "decimal"}),
     }
     danger = forms.DecimalField(
-        label="Seuil de la zone de danger",
-        help_text="Une partie prenante dont le niveau de menace atteint ce seuil est en zone "
-        "de danger.",
+        label=_("Seuil de la zone de danger"),
+        help_text=_(
+            "Une partie prenante dont le niveau de menace atteint ce seuil est en zone de danger."
+        ),
         **_bounds,
     )
     control = forms.DecimalField(
-        label="Seuil de la zone de contrôle",
-        help_text="Entre ce seuil (inclus) et le seuil de danger : zone de contrôle. "
-        "En dessous : zone de veille.",
+        label=_("Seuil de la zone de contrôle"),
+        help_text=_(
+            "Entre ce seuil (inclus) et le seuil de danger : zone de contrôle. "
+            "En dessous : zone de veille."
+        ),
         **_bounds,
     )
 
@@ -364,7 +397,7 @@ class ThresholdsForm(forms.Form):
         danger, control = cleaned.get("danger"), cleaned.get("control")
         if danger is not None and control is not None and control >= danger:
             self.add_error(
-                "control", "Le seuil de contrôle doit être inférieur au seuil de danger."
+                "control", _("Le seuil de contrôle doit être inférieur au seuil de danger.")
             )
         return cleaned
 

@@ -18,6 +18,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class Role(models.TextChoices):
@@ -28,34 +29,34 @@ class Role(models.TextChoices):
     affiché à l'utilisateur ("Responsable (RSSI)").
     """
 
-    RSSI = "RSSI", "Responsable (RSSI)"
-    RISK_MANAGER = "RISK_MANAGER", "Risk manager"
-    CONTRIBUTOR = "CONTRIBUTOR", "Contributeur"
-    AUDITOR = "AUDITOR", "Auditeur"  # V2 : module d'audit (EF-70)
-    READER = "READER", "Lecteur"
+    RSSI = "RSSI", _("Responsable (RSSI)")
+    RISK_MANAGER = "RISK_MANAGER", _("Risk manager")
+    CONTRIBUTOR = "CONTRIBUTOR", _("Contributeur")
+    AUDITOR = "AUDITOR", _("Auditeur")  # V2 : module d'audit (EF-70)
+    READER = "READER", _("Lecteur")
 
 
 class Nis2Category(models.TextChoices):
     """Catégorie de l'entité au sens de la directive NIS2 (art. 3)."""
 
-    ESSENTIAL = "ESSENTIAL", "Entité essentielle"
-    IMPORTANT = "IMPORTANT", "Entité importante"
-    NONE = "NONE", "Non concernée / non déterminée"
+    ESSENTIAL = "ESSENTIAL", _("Entité essentielle")
+    IMPORTANT = "IMPORTANT", _("Entité importante")
+    NONE = "NONE", _("Non concernée / non déterminée")
 
 
 class Organization(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField("nom", max_length=200)
-    sector = models.CharField("secteur d'activité", max_length=150, blank=True)
+    name = models.CharField(_("nom"), max_length=200)
+    sector = models.CharField(_("secteur d'activité"), max_length=150, blank=True)
     nis2_category = models.CharField(
-        "catégorie NIS2",
+        _("catégorie NIS2"),
         max_length=20,
         choices=Nis2Category.choices,
         default=Nis2Category.NONE,
     )
-    is_archived = models.BooleanField("archivée", default=False)
-    created_at = models.DateTimeField("créée le", auto_now_add=True)
-    updated_at = models.DateTimeField("modifiée le", auto_now=True)
+    is_archived = models.BooleanField(_("archivée"), default=False)
+    created_at = models.DateTimeField(_("créée le"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("modifiée le"), auto_now=True)
 
     class Meta:
         verbose_name = "organisation"
@@ -81,16 +82,16 @@ class Membership(models.Model):
         Organization,
         on_delete=models.PROTECT,
         related_name="memberships",
-        verbose_name="organisation",
+        verbose_name=_("organisation"),
     )
-    role = models.CharField("rôle", max_length=20, choices=Role.choices)
+    role = models.CharField(_("rôle"), max_length=20, choices=Role.choices)
     is_active = models.BooleanField("active", default=True)
-    created_at = models.DateTimeField("créée le", auto_now_add=True)
-    updated_at = models.DateTimeField("modifiée le", auto_now=True)
+    created_at = models.DateTimeField(_("créée le"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("modifiée le"), auto_now=True)
 
     class Meta:
-        verbose_name = "adhésion"
-        verbose_name_plural = "adhésions"
+        verbose_name = _("adhésion")
+        verbose_name_plural = _("adhésions")
         ordering = ["organization__name", "user__email"]
         constraints = [
             # Contrainte en BASE DE DONNÉES (pas seulement dans le code) :
@@ -126,25 +127,25 @@ class OrganizationScopedModel(models.Model):
     # related_name="+" : pas de lien inverse automatique (organization.xxx_set),
     # chaque application passe par ses propres sélecteurs filtrés.
     organization = models.ForeignKey(
-        Organization, on_delete=models.PROTECT, related_name="+", verbose_name="organisation"
+        Organization, on_delete=models.PROTECT, related_name="+", verbose_name=_("organisation")
     )
-    created_at = models.DateTimeField("créé le", auto_now_add=True)
-    updated_at = models.DateTimeField("modifié le", auto_now=True)
+    created_at = models.DateTimeField(_("créé le"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("modifié le"), auto_now=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         null=True,
         related_name="+",
-        verbose_name="créé par",
+        verbose_name=_("créé par"),
     )
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         null=True,
         related_name="+",
-        verbose_name="modifié par",
+        verbose_name=_("modifié par"),
     )
-    is_archived = models.BooleanField("archivé", default=False)
+    is_archived = models.BooleanField(_("archivé"), default=False)
 
     class Meta:
         abstract = True

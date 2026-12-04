@@ -6,6 +6,8 @@ scénarios stratégiques et complétude.
 from collections import defaultdict
 from dataclasses import dataclass
 
+from django.utils.translation import gettext as _
+
 from apps.risk_core.models import RiskStudy
 
 from . import threat
@@ -28,14 +30,14 @@ def evaluate_completeness(
     """
     has_pairs = bool(retained_pairs_covered)
     return [
-        Check("Au moins une partie prenante de l'écosystème est cotée", stakeholders > 0),
-        Check("Au moins un scénario stratégique est décrit", scenarios > 0),
+        Check(_("Au moins une partie prenante de l'écosystème est cotée"), stakeholders > 0),
+        Check(_("Au moins un scénario stratégique est décrit"), scenarios > 0),
         Check(
-            "Chaque couple retenu à l'atelier 2 a au moins un scénario stratégique",
+            _("Chaque couple retenu à l'atelier 2 a au moins un scénario stratégique"),
             has_pairs and all(retained_pairs_covered),
         ),
         Check(
-            "Des mesures ramènent chaque partie prenante hors de la zone de danger",
+            _("Des mesures ramènent chaque partie prenante hors de la zone de danger"),
             stakeholders > 0 and danger_residual_unhandled == 0,
         ),
     ]

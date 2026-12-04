@@ -1,33 +1,34 @@
 {% extends "base.html" %}
-{% block title %}Atelier 3 — {{ study }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with study=study %}Atelier 3 — {{ study }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a> ›
-       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> › Atelier 3</p>
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">{% translate "Études de risques" %}</a> ›
+       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> {% translate "› Atelier 3" %}</p>
     {% include "ebios/_workshop_nav.html" %}
-    <h1>Atelier 3 — Scénarios stratégiques</h1>
+    <h1>{% translate "Atelier 3 — Scénarios stratégiques" %}</h1>
 
     {% if not study.is_editable %}
-        <div class="alert alert-info"><p><span class="alert-label">Lecture seule :</span> cette étude est validée ou archivée.</p></div>
+        <div class="alert alert-info"><p><span class="alert-label">{% translate "Lecture seule :" %}</span> {% translate "cette étude est validée ou archivée." %}</p></div>
     {% endif %}
 
     {% include "ebios/_completeness.html" %}
 
-    <nav aria-label="Sections de l'atelier" class="section-nav">
-        <a href="#parties-prenantes">Parties prenantes</a> · <a href="#cartographie">Cartographie de menace</a> ·
-        <a href="#scenarios-strategiques">Scénarios stratégiques</a>
+    <nav aria-label="{% translate "Sections de l'atelier" %}" class="section-nav">
+        <a href="#parties-prenantes">{% translate "Parties prenantes" %}</a> · <a href="#cartographie">{% translate "Cartographie de menace" %}</a> ·
+        <a href="#scenarios-strategiques">{% translate "Scénarios stratégiques" %}</a>
     </nav>
 
     {# ------------------------------------------------------------------ #}
-    {% include "ebios/_section_header.html" with slug="parties-prenantes" title="Parties prenantes" %}
+    {% include "ebios/_section_header.html" with slug="parties-prenantes" title=_("Parties prenantes") %}
     {% if stakeholders %}
         <div class="table-wrapper"><table>
-            <caption class="visually-hidden">Parties prenantes et niveau de menace, avant et après mesures</caption>
+            <caption class="visually-hidden">{% translate "Parties prenantes et niveau de menace, avant et après mesures" %}</caption>
             <thead><tr>
-                <th scope="col">N°</th><th scope="col">Partie prenante</th>
-                <th scope="col">Dépendance</th><th scope="col">Pénétration</th><th scope="col">Maturité cyber</th><th scope="col">Confiance</th>
-                <th scope="col">Menace actuelle</th><th scope="col">Mesures</th><th scope="col">Menace résiduelle</th>
-                <th scope="col"><span class="visually-hidden">Actions</span></th>
+                <th scope="col">N°</th><th scope="col">{% translate "Partie prenante" %}</th>
+                <th scope="col">{% translate "Dépendance" %}</th><th scope="col">{% translate "Pénétration" %}</th><th scope="col">{% translate "Maturité cyber" %}</th><th scope="col">{% translate "Confiance" %}</th>
+                <th scope="col">{% translate "Menace actuelle" %}</th><th scope="col">{% translate "Mesures" %}</th><th scope="col">{% translate "Menace résiduelle" %}</th>
+                <th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th>
             </tr></thead>
             <tbody>{% for item in stakeholders %}<tr>
                 <td>{{ forloop.counter }}</td>
@@ -35,56 +36,56 @@
                 <td>{{ item.dependency }}</td><td>{{ item.penetration }}</td><td>{{ item.cyber_maturity }}</td><td>{{ item.trust }}</td>
                 <td class="nowrap">{{ item.assessment.level_display }} {% include "ebios/_zone_badge.html" with zone=item.assessment.zone %}</td>
                 <td class="prewrap">{{ item.measures|default:"—" }}</td>
-                <td class="nowrap">{% if item.assessment.residual_level is not None %}{{ item.assessment.residual_display }} {% include "ebios/_zone_badge.html" with zone=item.assessment.residual_zone %}{% else %}<span class="muted">Non évaluée</span>{% endif %}</td>
+                <td class="nowrap">{% if item.assessment.residual_level is not None %}{{ item.assessment.residual_display }} {% include "ebios/_zone_badge.html" with zone=item.assessment.residual_zone %}{% else %}<span class="muted">{% translate "Non évaluée" %}</span>{% endif %}</td>
                 <td>{% include "ebios/_row_actions.html" with slug="parties-prenantes" %}</td>
             </tr>{% endfor %}</tbody>
         </table></div>
-        <p class="muted small">Niveau de menace = (dépendance × pénétration) / (maturité cyber × confiance), de 0,06 à 16.</p>
-    {% else %}{% include "ebios/_empty.html" with text="Aucune partie prenante pour le moment. Listez les prestataires, partenaires et clients qui ont accès à l'objet étudié ou dont il dépend." %}{% endif %}
+        <p class="muted small">{% translate "Niveau de menace = (dépendance × pénétration) / (maturité cyber × confiance), de 0,06 à 16." %}</p>
+    {% else %}{% include "ebios/_empty.html" with text=_("Aucune partie prenante pour le moment. Listez les prestataires, partenaires et clients qui ont accès à l'objet étudié ou dont il dépend.") %}{% endif %}
 
     {# ------------------------------------------------------------------ #}
     <div class="page-header section-header">
-        <h2 id="cartographie" tabindex="-1">Cartographie de menace</h2>
+        <h2 id="cartographie" tabindex="-1">{% translate "Cartographie de menace" %}</h2>
         {% if can.study_edit and study.is_editable %}
-            <a class="btn btn-small" href="{% url 'ebios:thresholds' org_id=organization.id study_id=study.id %}">Modifier les seuils<span class="visually-hidden"> de la cartographie</span></a>
+            <a class="btn btn-small" href="{% url 'ebios:thresholds' org_id=organization.id study_id=study.id %}">{% translate "Modifier les seuils" %}<span class="visually-hidden"> {% translate "de la cartographie" %}</span></a>
         {% endif %}
     </div>
-    <details class="help-box"><summary>Aide méthodologique</summary><p>Chaque partie prenante est placée dans le secteur de sa catégorie. Plus elle est proche du centre, plus elle constitue une menace pour l'objet étudié. Les seuils de zone sont propres à l'étude : en zone de danger, des mesures sont attendues ; en zone de contrôle, une surveillance ; en zone de veille, une simple vigilance.</p></details>
+    <details class="help-box"><summary>{% translate "Aide méthodologique" %}</summary><p>{% translate "Chaque partie prenante est placée dans le secteur de sa catégorie. Plus elle est proche du centre, plus elle constitue une menace pour l'objet étudié. Les seuils de zone sont propres à l'étude : en zone de danger, des mesures sont attendues ; en zone de contrôle, une surveillance ; en zone de veille, une simple vigilance." %}</p></details>
     {% if stakeholders %}
         {% include "ebios/_radar.html" %}
-    {% else %}{% include "ebios/_empty.html" with text="La cartographie apparaîtra dès qu'une partie prenante sera cotée." %}{% endif %}
+    {% else %}{% include "ebios/_empty.html" with text=_("La cartographie apparaîtra dès qu'une partie prenante sera cotée.") %}{% endif %}
 
     {# ------------------------------------------------------------------ #}
     {% if retained_pairs %}
-        {% include "ebios/_section_header.html" with slug="scenarios-strategiques" title="Scénarios stratégiques" %}
+        {% include "ebios/_section_header.html" with slug="scenarios-strategiques" title=_("Scénarios stratégiques") %}
     {% else %}
-        {% include "ebios/_section_header.html" with slug="scenarios-strategiques" title="Scénarios stratégiques" blocked=True %}
+        {% include "ebios/_section_header.html" with slug="scenarios-strategiques" title=_("Scénarios stratégiques") blocked=True %}
     {% endif %}
     {% if scenarios %}
         <div class="table-wrapper"><table>
-            <caption class="visually-hidden">Scénarios stratégiques</caption>
+            <caption class="visually-hidden">{% translate "Scénarios stratégiques" %}</caption>
             <thead><tr>
-                <th scope="col">Scénario</th><th scope="col">Source de risque → objectif visé</th><th scope="col">Chemin d'attaque</th>
-                <th scope="col">Parties prenantes</th><th scope="col">Événement redouté</th><th scope="col">Gravité</th>
-                <th scope="col"><span class="visually-hidden">Actions</span></th>
+                <th scope="col">{% translate "Scénario" %}</th><th scope="col">{% translate "Source de risque → objectif visé" %}</th><th scope="col">{% translate "Chemin d'attaque" %}</th>
+                <th scope="col">{% translate "Parties prenantes" %}</th><th scope="col">{% translate "Événement redouté" %}</th><th scope="col">{% translate "Gravité" %}</th>
+                <th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th>
             </tr></thead>
             <tbody>{% for item in scenarios %}<tr>
                 <td>{{ item.name }}</td>
                 <td>{{ item.risk_origin_pair }}</td>
                 <td class="prewrap">{{ item.attack_path }}</td>
-                <td>{{ item.stakeholders.all|join:", "|default:"Attaque directe" }}</td>
+                <td>{{ item.stakeholders.all|join:", "|default:_("Attaque directe") }}</td>
                 <td>{{ item.feared_event }}</td>
                 <td class="nowrap"><span class="gravity gravity-{{ item.gravity }}">G{{ item.gravity }}</span> {{ item.gravity_label }}</td>
                 <td>{% include "ebios/_row_actions.html" with slug="scenarios-strategiques" %}</td>
             </tr>{% endfor %}</tbody>
         </table></div>
     {% elif not retained_pairs %}
-        <div class="empty-state empty-state-small"><p class="muted">Retenez d'abord au moins un couple source de risque / objectif visé à
-            l'<a href="{% url 'ebios:workshop2' org_id=organization.id study_id=study.id %}">atelier 2</a> : chaque scénario part de l'un d'eux.</p></div>
-    {% else %}{% include "ebios/_empty.html" with text="Aucun scénario stratégique pour le moment." %}{% endif %}
+        <div class="empty-state empty-state-small"><p class="muted">{% url 'ebios:workshop2' org_id=organization.id study_id=study.id as workshop_url %}{% blocktranslate trimmed %}Retenez d'abord au moins un couple source de risque / objectif visé à
+            l'<a href="{{ workshop_url }}">atelier 2</a> : chaque scénario part de l'un d'eux.{% endblocktranslate %}</p></div>
+    {% else %}{% include "ebios/_empty.html" with text=_("Aucun scénario stratégique pour le moment.") %}{% endif %}
 
     <p class="form-actions">
-        <a class="btn" href="{% url 'ebios:workshop2' org_id=organization.id study_id=study.id %}">← Atelier 2</a>
-        <a class="btn" href="{% url 'ebios:workshop4' org_id=organization.id study_id=study.id %}">Atelier 4 →</a>
+        <a class="btn" href="{% url 'ebios:workshop2' org_id=organization.id study_id=study.id %}">{% translate "← Atelier 2" %}</a>
+        <a class="btn" href="{% url 'ebios:workshop4' org_id=organization.id study_id=study.id %}">{% translate "Atelier 4 →" %}</a>
     </p>
 {% endblock %}

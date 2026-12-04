@@ -1,21 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Clore {{ finding.reference }} — {{ organization.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with reference=finding.reference name=organization.name %}Clore {{ reference }} — {{ name }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="audits" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'audits:list' org_id=organization.id %}">Audits</a> › <a href="{% url 'audits:nc_list' org_id=organization.id %}">Non-conformités</a> › <a href="{{ cancel_url }}">{{ finding.reference }}</a></p>
-    <h1>Clore la non-conformité {{ finding.reference }}</h1>
+    <p class="breadcrumb"><a href="{% url 'audits:list' org_id=organization.id %}">{% translate "Audits" %}</a> › <a href="{% url 'audits:nc_list' org_id=organization.id %}">{% translate "Non-conformités" %}</a> › <a href="{{ cancel_url }}">{{ finding.reference }}</a></p>
+    <h1>{% blocktranslate with reference=finding.reference %}Clore la non-conformité {{ reference }}{% endblocktranslate %}</h1>
     {% if blockers %}
-        <div class="alert alert-warning"><p><span class="alert-label">Clôture impossible pour l'instant :</span></p><ul>{% for reason in blockers %}<li>{{ reason }}</li>{% endfor %}</ul></div>
-        <p><a class="btn" href="{{ cancel_url }}">Retour au suivi</a></p>
+        <div class="alert alert-warning"><p><span class="alert-label">{% translate "Clôture impossible pour l'instant :" %}</span></p><ul>{% for reason in blockers %}<li>{{ reason }}</li>{% endfor %}</ul></div>
+        <p><a class="btn" href="{{ cancel_url }}">{% translate "Retour au suivi" %}</a></p>
     {% else %}
-        <div class="alert alert-warning"><p><span class="alert-label">Action définitive :</span> une non-conformité close ne peut plus être modifiée.</p></div>
+        <div class="alert alert-warning"><p><span class="alert-label">{% translate "Action définitive :" %}</span> {% translate "une non-conformité close ne peut plus être modifiée." %}</p></div>
         <form method="post" class="form" novalidate>
             {% csrf_token %}
             {% include "includes/form_errors.html" %}
             {% for field in form %}{% include "includes/field.html" %}{% endfor %}
             <div class="form-actions">
-                <button type="submit" class="btn btn-primary">Clore la non-conformité</button>
-                <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+                <button type="submit" class="btn btn-primary">{% translate "Clore la non-conformité" %}</button>
+                <a class="btn btn-ghost" href="{{ cancel_url }}">{% translate "Annuler" %}</a>
             </div>
         </form>
     {% endif %}

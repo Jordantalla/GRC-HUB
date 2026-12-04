@@ -14,10 +14,12 @@ from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.db.models import Max
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
 from apps.compliance.models import Assessment, RequirementAssessment
+from apps.i18n import reference_language
 from apps.locking import lock_one
 from apps.organizations.models import Membership, Organization
 from apps.organizations.permissions import Perm, require_permission, role_has_permission
@@ -92,9 +94,9 @@ def _lock_campaign(actor: Membership, campaign: AuditCampaign) -> AuditCampaign:
 
 def _ensure_editable(campaign: AuditCampaign) -> None:
     if campaign.is_archived:
-        raise AuditError("Cette campagne est archivée. Restaurez-la d'abord.")
+        raise AuditError(_("Cette campagne est archivée. Restaurez-la d'abord."))
     if campaign.is_closed:
-        raise AuditError("Cette campagne est clôturée : elle ne peut plus être modifiée (RM-9).")
+        raise AuditError(_("Cette campagne est clôturée : elle ne peut plus être modifiée (RM-9)."))
 
 
 def _changed(instance, merged: dict, fields) -> list[str]:
@@ -117,14 +119,16 @@ def can_lead(membership: Membership) -> bool:
 
 def _check_lead_auditor(actor: Membership, lead) -> Membership:
     if not isinstance(lead, Membership):
-        raise AuditError("Désignez l'auditeur responsable.")
+        raise AuditError(_("Désignez l'auditeur responsable."))
     lead = Membership.objects.filter(pk=lead.pk, organization_id=actor.organization_id).first()
     if lead is None:
         raise PermissionDenied  # membre d'une autre organisation : identifiant forgé
     if not can_lead(lead):
         raise AuditError(
-            "L'auditeur responsable doit être un membre actif habilité à conduire des audits "
-            "(auditeur ou RSSI)."
+            _(
+                "L'auditeur responsable doit être un membre actif habilité à conduire des audits "
+                "(auditeur ou RSSI)."
+            )
         )
     return lead
 
@@ -138,30 +142,30 @@ def _check_assessment(actor: Membership, assessment, current_id=None):
     if found is None:
         raise PermissionDenied
     if found.is_archived and found.pk != current_id:
-        raise AuditError("Cette évaluation est archivée : choisissez une évaluation active.")
+        raise AuditError(_("Cette évaluation est archivée : choisissez une évaluation active."))
     return found
 
 
 def _validate_campaign(actor: Membership, merged: dict, current: AuditCampaign | None) -> dict:
     name = merged.get("name") or ""
     if not name:
-        raise AuditError("Donnez un nom à la campagne.")
+        raise AuditError(_("Donnez un nom à la campagne."))
     if len(name) > 200:
-        raise AuditError("Le nom ne doit pas dépasser 200 caractères.")
+        raise AuditError(_("Le nom ne doit pas dépasser 200 caractères."))
     duplicates = AuditCampaign.objects.filter(organization_id=actor.organization_id, name=name)
     if current is not None:
         duplicates = duplicates.exclude(pk=current.pk)
     if duplicates.exists():
-        raise AuditError("Une campagne porte déjà ce nom dans l'organisation.")
+        raise AuditError(_("Une campagne porte déjà ce nom dans l'organisation."))
     if merged.get("audit_type") not in AuditType.values:
-        raise AuditError("Type d'audit inconnu.")
+        raise AuditError(_("Type d'audit inconnu."))
     if not merged.get("scope"):
-        raise AuditError("Décrivez le périmètre de l'audit.")
+        raise AuditError(_("Décrivez le périmètre de l'audit."))
     start, end = merged.get("planned_start"), merged.get("planned_end")
     if not isinstance(start, datetime.date) or not isinstance(end, datetime.date):
-        raise AuditError("Indiquez les dates prévues de début et de fin.")
+        raise AuditError(_("Indiquez les dates prévues de début et de fin."))
     if end < start:
-        raise AuditError("La fin prévue ne peut pas précéder le début.")
+        raise AuditError(_("La fin prévue ne peut pas précéder le début."))
     merged["lead_auditor"] = _check_lead_auditor(actor, merged.get("lead_auditor"))
     merged["assessment"] = _check_assessment(
         actor, merged.get("assessment"), current.assessment_id if current else None
@@ -187,13 +191,13 @@ def create_campaign(*, actor: Membership, data: dict) -> AuditCampaign:
                 updated_by=actor.user,
             )
     except IntegrityError as error:
-        raise AuditError("Une campagne porte déjà ce nom dans l'organisation.") from error
+        raise AuditError(_("Une campagne porte déjà ce nom dans l'organisation.")) from error
     _audit(
         AuditAction.CAMPAIGN_CREATED,
         actor,
         campaign,
         "campagne d'audit",
-        {"statut": campaign.get_status_display()},
+        {"statut": CampaignStatus(campaign.status).label},
     )
     return campaign
 
@@ -211,8 +215,10 @@ def update_campaign(*, actor: Membership, campaign: AuditCampaign, data: dict) -
         # Changer l'évaluation auditée rendrait incohérents les critères déjà cités.
         if campaign.findings.filter(requirement__isnull=False).exists():
             raise AuditError(
-                "Des constats citent des exigences de l'évaluation actuelle : "
-                "elle ne peut plus être changée."
+                _(
+                    "Des constats citent des exigences de l'évaluation actuelle : "
+                    "elle ne peut plus être changée."
+                )
             )
     changed = _changed(campaign, merged, CAMPAIGN_FIELDS)
     if not changed:
@@ -238,7 +244,7 @@ def start_campaign(*, actor: Membership, campaign: AuditCampaign) -> AuditCampai
     campaign = _lock_campaign(actor, campaign)
     _ensure_editable(campaign)
     if campaign.status != CampaignStatus.PLANNED:
-        raise AuditError("Cette campagne est déjà démarrée.")
+        raise AuditError(_("Cette campagne est déjà démarrée."))
     campaign.status = CampaignStatus.IN_PROGRESS
     campaign.updated_by = actor.user
     campaign.save(update_fields=["status", "updated_by", "updated_at"])
@@ -247,7 +253,7 @@ def start_campaign(*, actor: Membership, campaign: AuditCampaign) -> AuditCampai
         actor,
         campaign,
         "campagne d'audit",
-        {"statut": campaign.get_status_display()},
+        {"statut": CampaignStatus(campaign.status).label},
     )
     return campaign
 
@@ -260,10 +266,10 @@ def close_campaign(*, actor: Membership, campaign: AuditCampaign, data: dict) ->
     campaign = _lock_campaign(actor, campaign)
     _ensure_editable(campaign)
     if campaign.status != CampaignStatus.IN_PROGRESS:
-        raise AuditError("Seule une campagne en cours peut être clôturée. Démarrez-la d'abord.")
+        raise AuditError(_("Seule une campagne en cours peut être clôturée. Démarrez-la d'abord."))
     conclusion = data.get("conclusion") or ""
     if not conclusion:
-        raise AuditError("Rédigez la conclusion de l'audit avant de le clôturer.")
+        raise AuditError(_("Rédigez la conclusion de l'audit avant de le clôturer."))
     campaign.status = CampaignStatus.CLOSED
     campaign.conclusion = conclusion
     campaign.closed_at = timezone.now()
@@ -275,7 +281,7 @@ def close_campaign(*, actor: Membership, campaign: AuditCampaign, data: dict) ->
         actor,
         campaign,
         "campagne d'audit",
-        {"statut": campaign.get_status_display()},
+        {"statut": CampaignStatus(campaign.status).label},
     )
     return campaign
 
@@ -289,9 +295,9 @@ def set_campaign_archived(
     campaign = _lock_campaign(actor, campaign)
     if campaign.is_archived == archived:
         raise AuditError(
-            "Cette campagne est déjà archivée."
+            _("Cette campagne est déjà archivée.")
             if archived
-            else "Cette campagne n'est pas archivée."
+            else _("Cette campagne n'est pas archivée.")
         )
     campaign.is_archived = archived
     campaign.updated_by = actor.user
@@ -311,7 +317,9 @@ def _check_requirement(campaign: AuditCampaign, requirement):
     if requirement is None:
         return None
     if campaign.assessment_id is None:
-        raise AuditError("Cette campagne n'audite aucune évaluation : saisissez un critère libre.")
+        raise AuditError(
+            _("Cette campagne n'audite aucune évaluation : saisissez un critère libre.")
+        )
     found = (
         RequirementAssessment.objects.select_related("requirement")
         .filter(pk=requirement.pk, assessment_id=campaign.assessment_id)
@@ -324,22 +332,24 @@ def _check_requirement(campaign: AuditCampaign, requirement):
 
 def _validate_finding(campaign: AuditCampaign, merged: dict) -> dict:
     if merged.get("finding_type") not in FindingType.values:
-        raise AuditError("Type de constat inconnu.")
+        raise AuditError(_("Type de constat inconnu."))
     title = merged.get("title") or ""
     if not title:
-        raise AuditError("Donnez un intitulé au constat.")
+        raise AuditError(_("Donnez un intitulé au constat."))
     if len(title) > 200:
-        raise AuditError("L'intitulé ne doit pas dépasser 200 caractères.")
+        raise AuditError(_("L'intitulé ne doit pas dépasser 200 caractères."))
     merged["description"] = merged.get("description") or ""
     merged["criterion"] = merged.get("criterion") or ""
     merged["requirement"] = _check_requirement(campaign, merged.get("requirement"))
     if merged["finding_type"] in NC_TYPES:  # RM-10
         if not merged["description"]:
-            raise AuditError("Décrivez la non-conformité (ce qui a été constaté).")
+            raise AuditError(_("Décrivez la non-conformité (ce qui a été constaté)."))
         if merged["requirement"] is None and not merged["criterion"]:
             raise AuditError(
-                "Indiquez le critère non respecté : une exigence de l'évaluation ou un "
-                "critère saisi librement."
+                _(
+                    "Indiquez le critère non respecté : une exigence de l'évaluation ou un "
+                    "critère saisi librement."
+                )
             )
     return merged
 
@@ -357,11 +367,18 @@ def _lock_finding(actor: Membership, finding: AuditFinding):
 def _ensure_findings_open(campaign: AuditCampaign) -> None:
     _ensure_editable(campaign)
     if campaign.status != CampaignStatus.IN_PROGRESS:
-        raise AuditError("Démarrez la campagne pour enregistrer des constats.")
+        raise AuditError(_("Démarrez la campagne pour enregistrer des constats."))
+
+
+def _transition(before, after) -> str:
+    """« Avant → après » pour le journal, dans la langue de référence."""
+    with reference_language():
+        return f"{before.label} → {after.label}"
 
 
 def _finding_changes(finding: AuditFinding) -> dict:
-    return {"constat": f"{finding.reference} : {finding.get_finding_type_display()}"}
+    with reference_language():  # journal : langue de référence
+        return {"constat": f"{finding.reference} : {finding.get_finding_type_display()}"}
 
 
 @transaction.atomic
@@ -393,7 +410,7 @@ def update_finding(*, actor: Membership, finding: AuditFinding, data: dict) -> A
     campaign, finding = _lock_finding(actor, finding)
     _ensure_findings_open(campaign)
     if finding.is_archived:
-        raise AuditError("Ce constat est archivé. Restaurez-le d'abord.")
+        raise AuditError(_("Ce constat est archivé. Restaurez-le d'abord."))
     data = _whitelist(data, FINDING_FIELDS)
     merged = {f: getattr(finding, f) for f in FINDING_FIELDS}
     merged.update(data)
@@ -406,8 +423,10 @@ def update_finding(*, actor: Membership, finding: AuditFinding, data: dict) -> A
         # Requalifier une NC dont le traitement a commencé effacerait ce suivi.
         if finding.nc_status != NcStatus.OPEN or finding.measures.exists():
             raise AuditError(
-                "Le traitement de cette non-conformité a commencé (cause ou mesures) : "
-                "elle ne peut plus être requalifiée."
+                _(
+                    "Le traitement de cette non-conformité a commencé (cause ou mesures) : "
+                    "elle ne peut plus être requalifiée."
+                )
             )
     for field in changed:
         setattr(finding, field, merged[field])
@@ -434,7 +453,7 @@ def set_finding_archived(*, actor: Membership, finding: AuditFinding, archived: 
     _ensure_findings_open(campaign)
     if finding.is_archived == archived:
         raise AuditError(
-            "Ce constat est déjà archivé." if archived else "Ce constat n'est pas archivé."
+            _("Ce constat est déjà archivé.") if archived else _("Ce constat n'est pas archivé.")
         )
     finding.is_archived = archived
     finding.updated_by = actor.user
@@ -474,7 +493,7 @@ def _check_finding(campaign: AuditCampaign, finding):
     if found is None:
         raise PermissionDenied  # constat d'une autre campagne : identifiant forgé
     if found.is_archived:
-        raise AuditError("Ce constat est archivé : restaurez-le pour y joindre une preuve.")
+        raise AuditError(_("Ce constat est archivé : restaurez-le pour y joindre une preuve."))
     return found
 
 
@@ -491,7 +510,7 @@ def add_evidence(*, actor: Membership, campaign: AuditCampaign, data: dict, uplo
         raise EvidenceFileError(str(error)) from error
     title = data.get("title") or inspected.original_name
     if len(title) > 200:
-        raise AuditError("L'intitulé ne doit pas dépasser 200 caractères.")
+        raise AuditError(_("L'intitulé ne doit pas dépasser 200 caractères."))
 
     storage = evidence_files.storage()
     stored_name = None
@@ -544,7 +563,9 @@ def set_evidence_archived(*, actor: Membership, evidence: AuditEvidence, archive
         raise PermissionDenied
     if locked.is_archived == archived:
         raise AuditError(
-            "Cette preuve est déjà retirée." if archived else "Cette preuve n'est pas retirée."
+            _("Cette preuve est déjà retirée.")
+            if archived
+            else _("Cette preuve n'est pas retirée.")
         )
     locked.is_archived = archived
     locked.updated_by = actor.user
@@ -575,15 +596,19 @@ def open_evidence(*, actor: Membership, evidence: AuditEvidence):
     try:
         actual = evidence_files.stored_sha256(evidence.storage_name)
     except (OSError, evidence_files.InvalidFile) as error:
-        logger.error("Preuve %s : fichier illisible ou absent.", evidence.pk)
+        logger.error(_("Preuve %s : fichier illisible ou absent."), evidence.pk)
         raise EvidenceIntegrityError(
-            "Le fichier de cette preuve est introuvable. Prévenez l'administrateur."
+            _("Le fichier de cette preuve est introuvable. Prévenez l'administrateur.")
         ) from error
     if actual != evidence.sha256:
-        logger.error("Preuve %s : empreinte SHA-256 différente de l'enregistrement.", evidence.pk)
+        logger.error(
+            _("Preuve %s : empreinte SHA-256 différente de l'enregistrement."), evidence.pk
+        )
         raise EvidenceIntegrityError(
-            "Le fichier de cette preuve a été altéré : il n'est pas transmis. "
-            "Prévenez l'administrateur."
+            _(
+                "Le fichier de cette preuve a été altéré : il n'est pas transmis. "
+                "Prévenez l'administrateur."
+            )
         )
     _audit(
         AuditAction.EVIDENCE_DOWNLOADED,
@@ -612,13 +637,13 @@ DEFAULT_MEASURE_DELAY = datetime.timedelta(days=90)
 def _lock_nonconformity(actor: Membership, finding: AuditFinding) -> AuditFinding:
     campaign, finding = _lock_finding(actor, finding)
     if campaign.is_archived:
-        raise AuditError("Cette campagne est archivée : le suivi est suspendu.")
+        raise AuditError(_("Cette campagne est archivée : le suivi est suspendu."))
     if finding.is_archived:
-        raise AuditError("Ce constat est archivé : le suivi est suspendu.")
+        raise AuditError(_("Ce constat est archivé : le suivi est suspendu."))
     if not finding.is_nonconformity:
-        raise AuditError("Seule une non-conformité fait l'objet d'un suivi.")
+        raise AuditError(_("Seule une non-conformité fait l'objet d'un suivi."))
     if finding.nc_status == NcStatus.CLOSED:
-        raise AuditError("Cette non-conformité est close.")
+        raise AuditError(_("Cette non-conformité est close."))
     return finding
 
 
@@ -629,7 +654,7 @@ def _check_corrective_measures(actor: Membership, measures, current_ids) -> list
     if len(found) != len(ids):
         raise PermissionDenied  # mesure d'une autre organisation : identifiant forgé
     if any(m.is_archived and m.pk not in current_ids for m in found):
-        raise AuditError("Une mesure archivée ne peut pas être choisie comme action corrective.")
+        raise AuditError(_("Une mesure archivée ne peut pas être choisie comme action corrective."))
     return found
 
 
@@ -642,12 +667,12 @@ def define_corrective_action(*, actor: Membership, finding: AuditFinding, data: 
     current = list(finding.measures.all())
     root_cause = data.get("root_cause", finding.root_cause) or ""
     if not root_cause:
-        raise AuditError("Analysez la cause de la non-conformité.")
+        raise AuditError(_("Analysez la cause de la non-conformité."))
     measures = _check_corrective_measures(
         actor, data.get("measures", current), {m.pk for m in current}
     )
     if not measures:
-        raise AuditError("Choisissez au moins une mesure du plan de traitement.")
+        raise AuditError(_("Choisissez au moins une mesure du plan de traitement."))
     before = finding.nc_status
     finding.root_cause = root_cause
     finding.nc_status = NcStatus.ACTION_DEFINED
@@ -661,7 +686,7 @@ def define_corrective_action(*, actor: Membership, finding: AuditFinding, data: 
         "non-conformité",
         {
             "constat": finding.reference,
-            "statut": f"{NcStatus(before).label} → {finding.get_nc_status_display()}",
+            "statut": _transition(NcStatus(before), NcStatus(finding.nc_status)),
             "mesures": sorted(m.reference for m in measures),
         },
     )
@@ -714,15 +739,15 @@ def closure_blockers(finding: AuditFinding) -> list[str]:
     ignorées). Renvoie les raisons qui empêchent la clôture (liste vide : possible).
     """
     if finding.nc_status != NcStatus.ACTION_DEFINED:
-        return ["Définissez d'abord la cause et les actions correctives."]
+        return [_("Définissez d'abord la cause et les actions correctives.")]
     measures = [m for m in finding.measures.all() if not m.is_archived]
     pending = [m for m in measures if m.status in (MeasureStatus.TODO, MeasureStatus.IN_PROGRESS)]
     reasons = []
     if pending:
         refs = ", ".join(sorted(m.reference for m in pending))
-        reasons.append(f"Actions correctives non terminées : {refs}.")
+        reasons.append(_("Actions correctives non terminées : %(refs)s.") % {"refs": refs})
     elif not any(m.status == MeasureStatus.DONE for m in measures):
-        reasons.append("Aucune action corrective n'est terminée (abandonnées ou archivées).")
+        reasons.append(_("Aucune action corrective n'est terminée (abandonnées ou archivées)."))
     return reasons
 
 
@@ -734,7 +759,7 @@ def close_nonconformity(*, actor: Membership, finding: AuditFinding, data: dict)
     data = _whitelist(data, NC_CLOSE_FIELDS)
     comment = data.get("comment") or ""
     if not comment:
-        raise AuditError("Décrivez la vérification de l'efficacité des actions correctives.")
+        raise AuditError(_("Décrivez la vérification de l'efficacité des actions correctives."))
     blockers = closure_blockers(finding)
     if blockers:
         raise AuditError(" ".join(blockers))
@@ -758,6 +783,6 @@ def close_nonconformity(*, actor: Membership, finding: AuditFinding, data: dict)
         actor,
         finding,
         "non-conformité",
-        {"constat": finding.reference, "statut": finding.get_nc_status_display()},
+        {"constat": finding.reference, "statut": NcStatus(finding.nc_status).label},
     )
     return finding

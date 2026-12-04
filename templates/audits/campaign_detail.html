@@ -1,77 +1,78 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{{ campaign }} — {{ organization.name }}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="audits" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'audits:list' org_id=organization.id %}">Audits</a> › {{ campaign.name }}</p>
+    <p class="breadcrumb"><a href="{% url 'audits:list' org_id=organization.id %}">{% translate "Audits" %}</a> › {{ campaign.name }}</p>
     <div class="page-header">
         <h1>{{ campaign.name }}</h1>
         <div>{% include "audits/_campaign_status.html" %}</div>
     </div>
     {% if can.audits_report_export %}
         <p class="header-actions">
-            <a class="btn" href="{% url 'exports:audit_report' org_id=organization.id campaign_id=campaign.id fmt='pdf' %}" download>Exporter le rapport en PDF</a>
-            <a class="btn" href="{% url 'exports:audit_report' org_id=organization.id campaign_id=campaign.id fmt='word' %}" download>Exporter le rapport en Word</a>
+            <a class="btn" href="{% url 'exports:audit_report' org_id=organization.id campaign_id=campaign.id fmt='pdf' %}" download>{% translate "Exporter le rapport en PDF" %}</a>
+            <a class="btn" href="{% url 'exports:audit_report' org_id=organization.id campaign_id=campaign.id fmt='word' %}" download>{% translate "Exporter le rapport en Word" %}</a>
         </p>
     {% endif %}
 
     {# Bandeaux : expliquent POURQUOI certaines actions ne sont plus proposées. #}
     {% if campaign.is_archived %}
-        <div class="alert alert-warning"><p><span class="alert-label">Campagne archivée :</span> elle est en lecture seule. Restaurez-la pour la modifier.</p></div>
+        <div class="alert alert-warning"><p><span class="alert-label">{% translate "Campagne archivée :" %}</span> {% translate "elle est en lecture seule. Restaurez-la pour la modifier." %}</p></div>
     {% elif campaign.status == "CLOSED" %}
-        <div class="alert alert-info"><p><span class="alert-label">Campagne clôturée</span> par {{ campaign.closed_by.get_full_name|default:campaign.closed_by.email }} le {{ campaign.closed_at|date:"d/m/Y à H:i" }} : les constats sont figés.</p></div>
+        <div class="alert alert-info"><p><span class="alert-label">{% translate "Campagne clôturée" %}</span> {% blocktranslate with get_full_name=campaign.closed_by.get_full_name|default:campaign.closed_by.email closed_at=campaign.closed_at|date:_("d/m/Y à H:i") %}par {{ get_full_name }} le {{ closed_at }} : les constats sont figés.{% endblocktranslate %}</p></div>
     {% elif campaign.status == "PLANNED" %}
-        <div class="alert alert-info"><p><span class="alert-label">Campagne planifiée :</span> démarrez-la pour enregistrer les constats.</p></div>
+        <div class="alert alert-info"><p><span class="alert-label">{% translate "Campagne planifiée :" %}</span> {% translate "démarrez-la pour enregistrer les constats." %}</p></div>
     {% endif %}
 
     <dl class="summary">
-        <div><dt>Type</dt><dd>{{ campaign.get_audit_type_display }}</dd></div>
-        <div><dt>Dates prévues</dt><dd>{{ campaign.planned_start|date:"d/m/Y" }} → {{ campaign.planned_end|date:"d/m/Y" }}</dd></div>
-        <div><dt>Auditeur responsable</dt><dd>{{ campaign.lead_auditor.user }}</dd></div>
-        <div><dt>Évaluation auditée</dt><dd>{% if campaign.assessment %}<a href="{% url 'compliance:detail' org_id=organization.id assessment_id=campaign.assessment.id %}">{{ campaign.assessment.name }}</a>{% else %}<span class="muted">Aucune</span>{% endif %}</dd></div>
+        <div><dt>{% translate "Type" %}</dt><dd>{{ campaign.get_audit_type_display }}</dd></div>
+        <div><dt>{% translate "Dates prévues" %}</dt><dd>{{ campaign.planned_start|date:"d/m/Y" }} → {{ campaign.planned_end|date:"d/m/Y" }}</dd></div>
+        <div><dt>{% translate "Auditeur responsable" %}</dt><dd>{{ campaign.lead_auditor.user }}</dd></div>
+        <div><dt>{% translate "Évaluation auditée" %}</dt><dd>{% if campaign.assessment %}<a href="{% url 'compliance:detail' org_id=organization.id assessment_id=campaign.assessment.id %}">{{ campaign.assessment.name }}</a>{% else %}<span class="muted">{% translate "Aucune" %}</span>{% endif %}</dd></div>
     </dl>
 
-    <h2>Périmètre</h2>
+    <h2>{% translate "Périmètre" %}</h2>
     <p class="prewrap">{{ campaign.scope }}</p>
-    {% if campaign.objectives %}<h2>Objectifs</h2><p class="prewrap">{{ campaign.objectives }}</p>{% endif %}
-    {% if campaign.conclusion %}<h2>Conclusion</h2><p class="prewrap">{{ campaign.conclusion }}</p>{% endif %}
+    {% if campaign.objectives %}<h2>{% translate "Objectifs" %}</h2><p class="prewrap">{{ campaign.objectives }}</p>{% endif %}
+    {% if campaign.conclusion %}<h2>{% translate "Conclusion" %}</h2><p class="prewrap">{{ campaign.conclusion }}</p>{% endif %}
 
     {# Actions : n'apparaissent que si elles sont permises (rôle ET état) ; revérifiées côté serveur. #}
     {% if can.audits_manage %}
     <div class="form-actions actions-bar">
         {% if not campaign.is_archived and campaign.status != "CLOSED" %}
-            <a class="btn" href="{% url 'audits:update' org_id=organization.id campaign_id=campaign.id %}">Modifier</a>
+            <a class="btn" href="{% url 'audits:update' org_id=organization.id campaign_id=campaign.id %}">{% translate "Modifier" %}</a>
             {% if campaign.status == "PLANNED" %}
                 <form method="post" action="{% url 'audits:start' org_id=organization.id campaign_id=campaign.id %}" class="inline-form">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-primary">Démarrer la campagne</button>
+                    <button type="submit" class="btn btn-primary">{% translate "Démarrer la campagne" %}</button>
                 </form>
             {% else %}
-                <a class="btn btn-primary" href="{% url 'audits:close' org_id=organization.id campaign_id=campaign.id %}">Clôturer…</a>
+                <a class="btn btn-primary" href="{% url 'audits:close' org_id=organization.id campaign_id=campaign.id %}">{% translate "Clôturer…" %}</a>
             {% endif %}
         {% endif %}
         {% if campaign.is_archived %}
             <form method="post" action="{% url 'audits:restore' org_id=organization.id campaign_id=campaign.id %}" class="inline-form">
                 {% csrf_token %}
-                <button type="submit" class="btn">Restaurer</button>
+                <button type="submit" class="btn">{% translate "Restaurer" %}</button>
             </form>
         {% else %}
             <form method="post" action="{% url 'audits:archive' org_id=organization.id campaign_id=campaign.id %}" class="inline-form">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-ghost">Archiver</button>
+                <button type="submit" class="btn btn-ghost">{% translate "Archiver" %}</button>
             </form>
         {% endif %}
     </div>
     {% endif %}
 
     <div class="page-header">
-        <h2 id="constats">Constats</h2>
-        {% if can.audits_manage and findings_open %}<a class="btn btn-primary" href="{% url 'audits:finding_create' org_id=organization.id campaign_id=campaign.id %}">Nouveau constat</a>{% endif %}
+        <h2 id="constats">{% translate "Constats" %}</h2>
+        {% if can.audits_manage and findings_open %}<a class="btn btn-primary" href="{% url 'audits:finding_create' org_id=organization.id campaign_id=campaign.id %}">{% translate "Nouveau constat" %}</a>{% endif %}
     </div>
 
     {# Nombre de constats par type : tableau (alternative textuelle, EF-72 CA3). #}
     <div class="table-wrapper"><table>
-        <caption>Constats par type ({{ total }} au total)</caption>
-        <thead><tr><th scope="col">Type</th><th scope="col">Nombre</th></tr></thead>
+        <caption>{% blocktranslate with total=total %}Constats par type ({{ total }} au total){% endblocktranslate %}</caption>
+        <thead><tr><th scope="col">{% translate "Type" %}</th><th scope="col">{% translate "Nombre" %}</th></tr></thead>
         <tbody>{% for value, label, count in type_counts %}<tr>
             <th scope="row">{% if count %}<a href="?type={{ value }}#constats">{{ label }}</a>{% else %}{{ label }}{% endif %}</th>
             <td>{{ count }}</td>
@@ -81,70 +82,70 @@
     <form method="get" class="filters" action="#constats">
         {% for field in filter_form %}{% include "includes/field.html" %}{% endfor %}
         {% if show_archived %}<input type="hidden" name="archives" value="1">{% endif %}
-        <div class="filters-actions"><button type="submit" class="btn">Filtrer</button>{% if selected_type %} <a class="btn btn-ghost" href="?{% if show_archived %}archives=1{% endif %}#constats">Tout afficher</a>{% endif %}</div>
+        <div class="filters-actions"><button type="submit" class="btn">{% translate "Filtrer" %}</button>{% if selected_type %} <a class="btn btn-ghost" href="?{% if show_archived %}archives=1{% endif %}#constats">{% translate "Tout afficher" %}</a>{% endif %}</div>
     </form>
-    <p>{% if show_archived %}<a href="?#constats">← Constats actifs</a>{% else %}<a href="?archives=1#constats">Voir les constats archivés</a>{% endif %}</p>
+    <p>{% if show_archived %}<a href="?#constats">{% translate "← Constats actifs" %}</a>{% else %}<a href="?archives=1#constats">{% translate "Voir les constats archivés" %}</a>{% endif %}</p>
 
     {% if findings %}
         <div class="table-wrapper"><table>
-            <caption class="visually-hidden">Constats{% if show_archived %} archivés{% endif %}{% if selected_type %} (filtrés){% endif %}</caption>
-            <thead><tr><th scope="col">Réf.</th><th scope="col">Type</th><th scope="col">Constat</th><th scope="col">Critère d'audit</th>{% if can.audits_manage and findings_open %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+            <caption class="visually-hidden">{% translate "Constats" %}{% if show_archived %} {% translate "archivés" %}{% endif %}{% if selected_type %} {% translate "(filtrés)" %}{% endif %}</caption>
+            <thead><tr><th scope="col">{% translate "Réf." %}</th><th scope="col">{% translate "Type" %}</th><th scope="col">{% translate "Constat" %}</th><th scope="col">{% translate "Critère d'audit" %}</th>{% if can.audits_manage and findings_open %}<th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th>{% endif %}</tr></thead>
             <tbody>{% for finding in findings %}<tr>
                 <th scope="row" class="nowrap">{{ finding.reference }}</th>
-                <td>{% include "audits/_finding_type.html" %}{% if finding.nc_status %}<br><a href="{% url 'audits:nc_detail' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}" class="small">Suivi : {{ finding.get_nc_status_display|lower }}<span class="visually-hidden"> ({{ finding.reference }})</span></a>{% endif %}</td>
+                <td>{% include "audits/_finding_type.html" %}{% if finding.nc_status %}<br><a href="{% url 'audits:nc_detail' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}" class="small">{% blocktranslate with get_nc_status_display=finding.get_nc_status_display|lower %}Suivi : {{ get_nc_status_display }}{% endblocktranslate %}<span class="visually-hidden"> ({{ finding.reference }})</span></a>{% endif %}</td>
                 <td><strong>{{ finding.title }}</strong>{% if finding.description %}<br><span class="prewrap small">{{ finding.description }}</span>{% endif %}</td>
                 <td>{% if finding.requirement %}{{ finding.requirement.requirement.ref }} — {{ finding.requirement.requirement.title }}{% if finding.criterion %}<br>{% endif %}{% endif %}{% if finding.criterion %}<span class="prewrap">{{ finding.criterion }}</span>{% elif not finding.requirement %}<span class="muted">—</span>{% endif %}</td>
                 {% if can.audits_manage and findings_open %}<td class="actions-stack">
-                    {% if not finding.is_archived %}<a class="btn" href="{% url 'audits:finding_update' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}">Modifier<span class="visually-hidden"> {{ finding.reference }}</span></a>
-                    <a class="btn" href="{% url 'audits:evidence_create' org_id=organization.id campaign_id=campaign.id %}?constat={{ finding.id }}">Joindre une preuve<span class="visually-hidden"> au constat {{ finding.reference }}</span></a>{% endif %}
+                    {% if not finding.is_archived %}<a class="btn" href="{% url 'audits:finding_update' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}">{% translate "Modifier" %}<span class="visually-hidden"> {{ finding.reference }}</span></a>
+                    <a class="btn" href="{% url 'audits:evidence_create' org_id=organization.id campaign_id=campaign.id %}?constat={{ finding.id }}">{% translate "Joindre une preuve" %}<span class="visually-hidden"> {% blocktranslate with reference=finding.reference %}au constat {{ reference }}{% endblocktranslate %}</span></a>{% endif %}
                     <form method="post" action="{% if finding.is_archived %}{% url 'audits:finding_restore' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}{% else %}{% url 'audits:finding_archive' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}{% endif %}" class="inline-form">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-ghost">{% if finding.is_archived %}Restaurer{% else %}Archiver{% endif %}<span class="visually-hidden"> {{ finding.reference }}</span></button>
+                        <button type="submit" class="btn btn-ghost">{% if finding.is_archived %}{% translate "Restaurer" %}{% else %}{% translate "Archiver" %}{% endif %}<span class="visually-hidden"> {{ finding.reference }}</span></button>
                     </form>
                 </td>{% endif %}
             </tr>{% endfor %}</tbody>
         </table></div>
     {% elif selected_type or show_archived %}
-        <div class="empty-state empty-state-small"><p class="muted">Aucun constat ne correspond.</p></div>
+        <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucun constat ne correspond." %}</p></div>
     {% else %}
-        <div class="empty-state empty-state-small"><p class="muted">Aucun constat pour le moment.{% if campaign.status == "PLANNED" %} Démarrez la campagne pour en enregistrer.{% endif %}</p></div>
+        <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucun constat pour le moment." %}{% if campaign.status == "PLANNED" %} {% translate "Démarrez la campagne pour en enregistrer." %}{% endif %}</p></div>
     {% endif %}
 
     {# Preuves (EF-73) : liste réservée aux rôles qui peuvent les télécharger. #}
     <div class="page-header">
-        <h2 id="preuves">Preuves</h2>
-        {% if can.audits_manage and evidence_open %}<a class="btn btn-primary" href="{% url 'audits:evidence_create' org_id=organization.id campaign_id=campaign.id %}">Joindre une preuve</a>{% endif %}
+        <h2 id="preuves">{% translate "Preuves" %}</h2>
+        {% if can.audits_manage and evidence_open %}<a class="btn btn-primary" href="{% url 'audits:evidence_create' org_id=organization.id campaign_id=campaign.id %}">{% translate "Joindre une preuve" %}</a>{% endif %}
     </div>
     {% if can.audits_evidence_download %}
-        <p>{% if show_retired_evidence %}<a href="?#preuves">← Preuves actives</a>{% else %}<a href="?preuves=retirees#preuves">Voir les preuves retirées</a>{% endif %}</p>
+        <p>{% if show_retired_evidence %}<a href="?#preuves">{% translate "← Preuves actives" %}</a>{% else %}<a href="?preuves=retirees#preuves">{% translate "Voir les preuves retirées" %}</a>{% endif %}</p>
         {% if evidence %}
             <div class="table-wrapper"><table>
-                <caption class="visually-hidden">Preuves{% if show_retired_evidence %} retirées{% endif %}</caption>
-                <thead><tr><th scope="col">Preuve</th><th scope="col">Constat</th><th scope="col">Fichier</th><th scope="col">Empreinte SHA-256</th><th scope="col">Ajoutée</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <caption class="visually-hidden">{% translate "Preuves" %}{% if show_retired_evidence %} {% translate "retirées" %}{% endif %}</caption>
+                <thead><tr><th scope="col">{% translate "Preuve" %}</th><th scope="col">{% translate "Constat" %}</th><th scope="col">{% translate "Fichier" %}</th><th scope="col">{% translate "Empreinte SHA-256" %}</th><th scope="col">{% translate "Ajoutée" %}</th><th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th></tr></thead>
                 <tbody>{% for item in evidence %}<tr>
                     <th scope="row">{{ item.title }}</th>
-                    <td class="nowrap">{% if item.finding %}{{ item.finding.reference }}{% else %}<span class="muted">Campagne</span>{% endif %}</td>
+                    <td class="nowrap">{% if item.finding %}{{ item.finding.reference }}{% else %}<span class="muted">{% translate "Campagne" %}</span>{% endif %}</td>
                     <td><span class="break-all">{{ item.original_name }}</span><br><span class="small muted">{{ item.get_kind_display }}, {{ item.size|filesizeformat }}</span></td>
                     <td><code class="hash">{{ item.sha256 }}</code></td>
                     <td class="small">{{ item.created_at|date:"d/m/Y H:i" }}<br>{{ item.created_by.get_full_name|default:item.created_by.email }}</td>
                     <td class="actions-stack">
-                        <a class="btn" href="{% url 'audits:evidence_download' org_id=organization.id campaign_id=campaign.id evidence_id=item.id %}">Télécharger<span class="visually-hidden"> {{ item.title }}</span></a>
+                        <a class="btn" href="{% url 'audits:evidence_download' org_id=organization.id campaign_id=campaign.id evidence_id=item.id %}">{% translate "Télécharger" %}<span class="visually-hidden"> {{ item.title }}</span></a>
                         {% if can.audits_manage and evidence_open %}
                         <form method="post" action="{% if item.is_archived %}{% url 'audits:evidence_restore' org_id=organization.id campaign_id=campaign.id evidence_id=item.id %}{% else %}{% url 'audits:evidence_archive' org_id=organization.id campaign_id=campaign.id evidence_id=item.id %}{% endif %}" class="inline-form">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-ghost">{% if item.is_archived %}Restaurer{% else %}Retirer{% endif %}<span class="visually-hidden"> {{ item.title }}</span></button>
+                            <button type="submit" class="btn btn-ghost">{% if item.is_archived %}{% translate "Restaurer" %}{% else %}{% translate "Retirer" %}{% endif %}<span class="visually-hidden"> {{ item.title }}</span></button>
                         </form>
                         {% endif %}
                     </td>
                 </tr>{% endfor %}</tbody>
             </table></div>
-            <p class="small muted">L'empreinte permet de vérifier qu'un fichier téléchargé est identique à celui qui a été déposé. Une preuve n'est jamais modifiée ni effacée : elle peut seulement être retirée.</p>
+            <p class="small muted">{% translate "L'empreinte permet de vérifier qu'un fichier téléchargé est identique à celui qui a été déposé. Une preuve n'est jamais modifiée ni effacée : elle peut seulement être retirée." %}</p>
         {% elif show_retired_evidence %}
-            <div class="empty-state empty-state-small"><p class="muted">Aucune preuve retirée.</p></div>
+            <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucune preuve retirée." %}</p></div>
         {% else %}
-            <div class="empty-state empty-state-small"><p class="muted">Aucune preuve jointe.</p></div>
+            <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucune preuve jointe." %}</p></div>
         {% endif %}
     {% else %}
-        <p class="muted">{{ evidence_total }} preuve{{ evidence_total|pluralize }} jointe{{ evidence_total|pluralize }}. Leur consultation est réservée au RSSI, aux auditeurs et aux risk managers.</p>
+        <p class="muted">{% blocktranslate with evidence_total=evidence_total evidence_total2=evidence_total|pluralize %}{{ evidence_total }} preuve{{ evidence_total2 }} jointe{{ evidence_total2 }}. Leur consultation est réservée au RSSI, aux auditeurs et aux risk managers.{% endblocktranslate %}</p>
     {% endif %}
 {% endblock %}

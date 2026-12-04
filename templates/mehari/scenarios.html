@@ -1,69 +1,70 @@
 {% extends "base.html" %}
-{% block title %}Scénarios MEHARI — {{ study }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with study=study %}Scénarios MEHARI — {{ study }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a> ›
-       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> › Scénarios MEHARI</p>
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">{% translate "Études de risques" %}</a> ›
+       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> {% translate "› Scénarios MEHARI" %}</p>
     <div class="page-header">
-        <h1>Scénarios de risque</h1>
+        <h1>{% translate "Scénarios de risque" %}</h1>
         {% if can.study_edit and study.is_editable %}
-            <a class="btn btn-primary" href="{% url 'mehari:create' org_id=organization.id study_id=study.id %}">Ajouter un scénario</a>
+            <a class="btn btn-primary" href="{% url 'mehari:create' org_id=organization.id study_id=study.id %}">{% translate "Ajouter un scénario" %}</a>
         {% endif %}
     </div>
 
     {% if not study.is_editable %}
-        <div class="alert alert-info"><p><span class="alert-label">Lecture seule :</span> cette étude est validée ou archivée.</p></div>
+        <div class="alert alert-info"><p><span class="alert-label">{% translate "Lecture seule :" %}</span> {% translate "cette étude est validée ou archivée." %}</p></div>
     {% endif %}
 
-    <details class="help-box"><summary>Aide méthodologique</summary>
+    <details class="help-box"><summary>{% translate "Aide méthodologique" %}</summary>
         <p>{{ help_text }}</p>
-        <p>Une mesure efficace retire un niveau, une mesure très efficace en retire deux ; seule la meilleure mesure de chaque axe compte, et une cotation ne descend jamais sous 1. Cette règle est une simplification propre à l'application : les grilles officielles de la base de connaissances MEHARI (CLUSIF) n'y sont pas reprises.</p>
+        <p>{% translate "Une mesure efficace retire un niveau, une mesure très efficace en retire deux ; seule la meilleure mesure de chaque axe compte, et une cotation ne descend jamais sous 1. Cette règle est une simplification propre à l'application : les grilles officielles de la base de connaissances MEHARI (CLUSIF) n'y sont pas reprises." %}</p>
     </details>
 
     {% if scenarios %}
         <div class="table-wrapper"><table>
-            <caption class="visually-hidden">Scénarios de l'étude, avec leur cotation avant et après les mesures en place</caption>
+            <caption class="visually-hidden">{% translate "Scénarios de l'étude, avec leur cotation avant et après les mesures en place" %}</caption>
             <thead><tr>
-                <th scope="col">Scénario</th>
-                <th scope="col">Sans mesure</th>
-                <th scope="col">Mesures en place</th>
-                <th scope="col">Après mesures</th>
-                <th scope="col">Niveau de risque</th>
-                <th scope="col"><span class="visually-hidden">Actions</span></th>
+                <th scope="col">{% translate "Scénario" %}</th>
+                <th scope="col">{% translate "Sans mesure" %}</th>
+                <th scope="col">{% translate "Mesures en place" %}</th>
+                <th scope="col">{% translate "Après mesures" %}</th>
+                <th scope="col">{% translate "Niveau de risque" %}</th>
+                <th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th>
             </tr></thead>
             <tbody>{% for scenario in scenarios %}<tr>
                 <td><strong>{{ scenario.name }}</strong><br>
                     <span class="muted small">{{ scenario.asset }} — {{ scenario.get_criterion_display }}</span>
-                    {% if scenario.risk %}<br><a class="small" href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">{{ scenario.risk.reference }} au registre</a>{% endif %}</td>
-                <td class="nowrap">Exposition {{ scenario.natural_exposure }}<br>Impact {{ scenario.intrinsic_impact }}</td>
+                    {% if scenario.risk %}<br><a class="small" href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">{% blocktranslate with reference=scenario.risk.reference %}{{ reference }} au registre{% endblocktranslate %}</a>{% endif %}</td>
+                <td class="nowrap">{% blocktranslate with natural_exposure=scenario.natural_exposure %}Exposition {{ natural_exposure }}{% endblocktranslate %}<br>{% blocktranslate with intrinsic_impact=scenario.intrinsic_impact %}Impact {{ intrinsic_impact }}{% endblocktranslate %}</td>
                 <td class="small">
                     <ul class="plain-list nowrap">
-                        {% if scenario.dissuasion %}<li>Dissuasion : {{ scenario.dissuasion }}</li>{% endif %}
-                        {% if scenario.prevention %}<li>Prévention : {{ scenario.prevention }}</li>{% endif %}
-                        {% if scenario.confinement %}<li>Confinement : {{ scenario.confinement }}</li>{% endif %}
-                        {% if scenario.palliation %}<li>Palliation : {{ scenario.palliation }}</li>{% endif %}
-                        {% if scenario.recovery %}<li>Récupération : {{ scenario.recovery }}</li>{% endif %}
+                        {% if scenario.dissuasion %}<li>{% blocktranslate with dissuasion=scenario.dissuasion %}Dissuasion : {{ dissuasion }}{% endblocktranslate %}</li>{% endif %}
+                        {% if scenario.prevention %}<li>{% blocktranslate with prevention=scenario.prevention %}Prévention : {{ prevention }}{% endblocktranslate %}</li>{% endif %}
+                        {% if scenario.confinement %}<li>{% blocktranslate with confinement=scenario.confinement %}Confinement : {{ confinement }}{% endblocktranslate %}</li>{% endif %}
+                        {% if scenario.palliation %}<li>{% blocktranslate with palliation=scenario.palliation %}Palliation : {{ palliation }}{% endblocktranslate %}</li>{% endif %}
+                        {% if scenario.recovery %}<li>{% blocktranslate with recovery=scenario.recovery %}Récupération : {{ recovery }}{% endblocktranslate %}</li>{% endif %}
                     </ul>
-                    {% if not scenario.dissuasion and not scenario.prevention and not scenario.confinement and not scenario.palliation and not scenario.recovery %}<span class="muted">Aucune</span>{% endif %}
+                    {% if not scenario.dissuasion and not scenario.prevention and not scenario.confinement and not scenario.palliation and not scenario.recovery %}<span class="muted">{% translate "Aucune" %}</span>{% endif %}
                 </td>
                 <td class="nowrap">
-                    <span class="visually-hidden">Potentialité </span><span class="level level-{{ scenario.potentiality }}">P{{ scenario.potentiality }}</span>{% if scenario.reductions.potentiality %} <span class="muted small">(−{{ scenario.reductions.potentiality }})</span>{% endif %}<br>
-                    <span class="visually-hidden">Impact </span><span class="gravity gravity-{{ scenario.impact }}">I{{ scenario.impact }}</span>{% if scenario.reductions.impact %} <span class="muted small">(−{{ scenario.reductions.impact }})</span>{% endif %}</td>
+                    <span class="visually-hidden">{% translate "Potentialité" %} </span><span class="level level-{{ scenario.potentiality }}">P{{ scenario.potentiality }}</span>{% if scenario.reductions.potentiality %} <span class="muted small">(−{{ scenario.reductions.potentiality }})</span>{% endif %}<br>
+                    <span class="visually-hidden">{% translate "Impact" %} </span><span class="gravity gravity-{{ scenario.impact }}">I{{ scenario.impact }}</span>{% if scenario.reductions.impact %} <span class="muted small">(−{{ scenario.reductions.impact }})</span>{% endif %}</td>
                 <td>{% include "risk_core/_risk_level.html" with level=scenario.level %}</td>
                 <td>{% if can.study_edit and study.is_editable %}
                     <span class="row-actions">
-                        <a href="{% url 'mehari:update' org_id=organization.id study_id=study.id scenario_id=scenario.id %}">Modifier<span class="visually-hidden"> {{ scenario }}</span></a>
-                        <a href="{% url 'mehari:delete' org_id=organization.id study_id=study.id scenario_id=scenario.id %}">Supprimer<span class="visually-hidden"> {{ scenario }}</span></a>
+                        <a href="{% url 'mehari:update' org_id=organization.id study_id=study.id scenario_id=scenario.id %}">{% translate "Modifier" %}<span class="visually-hidden"> {{ scenario }}</span></a>
+                        <a href="{% url 'mehari:delete' org_id=organization.id study_id=study.id scenario_id=scenario.id %}">{% translate "Supprimer" %}<span class="visually-hidden"> {{ scenario }}</span></a>
                     </span>
                 {% endif %}</td>
             </tr>{% endfor %}</tbody>
         </table></div>
-        <p class="muted small">P : potentialité, I : impact ; entre parenthèses, les niveaux retirés par les mesures. Efficacité des mesures : {% for number, label in efficacy_labels.items %}{{ number }} {{ label|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}. Impact (I) et potentialité (P) correspondent aux axes gravité et vraisemblance de la matrice de l'étude.</p>
+        <p class="muted small">{% translate "P : potentialité, I : impact ; entre parenthèses, les niveaux retirés par les mesures. Efficacité des mesures :" %} {% for number, label in efficacy_labels.items %}{{ number }} {{ label|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}{% translate ". Impact (I) et potentialité (P) correspondent aux axes gravité et vraisemblance de la matrice de l'étude." %}</p>
     {% else %}
-        <div class="empty-state empty-state-small"><p class="muted">Aucun scénario pour le moment. Chaque scénario ajouté crée un risque dans le registre de l'étude.</p></div>
+        <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucun scénario pour le moment. Chaque scénario ajouté crée un risque dans le registre de l'étude." %}</p></div>
     {% endif %}
 
     <p class="form-actions">
-        <a class="btn" href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">Registre des risques de l'étude</a>
+        <a class="btn" href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">{% translate "Registre des risques de l'étude" %}</a>
     </p>
 {% endblock %}

@@ -1,22 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Membres — {{ organization.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Membres" %} — {{ organization.name }}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="members" %}{% endblock %}
 {% block content %}
     <div class="page-header">
-        <h1>Membres</h1>
-        <a class="btn btn-primary" href="{% url 'organizations:member_add' org_id=organization.id %}">Ajouter un membre</a>
+        <h1>{% translate "Membres" %}</h1>
+        <a class="btn btn-primary" href="{% url 'organizations:member_add' org_id=organization.id %}">{% translate "Ajouter un membre" %}</a>
     </div>
 
     {# Sur petit écran, le tableau défile horizontalement dans son conteneur, pas la page entière. #}
     <div class="table-wrapper">
         <table>
-            <caption class="visually-hidden">Membres de l'organisation {{ organization.name }}</caption>
+            <caption class="visually-hidden">{% blocktranslate with org=organization.name %}Membres de l'organisation {{ org }}{% endblocktranslate %}</caption>
             <thead>
                 <tr>
-                    <th scope="col">Membre</th>
-                    <th scope="col">Rôle</th>
-                    <th scope="col">Statut</th>
-                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    <th scope="col">{% translate "Membre" %}</th>
+                    <th scope="col">{% translate "Rôle" %}</th>
+                    <th scope="col">{% translate "Statut" %}</th>
+                    <th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th>
                 </tr>
             </thead>
             <tbody>

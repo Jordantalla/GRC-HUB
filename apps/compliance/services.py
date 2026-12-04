@@ -10,9 +10,11 @@ from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Max
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
+from apps.i18n import reference_language
 from apps.locking import lock_one
 from apps.organizations.models import Membership
 from apps.organizations.permissions import Perm, require_permission
@@ -63,12 +65,12 @@ def _lock_assessment(actor: Membership, assessment: Assessment) -> Assessment:
 
 def _check_name(actor: Membership, name, exclude_pk=None) -> str:
     if not name:
-        raise ComplianceError("Donnez un nom à l'évaluation.")
+        raise ComplianceError(_("Donnez un nom à l'évaluation."))
     if len(name) > 200:
-        raise ComplianceError("Le nom ne doit pas dépasser 200 caractères.")
+        raise ComplianceError(_("Le nom ne doit pas dépasser 200 caractères."))
     duplicates = Assessment.objects.filter(organization_id=actor.organization_id, name=name)
     if duplicates.exclude(pk=exclude_pk).exists():
-        raise ComplianceError("Une évaluation porte déjà ce nom dans l'organisation.")
+        raise ComplianceError(_("Une évaluation porte déjà ce nom dans l'organisation."))
     return name
 
 
@@ -94,7 +96,7 @@ def create_assessment(*, actor: Membership, data: dict) -> Assessment:
     data = _whitelist(data, ASSESSMENT_FIELDS)
     framework = data.get("framework")
     if not isinstance(framework, Framework):
-        raise ComplianceError("Choisissez un référentiel.")
+        raise ComplianceError(_("Choisissez un référentiel."))
     name = _check_name(actor, data.get("name"))
     try:
         with transaction.atomic():  # deux créations simultanées du même nom
@@ -107,7 +109,7 @@ def create_assessment(*, actor: Membership, data: dict) -> Assessment:
                 updated_by=actor.user,
             )
     except IntegrityError as error:
-        raise ComplianceError("Une évaluation porte déjà ce nom dans l'organisation.") from error
+        raise ComplianceError(_("Une évaluation porte déjà ce nom dans l'organisation.")) from error
     RequirementAssessment.objects.bulk_create(
         RequirementAssessment(assessment=assessment, requirement=requirement)
         for requirement in _assessable(framework)
@@ -126,7 +128,7 @@ def update_assessment(*, actor: Membership, assessment: Assessment, data: dict) 
     require_permission(actor, Perm.COMPLIANCE_EDIT)
     assessment = _lock_assessment(actor, assessment)
     if assessment.is_archived:
-        raise ComplianceError("Cette évaluation est archivée. Restaurez-la d'abord.")
+        raise ComplianceError(_("Cette évaluation est archivée. Restaurez-la d'abord."))
     data = _whitelist(data, ASSESSMENT_EDIT_FIELDS)
     merged = {"name": assessment.name, "scope": assessment.scope, **data}
     merged["scope"] = merged["scope"] or ""
@@ -150,9 +152,9 @@ def set_archived(*, actor: Membership, assessment: Assessment, archived: bool) -
     assessment = _lock_assessment(actor, assessment)
     if assessment.is_archived == archived:
         raise ComplianceError(
-            "Cette évaluation est déjà archivée."
+            _("Cette évaluation est déjà archivée.")
             if archived
-            else "Cette évaluation n'est pas archivée."
+            else _("Cette évaluation n'est pas archivée.")
         )
     assessment.is_archived = archived
     assessment.updated_by = actor.user
@@ -166,7 +168,7 @@ def _lock_item(actor: Membership, item: RequirementAssessment) -> RequirementAss
     """Verrouille l'évaluation PUIS la ligne (même ordre partout : pas d'interblocage)."""
     assessment = _lock_assessment(actor, item.assessment)
     if assessment.is_archived:
-        raise ComplianceError("Cette évaluation est archivée : elle ne peut plus être modifiée.")
+        raise ComplianceError(_("Cette évaluation est archivée : elle ne peut plus être modifiée."))
     locked = lock_one(
         RequirementAssessment.objects.select_related("requirement").filter(
             pk=item.pk, assessment=assessment
@@ -185,14 +187,24 @@ def _check_measures(actor: Membership, measures, current_ids=frozenset()) -> lis
     if ids - set(found.values_list("pk", flat=True)):
         raise PermissionDenied  # mesure d'une autre organisation : identifiant forgé
     if found.filter(pk__in=ids - set(current_ids), is_archived=True).exists():
-        raise ComplianceError("Une mesure archivée ne peut pas être associée.")
+        raise ComplianceError(_("Une mesure archivée ne peut pas être associée."))
     return measures
 
 
+def _generated_description(item: RequirementAssessment, requirement) -> str:
+    """Texte enregistré dans la mesure créée : langue de référence, comme les données."""
+    with reference_language():
+        status = item.get_status_display().lower()
+    return (
+        f"Créée depuis l'évaluation « {item.assessment} » (exigence {requirement.ref}, {status})."
+    )
+
+
 def _item_sentence(item: RequirementAssessment, before: str | None) -> str:
-    label = ComplianceStatus(item.status).label
-    sentence = f"{item.requirement.ref} : "
-    sentence += f"{ComplianceStatus(before).label} → {label}" if before else label
+    with reference_language():  # phrase du journal : langue de référence
+        label = ComplianceStatus(item.status).label
+        sentence = f"{item.requirement.ref} : "
+        sentence += f"{ComplianceStatus(before).label} → {label}" if before else label
     return sentence
 
 
@@ -215,15 +227,18 @@ def assess_requirement(
     merged["comment"] = merged["comment"] or ""
     merged["justification"] = merged["justification"] or ""
     if merged["status"] not in ComplianceStatus.values:
-        raise ComplianceError("Statut de conformité inconnu.")
+        raise ComplianceError(_("Statut de conformité inconnu."))
     if merged["status"] == ComplianceStatus.NOT_APPLICABLE and item.requirement.mandatory:
         raise ComplianceError(
-            f"L'exigence {item.requirement.ref} est obligatoire : elle ne peut pas être "
-            "déclarée non applicable (EF-43)."
+            _(
+                "L'exigence %(ref)s est obligatoire : elle ne peut pas être "
+                "déclarée non applicable (EF-43)."
+            )
+            % {"ref": item.requirement.ref}
         )
     if merged["status"] == ComplianceStatus.NOT_APPLICABLE and not merged["justification"]:
         raise ComplianceError(
-            "Justifiez pourquoi cette exigence ne s'applique pas (justification obligatoire)."
+            _("Justifiez pourquoi cette exigence ne s'applique pas (justification obligatoire).")
         )
     measures = _check_measures(actor, merged.pop("measures"), {m.pk for m in current_measures})
 
@@ -264,7 +279,7 @@ def create_measure_for(*, actor: Membership, item: RequirementAssessment) -> Sec
     item = _lock_item(actor, item)
     if item.status not in GAP_STATUSES:
         raise ComplianceError(
-            "Une mesure se crée depuis une exigence non conforme ou partiellement conforme."
+            _("Une mesure se crée depuis une exigence non conforme ou partiellement conforme.")
         )
     requirement = item.requirement
     title = f"{requirement.ref} — {requirement.title}"[:200]
@@ -273,10 +288,7 @@ def create_measure_for(*, actor: Membership, item: RequirementAssessment) -> Sec
             actor=actor,
             data={
                 "title": title,
-                "description": (
-                    f"Créée depuis l'évaluation « {item.assessment} » "
-                    f"(exigence {requirement.ref}, {item.get_status_display().lower()})."
-                ),
+                "description": _generated_description(item, requirement),
                 "measure_type": MeasureType.PROTECTION,
                 "owner": actor,
                 "due_date": timezone.localdate() + DEFAULT_MEASURE_DELAY,
@@ -341,18 +353,24 @@ def validate_soa(*, actor: Membership, assessment: Assessment, data: dict) -> So
     # Verrou : personne ne modifie l'évaluation (ni ne valide en parallèle) pendant ce temps.
     assessment = _lock_assessment(actor, assessment)
     if assessment.is_archived:
-        raise ComplianceError("Cette évaluation est archivée : sa SoA ne peut plus être validée.")
+        raise ComplianceError(
+            _("Cette évaluation est archivée : sa SoA ne peut plus être validée.")
+        )
     framework = Framework.objects.get(pk=assessment.framework_id)
     if not soa.has_soa(framework):
-        raise ComplianceError("Ce référentiel n'a pas de déclaration d'applicabilité.")
+        raise ComplianceError(_("Ce référentiel n'a pas de déclaration d'applicabilité."))
     rows = selectors.soa_rows(assessment)
     problems = soa.blockers(rows)
     if problems:
-        raise ComplianceError("La SoA ne peut pas encore être validée. " + " ".join(problems))
+        raise ComplianceError(
+            _("La SoA ne peut pas encore être validée. %(problems)s")
+            % {"problems": " ".join(str(p) for p in problems)}
+        )
     latest = assessment.soa_versions.order_by("-number").first()
     if soa.state(latest, rows) == soa.SoAState.VALID:
         raise ComplianceError(
-            f"Rien n'a changé depuis la version {latest.number} : elle reste valable."
+            _("Rien n'a changé depuis la version %(number)s : elle reste valable.")
+            % {"number": latest.number}
         )
     number = (assessment.soa_versions.aggregate(top=Max("number"))["top"] or 0) + 1
     applicable, excluded = soa.counts(rows)
@@ -399,7 +417,7 @@ def apply_suggestions(*, actor: Membership, assessment: Assessment, source_id) -
     require_permission(actor, Perm.COMPLIANCE_EDIT)
     assessment = _lock_assessment(actor, assessment)
     if assessment.is_archived:
-        raise ComplianceError("Cette évaluation est archivée : elle ne peut plus être modifiée.")
+        raise ComplianceError(_("Cette évaluation est archivée : elle ne peut plus être modifiée."))
     # Filtrée par organisation ET par référentiel compatible : un identifiant forgé
     # (autre organisation, évaluation archivée ou sans correspondance) est refusé.
     source = selectors.comparable_assessments(assessment).filter(pk=source_id).first()
@@ -414,7 +432,7 @@ def apply_suggestions(*, actor: Membership, assessment: Assessment, source_id) -
         match = found.get(item.requirement_id)
         if match is None or match.suggestion is None:
             continue
-        details = ", ".join(f"{ref} {label.lower()}" for ref, _, _, label in match.rows)
+        details = ", ".join(f"{ref} {label.lower()}" for ref, _title, _status, label in match.rows)
         note = f"Statut repris de l'évaluation « {source} » par correspondance : {details}."
         comment = f"{item.comment}\n{note}" if item.comment else note
         assess_requirement(

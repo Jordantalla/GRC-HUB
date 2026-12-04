@@ -1,17 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Avancement de {{ measure.reference }} — {{ organization.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with reference=measure.reference name=organization.name %}Avancement de {{ reference }} — {{ name }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="my_actions" %}{% endblock %}
 {% block content %}
     <p class="breadcrumb"><a href="{{ cancel_url }}">{{ measure }}</a></p>
-    <h1>Avancement de {{ measure.reference }}</h1>
-    <p>{{ measure.title }} — échéance le {{ measure.due_date|date:"d/m/Y" }}.</p>
+    <h1>{% blocktranslate with reference=measure.reference %}Avancement de {{ reference }}{% endblocktranslate %}</h1>
+    <p>{% blocktranslate with title=measure.title due_date=measure.due_date|date:"d/m/Y" %}{{ title }} — échéance le {{ due_date }}.{% endblocktranslate %}</p>
     <form method="post" class="form" novalidate>
         {% csrf_token %}
         {% include "includes/form_errors.html" %}
         {% for field in form %}{% include "includes/field.html" %}{% endfor %}
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Enregistrer</button>
-            <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+            <button type="submit" class="btn btn-primary">{% translate "Enregistrer" %}</button>
+            <a class="btn btn-ghost" href="{{ cancel_url }}">{% translate "Annuler" %}</a>
         </div>
     </form>
 {% endblock %}

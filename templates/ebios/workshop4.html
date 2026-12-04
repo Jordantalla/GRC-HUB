@@ -1,22 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Atelier 4 — {{ study }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with study=study %}Atelier 4 — {{ study }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a> ›
-       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> › Atelier 4</p>
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">{% translate "Études de risques" %}</a> ›
+       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> {% translate "› Atelier 4" %}</p>
     {% include "ebios/_workshop_nav.html" %}
-    <h1>Atelier 4 — Scénarios opérationnels</h1>
+    <h1>{% translate "Atelier 4 — Scénarios opérationnels" %}</h1>
 
     {% if not study.is_editable %}
-        <div class="alert alert-info"><p><span class="alert-label">Lecture seule :</span> cette étude est validée ou archivée.</p></div>
+        <div class="alert alert-info"><p><span class="alert-label">{% translate "Lecture seule :" %}</span> {% translate "cette étude est validée ou archivée." %}</p></div>
     {% endif %}
 
     {% include "ebios/_completeness.html" %}
 
     {% if strategic_scenarios %}
-        {% include "ebios/_section_header.html" with slug="scenarios-operationnels" title="Scénarios opérationnels" %}
+        {% include "ebios/_section_header.html" with slug="scenarios-operationnels" title=_("Scénarios opérationnels") %}
     {% else %}
-        {% include "ebios/_section_header.html" with slug="scenarios-operationnels" title="Scénarios opérationnels" blocked=True %}
+        {% include "ebios/_section_header.html" with slug="scenarios-operationnels" title=_("Scénarios opérationnels") blocked=True %}
     {% endif %}
 
     {% for strategic in strategic_scenarios %}
@@ -25,27 +26,27 @@
                 <span class="gravity gravity-{{ strategic.gravity }}">G{{ strategic.gravity }}</span></h3>
             {% if strategic.operational %}
                 <div class="table-wrapper"><table>
-                    <caption class="visually-hidden">Scénarios opérationnels de « {{ strategic.name }} », du plus vraisemblable au moins vraisemblable</caption>
-                    <thead><tr><th scope="col">Scénario opérationnel</th><th scope="col">Mode opératoire</th><th scope="col">Biens supports visés</th><th scope="col">Vraisemblance</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                    <caption class="visually-hidden">{% blocktranslate with name=strategic.name %}Scénarios opérationnels de « {{ name }} », du plus vraisemblable au moins vraisemblable{% endblocktranslate %}</caption>
+                    <thead><tr><th scope="col">{% translate "Scénario opérationnel" %}</th><th scope="col">{% translate "Mode opératoire" %}</th><th scope="col">{% translate "Biens supports visés" %}</th><th scope="col">{% translate "Vraisemblance" %}</th><th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th></tr></thead>
                     <tbody>{% for item in strategic.operational %}<tr>
                         <td>{{ item.name }}</td>
                         <td class="prewrap">{{ item.operating_mode }}</td>
-                        <td>{% for asset in item.supporting_assets.all %}{{ asset }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="badge badge-warning">Aucun</span>{% endfor %}</td>
+                        <td>{% for asset in item.supporting_assets.all %}{{ asset }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="badge badge-warning">{% translate "Aucun" %}</span>{% endfor %}</td>
                         <td><span class="level level-{{ item.likelihood }}">V{{ item.likelihood }}</span> {{ item.likelihood_label }}<br><span class="muted small prewrap">{{ item.likelihood_justification }}</span></td>
                         <td>{% include "ebios/_row_actions.html" with slug="scenarios-operationnels" %}</td>
                     </tr>{% endfor %}</tbody>
                 </table></div>
             {% else %}
-                <p class="muted">Aucun scénario opérationnel : le risque issu de ce scénario n'aura pas de vraisemblance.</p>
+                <p class="muted">{% translate "Aucun scénario opérationnel : le risque issu de ce scénario n'aura pas de vraisemblance." %}</p>
             {% endif %}
         </section>
     {% empty %}
-        <div class="empty-state empty-state-small"><p class="muted">Décrivez d'abord des scénarios stratégiques à
-            l'<a href="{% url 'ebios:workshop3' org_id=organization.id study_id=study.id %}">atelier 3</a> : chaque scénario opérationnel en détaille un.</p></div>
+        <div class="empty-state empty-state-small"><p class="muted">{% url 'ebios:workshop3' org_id=organization.id study_id=study.id as workshop_url %}{% blocktranslate trimmed %}Décrivez d'abord des scénarios stratégiques à
+            l'<a href="{{ workshop_url }}">atelier 3</a> : chaque scénario opérationnel en détaille un.{% endblocktranslate %}</p></div>
     {% endfor %}
 
     <p class="form-actions">
-        <a class="btn" href="{% url 'ebios:workshop3' org_id=organization.id study_id=study.id %}">← Atelier 3</a>
-        <a class="btn" href="{% url 'ebios:workshop5' org_id=organization.id study_id=study.id %}">Atelier 5 →</a>
+        <a class="btn" href="{% url 'ebios:workshop3' org_id=organization.id study_id=study.id %}">{% translate "← Atelier 3" %}</a>
+        <a class="btn" href="{% url 'ebios:workshop5' org_id=organization.id study_id=study.id %}">{% translate "Atelier 5 →" %}</a>
     </p>
 {% endblock %}

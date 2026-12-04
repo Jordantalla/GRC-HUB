@@ -9,6 +9,8 @@ service -> réponse. Aucune règle métier ici.
 from django.contrib import messages
 from django.http import Http404, HttpResponseRedirect
 from django.urls import reverse
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
@@ -26,27 +28,32 @@ from .scales import RiskLevel
 WORKSHOPS = [
     (
         1,
-        "Cadrage et socle de sécurité",
-        "Missions, valeurs métier, biens supports, événements redoutés.",
+        gettext_lazy("Cadrage et socle de sécurité"),
+        gettext_lazy("Missions, valeurs métier, biens supports, événements redoutés."),
         "ebios:workshop1",
     ),
-    (2, "Sources de risque", "Qui pourrait attaquer, et dans quel but ?", "ebios:workshop2"),
+    (
+        2,
+        gettext_lazy("Sources de risque"),
+        gettext_lazy("Qui pourrait attaquer, et dans quel but ?"),
+        "ebios:workshop2",
+    ),
     (
         3,
-        "Scénarios stratégiques",
-        "Écosystème, parties prenantes et chemins d'attaque.",
+        gettext_lazy("Scénarios stratégiques"),
+        gettext_lazy("Écosystème, parties prenantes et chemins d'attaque."),
         "ebios:workshop3",
     ),
     (
         4,
-        "Scénarios opérationnels",
-        "Modes opératoires techniques et vraisemblance.",
+        gettext_lazy("Scénarios opérationnels"),
+        gettext_lazy("Modes opératoires techniques et vraisemblance."),
         "ebios:workshop4",
     ),
     (
         5,
-        "Traitement du risque",
-        "Synthèse des risques et stratégie de traitement.",
+        gettext_lazy("Traitement du risque"),
+        gettext_lazy("Synthèse des risques et stratégie de traitement."),
         "ebios:workshop5",
     ),
 ]
@@ -56,8 +63,10 @@ WORKSHOPS = [
 MEHARI_STEPS = [
     (
         1,
-        "Scénarios de risque",
-        "Exposition naturelle, impact intrinsèque, mesures en place : potentialité et impact.",
+        gettext_lazy("Scénarios de risque"),
+        gettext_lazy(
+            "Exposition naturelle, impact intrinsèque, mesures en place : potentialité et impact."
+        ),
         "mehari:scenarios",
     ),
 ]
@@ -85,7 +94,7 @@ class StudyMixin(OrganizationAccessMixin):
         if not hasattr(self, "_study"):
             study = selectors.get_study(self.organization, self.kwargs["study_id"])
             if study is None or (self.study_method and study.method != self.study_method):
-                raise Http404("Étude introuvable.")
+                raise Http404(_("Étude introuvable."))
             self._study = study
         return self._study
 
@@ -105,8 +114,10 @@ class EditableStudyMixin(StudyMixin):
         if not study.is_editable:
             messages.info(
                 request,
-                "Cette étude n'est plus modifiable (validée ou archivée). "
-                "Pour la faire évoluer, créez une nouvelle version.",
+                _(
+                    "Cette étude n'est plus modifiable (validée ou archivée). "
+                    "Pour la faire évoluer, créez une nouvelle version."
+                ),
             )
             return HttpResponseRedirect(study_url(study))
         return super().get(request, *args, **kwargs)
@@ -142,8 +153,11 @@ class StudyCreateView(OrganizationAccessMixin, FormView):
             return self.form_invalid(form)
         messages.success(
             self.request,
-            f"L'étude « {study.name} » a été créée. Vérifiez ses échelles de cotation, "
-            "puis démarrez-la.",
+            _(
+                "L'étude « %(name)s » a été créée. Vérifiez ses échelles de cotation, "
+                "puis démarrez-la."
+            )
+            % {"name": study.name},
         )
         return HttpResponseRedirect(study_url(study))
 
@@ -185,7 +199,7 @@ class StudyUpdateView(EditableStudyMixin, FormView):
         except services.StudyError as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, "L'étude a été mise à jour.")
+        messages.success(self.request, _("L'étude a été mise à jour."))
         return HttpResponseRedirect(study_url(self.get_study()))
 
 
@@ -212,7 +226,7 @@ class StudyScalesView(EditableStudyMixin, FormView):
         except services.StudyError as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, "Les échelles de cotation ont été enregistrées.")
+        messages.success(self.request, _("Les échelles de cotation ont été enregistrées."))
         return HttpResponseRedirect(study_url(self.get_study()))
 
 
@@ -245,24 +259,26 @@ class _StudyActionView(StudyMixin, View):
 
 class StudyStartView(_StudyActionView):
     service = staticmethod(services.start_study)
-    success_message = "L'étude est démarrée."
+    success_message = gettext_lazy("L'étude est démarrée.")
 
 
 class StudyNewVersionView(_StudyActionView):
     service = staticmethod(services.create_new_version)
-    success_message = "Nouvelle version créée. Vous travaillez maintenant sur cette version."
+    success_message = gettext_lazy(
+        "Nouvelle version créée. Vous travaillez maintenant sur cette version."
+    )
 
 
 class StudyArchiveView(_StudyActionView):
     service = staticmethod(services.archive_study)
-    success_message = (
+    success_message = gettext_lazy(
         "L'étude a été archivée. Vous pouvez la restaurer depuis la liste des études archivées."
     )
 
 
 class StudyRestoreView(_StudyActionView):
     service = staticmethod(services.restore_study)
-    success_message = "L'étude a été restaurée."
+    success_message = gettext_lazy("L'étude a été restaurée.")
 
 
 class StudyValidateView(StudyMixin, TemplateView):
@@ -281,7 +297,7 @@ class StudyValidateView(StudyMixin, TemplateView):
         except services.StudyError as error:
             messages.error(request, str(error))
         else:
-            messages.success(request, "L'étude est validée. Elle est désormais figée.")
+            messages.success(request, _("L'étude est validée. Elle est désormais figée."))
         return HttpResponseRedirect(study_url(study))
 
 
@@ -340,7 +356,7 @@ class RiskUpdateView(EditableStudyMixin, FormView):
         if not hasattr(self, "_risk"):
             risk = selectors.get_risk(self.get_study(), self.kwargs["risk_id"])
             if risk is None:
-                raise Http404("Risque introuvable.")
+                raise Http404(_("Risque introuvable."))
             self._risk = risk
         return self._risk
 
@@ -370,5 +386,8 @@ class RiskUpdateView(EditableStudyMixin, FormView):
         except services.StudyError as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, f"Le risque {self.get_risk().reference} a été enregistré.")
+        messages.success(
+            self.request,
+            _("Le risque %(ref)s a été enregistré.") % {"ref": self.get_risk().reference},
+        )
         return HttpResponseRedirect(self.success_url())

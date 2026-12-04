@@ -1,18 +1,19 @@
+{% load i18n %}
 {# Tableau de mesures, partagé par le plan et « Mes actions ». #}
 <div class="table-wrapper"><table>
     <caption class="visually-hidden">{{ caption }}</caption>
     <thead><tr>
-        <th scope="col">Réf.</th><th scope="col">Mesure</th>
-        {% if not hide_owner %}<th scope="col">Responsable</th>{% endif %}
-        <th scope="col">Échéance</th><th scope="col">Statut</th><th scope="col">Avancement</th><th scope="col">Risques</th>
+        <th scope="col">{% translate "Réf." %}</th><th scope="col">{% translate "Mesure" %}</th>
+        {% if not hide_owner %}<th scope="col">{% translate "Responsable" %}</th>{% endif %}
+        <th scope="col">{% translate "Échéance" %}</th><th scope="col">{% translate "Statut" %}</th><th scope="col">{% translate "Avancement" %}</th><th scope="col">{% translate "Risques" %}</th>
     </tr></thead>
     <tbody>{% for measure in measures %}<tr id="{{ measure.reference }}">
         <th scope="row">{{ measure.reference }}</th>
         <td class="measure-title"><a href="{% url 'treatment:detail' org_id=organization.id measure_id=measure.id %}">{{ measure.title }}</a><br><span class="muted small">{{ measure.get_measure_type_display }}</span></td>
-        {% if not hide_owner %}<td>{{ measure.owner.user.get_full_name }}{% if not measure.owner.is_active %} <span class="badge badge-warning">Inactif</span>{% endif %}</td>{% endif %}
+        {% if not hide_owner %}<td>{{ measure.owner.user.get_full_name }}{% if not measure.owner.is_active %} <span class="badge badge-warning">{% translate "Inactif" %}</span>{% endif %}</td>{% endif %}
         <td class="nowrap">{{ measure.due_date|date:"d/m/Y" }}</td>
         <td>{% include "treatment/_measure_status.html" %}</td>
         <td class="nowrap">{% include "treatment/_progress.html" %}</td>
-        <td>{% for risk in measure.risks.all %}<span class="nowrap">{{ risk.reference }}</span> <span class="muted small">({{ risk.study }})</span>{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">Aucun</span>{% endfor %}</td>
+        <td>{% for risk in measure.risks.all %}<span class="nowrap">{{ risk.reference }}</span> <span class="muted small">({{ risk.study }})</span>{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">{% translate "Aucun" %}</span>{% endfor %}</td>
     </tr>{% endfor %}</tbody>
 </table></div>

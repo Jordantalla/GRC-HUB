@@ -20,6 +20,7 @@ projet (contrainte RM-PI-3) ; chaque étude peut les adapter.
 import copy
 
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 # Nombre de niveaux fixé à 4 en V1 (G1-G4, V1-V4), comme recommandé par EBIOS RM.
 # Le rendre variable obligerait à recoter toutes les données existantes à chaque
@@ -32,10 +33,10 @@ DESCRIPTION_MAX_LENGTH = 300
 class RiskLevel(models.TextChoices):
     """Niveaux de risque, du plus faible au plus fort (l'ordre compte)."""
 
-    LOW = "LOW", "Faible"
-    MODERATE = "MODERATE", "Modéré"
-    HIGH = "HIGH", "Élevé"
-    CRITICAL = "CRITICAL", "Critique"
+    LOW = "LOW", _("Faible")
+    MODERATE = "MODERATE", _("Modéré")
+    HIGH = "HIGH", _("Élevé")
+    CRITICAL = "CRITICAL", _("Critique")
 
 
 # Rang de chaque niveau : LOW=0, MODERATE=1, HIGH=2, CRITICAL=3.
@@ -96,21 +97,36 @@ def validate_levels(levels, *, scale_name: str) -> list[dict]:
     Renvoie une copie nettoyée (espaces superflus retirés).
     """
     if not isinstance(levels, list) or len(levels) != LEVEL_COUNT:
-        raise ScaleError(f"L'échelle de {scale_name} doit comporter {LEVEL_COUNT} niveaux.")
+        raise ScaleError(
+            _("L'échelle de %(scale)s doit comporter %(count)s niveaux.")
+            % {"scale": scale_name, "count": LEVEL_COUNT}
+        )
     cleaned = []
     for number, level in enumerate(levels, start=1):
         if not isinstance(level, dict):
-            raise ScaleError(f"Échelle de {scale_name} : niveau {number} invalide.")
+            raise ScaleError(
+                _("Échelle de %(scale)s : niveau %(number)s invalide.")
+                % {"scale": scale_name, "number": number}
+            )
         label = str(level.get("label", "")).strip()
         description = str(level.get("description", "")).strip()
         if not label:
-            raise ScaleError(f"Échelle de {scale_name} : le niveau {number} n'a pas de libellé.")
+            raise ScaleError(
+                _("Échelle de %(scale)s : le niveau %(number)s n'a pas de libellé.")
+                % {"scale": scale_name, "number": number}
+            )
         if len(label) > LABEL_MAX_LENGTH or len(description) > DESCRIPTION_MAX_LENGTH:
-            raise ScaleError(f"Échelle de {scale_name} : le niveau {number} est trop long.")
+            raise ScaleError(
+                _("Échelle de %(scale)s : le niveau %(number)s est trop long.")
+                % {"scale": scale_name, "number": number}
+            )
         cleaned.append({"label": label, "description": description})
     labels = [level["label"].casefold() for level in cleaned]
     if len(set(labels)) != LEVEL_COUNT:
-        raise ScaleError(f"Échelle de {scale_name} : deux niveaux portent le même libellé.")
+        raise ScaleError(
+            _("Échelle de %(scale)s : deux niveaux portent le même libellé.")
+            % {"scale": scale_name}
+        )
     return cleaned
 
 
@@ -123,46 +139,55 @@ def validate_matrix(matrix) -> list[list[str]]:
        résultats absurdes (un risque plus grave jugé moins important).
     """
     if not isinstance(matrix, list) or len(matrix) != LEVEL_COUNT:
-        raise ScaleError("La matrice de risque doit comporter 4 lignes.")
+        raise ScaleError(_("La matrice de risque doit comporter 4 lignes."))
     for row in matrix:
         if not isinstance(row, list) or len(row) != LEVEL_COUNT:
-            raise ScaleError("Chaque ligne de la matrice de risque doit comporter 4 cases.")
+            raise ScaleError(_("Chaque ligne de la matrice de risque doit comporter 4 cases."))
         for cell in row:
             if cell not in RISK_LEVEL_RANK:
-                raise ScaleError("La matrice contient un niveau de risque inconnu.")
+                raise ScaleError(_("La matrice contient un niveau de risque inconnu."))
 
     for g in range(LEVEL_COUNT):
         for v in range(LEVEL_COUNT):
             rank = RISK_LEVEL_RANK[matrix[g][v]]
             if v + 1 < LEVEL_COUNT and RISK_LEVEL_RANK[matrix[g][v + 1]] < rank:
                 raise ScaleError(
-                    f"Matrice incohérente : avec la gravité G{g + 1}, le risque baisse "
-                    f"quand la vraisemblance passe de V{v + 1} à V{v + 2}."
+                    _(
+                        "Matrice incohérente : avec la gravité G%(g)s, le risque baisse "
+                        "quand la vraisemblance passe de V%(v1)s à V%(v2)s."
+                    )
+                    % {"g": g + 1, "v1": v + 1, "v2": v + 2}
                 )
             if g + 1 < LEVEL_COUNT and RISK_LEVEL_RANK[matrix[g + 1][v]] < rank:
                 raise ScaleError(
-                    f"Matrice incohérente : avec la vraisemblance V{v + 1}, le risque baisse "
-                    f"quand la gravité passe de G{g + 1} à G{g + 2}."
+                    _(
+                        "Matrice incohérente : avec la vraisemblance V%(v)s, le risque baisse "
+                        "quand la gravité passe de G%(g1)s à G%(g2)s."
+                    )
+                    % {"v": v + 1, "g1": g + 1, "g2": g + 2}
                 )
     return [list(row) for row in matrix]
 
 
 def validate_threshold(threshold) -> str:
     if threshold not in RISK_LEVEL_RANK:
-        raise ScaleError("Seuil d'acceptation inconnu.")
+        raise ScaleError(_("Seuil d'acceptation inconnu."))
     return str(threshold)
 
 
 def _check_rating(value, name: str) -> None:
     # bool est un sous-type de int en Python : True vaudrait 1 ; on l'exclut.
     if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= LEVEL_COUNT:
-        raise ValueError(f"{name} doit être un entier entre 1 et {LEVEL_COUNT}.")
+        raise ValueError(
+            _("%(name)s doit être un entier entre 1 et %(max)s.")
+            % {"name": name, "max": LEVEL_COUNT}
+        )
 
 
 def risk_level(matrix, gravity: int, likelihood: int) -> RiskLevel:
     """Règle RM-1 : niveau de risque = matrice(gravité, vraisemblance)."""
-    _check_rating(gravity, "La gravité")
-    _check_rating(likelihood, "La vraisemblance")
+    _check_rating(gravity, _("La gravité"))
+    _check_rating(likelihood, _("La vraisemblance"))
     return RiskLevel(matrix[gravity - 1][likelihood - 1])
 
 

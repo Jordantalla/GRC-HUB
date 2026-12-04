@@ -17,9 +17,11 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
+from apps.i18n import reference_language
 from apps.locking import lock_one
 from apps.organizations.models import Membership, Organization
 from apps.organizations.permissions import Perm, require_permission, role_has_permission
@@ -82,7 +84,7 @@ def _check_owner(actor: Membership, owner, current_owner_id=None) -> None:
     # le remplacer ; un NOUVEAU responsable doit pouvoir mettre à jour l'action.
     if owner.pk != current_owner_id and not can_be_owner(owner):
         raise MeasureError(
-            "Ce membre ne peut pas être responsable d'une mesure (membre inactif ou lecteur)."
+            _("Ce membre ne peut pas être responsable d'une mesure (membre inactif ou lecteur).")
         )
 
 
@@ -98,20 +100,20 @@ def _check_risks(actor: Membership, risks, current_ids=frozenset()) -> list[Risk
         raise PermissionDenied  # risque d'une autre organisation : identifiant forgé
     added = ids - set(current_ids)
     if Risk.objects.filter(pk__in=added, study__is_archived=True).exists():
-        raise MeasureError("Un risque d'une étude archivée ne peut pas être ajouté.")
+        raise MeasureError(_("Un risque d'une étude archivée ne peut pas être ajouté."))
     return risks
 
 
 def _validate(actor: Membership, merged: dict, *, current: SecurityMeasure | None) -> dict:
     """Applique toutes les règles ; renvoie les valeurs normalisées."""
     if not merged.get("title"):
-        raise MeasureError("Donnez un intitulé à la mesure.")
+        raise MeasureError(_("Donnez un intitulé à la mesure."))
     if len(merged["title"]) > 200:
-        raise MeasureError("L'intitulé ne doit pas dépasser 200 caractères.")
+        raise MeasureError(_("L'intitulé ne doit pas dépasser 200 caractères."))
     if merged.get("measure_type") not in MeasureType.values:
-        raise MeasureError("Type de mesure inconnu.")
+        raise MeasureError(_("Type de mesure inconnu."))
     if not isinstance(merged.get("due_date"), datetime.date):
-        raise MeasureError("Indiquez une échéance.")
+        raise MeasureError(_("Indiquez une échéance."))
     _check_owner(actor, merged.get("owner"), current.owner_id if current else None)
     try:
         rules.check_cost(merged.get("estimated_cost"))
@@ -183,7 +185,7 @@ def update_measure(*, actor: Membership, measure: SecurityMeasure, data: dict) -
     require_permission(actor, Perm.TREATMENT_EDIT)
     measure = _lock_measure(actor, measure)
     if measure.is_archived:
-        raise MeasureError("Cette mesure est archivée. Restaurez-la d'abord.")
+        raise MeasureError(_("Cette mesure est archivée. Restaurez-la d'abord."))
     data = _whitelist(data, MEASURE_FIELDS)
     current_risks = list(measure.risks.all())
     merged = {f: getattr(measure, f) for f in MEASURE_FIELDS if f != "risks"}
@@ -219,7 +221,7 @@ def update_progress(*, actor: Membership, measure: SecurityMeasure, data: dict) 
     if measure.owner_id != actor.pk and not role_has_permission(actor.role, Perm.TREATMENT_EDIT):
         raise PermissionDenied
     if measure.is_archived:
-        raise MeasureError("Cette mesure est archivée : son avancement ne peut plus changer.")
+        raise MeasureError(_("Cette mesure est archivée : son avancement ne peut plus changer."))
     data = _whitelist(data, PROGRESS_FIELDS)
     merged = {f: getattr(measure, f) for f in PROGRESS_FIELDS}
     merged.update(data)
@@ -240,7 +242,7 @@ def update_progress(*, actor: Membership, measure: SecurityMeasure, data: dict) 
         AuditAction.MEASURE_PROGRESS_UPDATED,
         actor,
         measure,
-        {"statut": measure.get_status_display(), "avancement": measure.progress},
+        {"statut": MeasureStatus(measure.status).label, "avancement": measure.progress},
     )
     return measure
 
@@ -252,7 +254,9 @@ def set_archived(*, actor: Membership, measure: SecurityMeasure, archived: bool)
     measure = _lock_measure(actor, measure)
     if measure.is_archived == archived:
         raise MeasureError(
-            "Cette mesure est déjà archivée." if archived else "Cette mesure n'est pas archivée."
+            _("Cette mesure est déjà archivée.")
+            if archived
+            else _("Cette mesure n'est pas archivée.")
         )
     measure.is_archived = archived
     measure.updated_by = actor.user
@@ -305,12 +309,16 @@ def accept_risk(*, actor: Membership, risk: Risk, data: dict) -> RiskAcceptance:
         raise PermissionDenied
     study = RiskStudy.objects.select_related("scales").get(pk=risk.study_id)
     if study.is_archived:
-        raise MeasureError("Cette étude est archivée : ses risques ne peuvent plus être acceptés.")
+        raise MeasureError(
+            _("Cette étude est archivée : ses risques ne peuvent plus être acceptés.")
+        )
     evaluation = rules.evaluation_to_accept(risk)
     if evaluation is None:
         raise MeasureError(
-            "Ce risque n'est pas encore évalué (vraisemblance inconnue) : il ne peut pas être "
-            "accepté."
+            _(
+                "Ce risque n'est pas encore évalué (vraisemblance inconnue) : il ne peut pas être "
+                "accepté."
+            )
         )
     threshold = study.scales.acceptance_threshold
     above = not is_acceptable(evaluation.level, threshold)
@@ -335,8 +343,10 @@ def accept_risk(*, actor: Membership, risk: Risk, data: dict) -> RiskAcceptance:
         above_threshold=above,
     )
     kind = "résiduel" if evaluation.residual else "initial"
+    with reference_language():  # phrase du journal : langue de référence
+        level_label = str(RiskLevel(evaluation.level).label)
     sentence = (
-        f"Accepté au niveau {RiskLevel(evaluation.level).label} ({kind}, "
+        f"Accepté au niveau {level_label} ({kind}, "
         f"G{evaluation.gravity} V{evaluation.likelihood})"
         f"{', au-dessus du seuil' if above else ''} ; revue le "
         f"{acceptance.review_date:%d/%m/%Y}"

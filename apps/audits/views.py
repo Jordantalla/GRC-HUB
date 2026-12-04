@@ -6,6 +6,7 @@ Consultation : tous les membres (org.view) ; gestion : audits.manage (auditeur, 
 from django.contrib import messages
 from django.http import FileResponse, Http404, HttpResponseRedirect
 from django.urls import reverse
+from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
@@ -45,7 +46,7 @@ class CampaignMixin(OrganizationAccessMixin):
         if not hasattr(self, "_campaign"):
             campaign = selectors.get_campaign(self.organization, self.kwargs["campaign_id"])
             if campaign is None:
-                raise Http404("Campagne introuvable.")
+                raise Http404(_("Campagne introuvable."))
             self._campaign = campaign
         return self._campaign
 
@@ -122,7 +123,7 @@ class CampaignCreateView(_CampaignFormView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(
-            title="Nouvelle campagne d'audit",
+            title=_("Nouvelle campagne d'audit"),
             cancel_url=reverse("audits:list", kwargs={"org_id": self.organization.id}),
         )
         return context
@@ -133,7 +134,9 @@ class CampaignCreateView(_CampaignFormView):
         except services.AuditError as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, f"La campagne « {campaign} » a été créée.")
+        messages.success(
+            self.request, _("La campagne « %(name)s » a été créée.") % {"name": campaign}
+        )
         return HttpResponseRedirect(
             reverse(
                 "audits:detail", kwargs={"org_id": self.organization.id, "campaign_id": campaign.id}
@@ -149,7 +152,7 @@ class CampaignUpdateView(CampaignMixin, _CampaignFormView):
     def get(self, request, *args, **kwargs):
         campaign = self.get_campaign()
         if campaign.is_archived or campaign.is_closed:
-            messages.error(request, "Cette campagne n'est plus modifiable.")
+            messages.error(request, _("Cette campagne n'est plus modifiable."))
             return HttpResponseRedirect(self.campaign_url())
         return super().get(request, *args, **kwargs)
 
@@ -159,7 +162,10 @@ class CampaignUpdateView(CampaignMixin, _CampaignFormView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context.update(title=f"Modifier « {self.get_campaign()} »", cancel_url=self.campaign_url())
+        context.update(
+            title=_("Modifier « %(name)s »") % {"name": self.get_campaign()},
+            cancel_url=self.campaign_url(),
+        )
         return context
 
     def form_valid(self, form):
@@ -170,7 +176,7 @@ class CampaignUpdateView(CampaignMixin, _CampaignFormView):
         except services.AuditError as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, "La campagne a été enregistrée.")
+        messages.success(self.request, _("La campagne a été enregistrée."))
         return HttpResponseRedirect(self.campaign_url())
 
 
@@ -195,7 +201,7 @@ class _CampaignActionView(CampaignMixin, View):
 
 
 class CampaignStartView(_CampaignActionView):
-    success_message = "La campagne est démarrée : vous pouvez enregistrer les constats."
+    success_message = _("La campagne est démarrée : vous pouvez enregistrer les constats.")
 
     def act(self, campaign):
         services.start_campaign(actor=self.membership, campaign=campaign)
@@ -206,7 +212,9 @@ class CampaignArchiveView(_CampaignActionView):
 
     @property
     def success_message(self):
-        return "La campagne a été archivée." if self.archived else "La campagne a été restaurée."
+        return (
+            _("La campagne a été archivée.") if self.archived else _("La campagne a été restaurée.")
+        )
 
     def act(self, campaign):
         services.set_campaign_archived(
@@ -233,7 +241,7 @@ class CampaignCloseView(CampaignMixin, FormView):
         except services.AuditError as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, "La campagne est clôturée.")
+        messages.success(self.request, _("La campagne est clôturée."))
         return HttpResponseRedirect(self.campaign_url())
 
 
@@ -264,7 +272,7 @@ class _FindingFormView(CampaignMixin, FormView):
 class FindingCreateView(_FindingFormView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["title"] = f"Nouveau constat — {self.get_campaign()}"
+        context["title"] = _("Nouveau constat — %(name)s") % {"name": self.get_campaign()}
         return context
 
     def form_valid(self, form):
@@ -275,7 +283,9 @@ class FindingCreateView(_FindingFormView):
         except services.AuditError as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, f"Le constat {finding.reference} a été enregistré.")
+        messages.success(
+            self.request, _("Le constat %(ref)s a été enregistré.") % {"ref": finding.reference}
+        )
         return HttpResponseRedirect(self.campaign_url())
 
 
@@ -284,7 +294,7 @@ class FindingMixin(CampaignMixin):
         if not hasattr(self, "_finding"):
             finding = selectors.get_finding(self.get_campaign(), self.kwargs["finding_id"])
             if finding is None:
-                raise Http404("Constat introuvable.")
+                raise Http404(_("Constat introuvable."))
             self._finding = finding
         return self._finding
 
@@ -296,7 +306,7 @@ class FindingUpdateView(FindingMixin, _FindingFormView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["title"] = f"Modifier le constat {self.get_finding().reference}"
+        context["title"] = _("Modifier le constat %(ref)s") % {"ref": self.get_finding().reference}
         return context
 
     def form_valid(self, form):
@@ -308,7 +318,8 @@ class FindingUpdateView(FindingMixin, _FindingFormView):
             form.add_error(None, str(error))
             return self.form_invalid(form)
         messages.success(
-            self.request, f"Le constat {self.get_finding().reference} a été enregistré."
+            self.request,
+            _("Le constat %(ref)s a été enregistré.") % {"ref": self.get_finding().reference},
         )
         return HttpResponseRedirect(self.campaign_url())
 
@@ -327,8 +338,12 @@ class FindingArchiveView(FindingMixin, View):
         except services.AuditError as error:
             messages.error(request, str(error))
         else:
-            verb = "archivé" if self.archived else "restauré"
-            messages.success(request, f"Le constat {finding.reference} a été {verb}.")
+            text = (
+                _("Le constat %(ref)s a été archivé.")
+                if self.archived
+                else _("Le constat %(ref)s a été restauré.")
+            )
+            messages.success(request, text % {"ref": finding.reference})
         return HttpResponseRedirect(self.campaign_url())
 
 
@@ -352,7 +367,9 @@ class EvidenceCreateView(CampaignMixin, FormView):
     def get(self, request, *args, **kwargs):
         campaign = self.get_campaign()
         if campaign.is_archived or campaign.is_closed:
-            messages.error(request, "Cette campagne est figée : aucune preuve ne peut être jointe.")
+            messages.error(
+                request, _("Cette campagne est figée : aucune preuve ne peut être jointe.")
+            )
             return HttpResponseRedirect(self.evidence_url())
         return super().get(request, *args, **kwargs)
 
@@ -368,9 +385,9 @@ class EvidenceCreateView(CampaignMixin, FormView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(
-            title=f"Joindre une preuve — {self.get_campaign()}",
+            title=_("Joindre une preuve — %(name)s") % {"name": self.get_campaign()},
             cancel_url=self.evidence_url(),
-            submit_label="Joindre",
+            submit_label=_("Joindre"),
         )
         return context
 
@@ -386,7 +403,9 @@ class EvidenceCreateView(CampaignMixin, FormView):
             field = "file" if isinstance(error, services.EvidenceFileError) else None
             form.add_error(field, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, f"La preuve « {evidence} » a été jointe.")
+        messages.success(
+            self.request, _("La preuve « %(name)s » a été jointe.") % {"name": evidence}
+        )
         return HttpResponseRedirect(self.evidence_url())
 
 
@@ -394,7 +413,7 @@ class EvidenceMixin(CampaignMixin):
     def get_evidence(self):
         evidence = selectors.get_evidence(self.get_campaign(), self.kwargs["evidence_id"])
         if evidence is None:
-            raise Http404("Preuve introuvable.")
+            raise Http404(_("Preuve introuvable."))
         return evidence
 
 
@@ -439,8 +458,12 @@ class EvidenceArchiveView(EvidenceMixin, View):
         except services.AuditError as error:
             messages.error(request, str(error))
         else:
-            verb = "retirée" if self.archived else "restaurée"
-            messages.success(request, f"La preuve « {evidence} » a été {verb}.")
+            text = (
+                _("La preuve « %(name)s » a été retirée.")
+                if self.archived
+                else _("La preuve « %(name)s » a été restaurée.")
+            )
+            messages.success(request, text % {"name": evidence})
         return HttpResponseRedirect(self.campaign_url() + "#preuves")
 
 
@@ -473,7 +496,7 @@ class NonconformityMixin(FindingMixin):
     def get_finding(self):
         finding = super().get_finding()
         if not finding.is_nonconformity:
-            raise Http404("Ce constat n'est pas une non-conformité.")
+            raise Http404(_("Ce constat n'est pas une non-conformité."))
         return finding
 
     def nc_url(self) -> str:
@@ -516,7 +539,7 @@ class _FollowableMixin(NonconformityMixin):
     def get(self, request, *args, **kwargs):
         finding = self.get_finding()
         if not finding.nc_is_open or finding.is_archived or finding.campaign.is_archived:
-            messages.error(request, "Cette non-conformité n'est plus en cours de suivi.")
+            messages.error(request, _("Cette non-conformité n'est plus en cours de suivi."))
             return HttpResponseRedirect(self.nc_url())
         return super().get(request, *args, **kwargs)
 
@@ -538,7 +561,7 @@ class CorrectiveActionView(_FollowableMixin, FormView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(
-            title=f"Action corrective — {self.get_finding().reference}",
+            title=_("Action corrective — %(ref)s") % {"ref": self.get_finding().reference},
             cancel_url=self.nc_url(),
         )
         return context
@@ -556,7 +579,7 @@ class CorrectiveActionView(_FollowableMixin, FormView):
         except services.AuditError as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, "L'action corrective est enregistrée.")
+        messages.success(self.request, _("L'action corrective est enregistrée."))
         return HttpResponseRedirect(self.nc_url())
 
 
@@ -576,8 +599,11 @@ class NonconformityMeasureCreateView(NonconformityMixin, View):
         else:
             messages.success(
                 request,
-                f"La mesure {measure.reference} a été créée et associée : complétez-la "
-                "dans le plan de traitement.",
+                _(
+                    "La mesure %(ref)s a été créée et associée : complétez-la "
+                    "dans le plan de traitement."
+                )
+                % {"ref": measure.reference},
             )
         return HttpResponseRedirect(self.nc_url())
 
@@ -604,5 +630,5 @@ class NonconformityCloseView(_FollowableMixin, FormView):
         except services.AuditError as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, "La non-conformité est close.")
+        messages.success(self.request, _("La non-conformité est close."))
         return HttpResponseRedirect(self.nc_url())

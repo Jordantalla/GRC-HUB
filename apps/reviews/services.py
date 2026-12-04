@@ -6,9 +6,11 @@ Revue périodique d'une étude (EF-90) : permission → verrou → liste blanche
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
+from apps.i18n import reference_language
 from apps.locking import lock_one
 from apps.organizations.models import Membership
 from apps.organizations.permissions import Perm, require_permission
@@ -31,6 +33,12 @@ class ReviewError(Exception):
     """Revue refusée ; le message est destiné à l'utilisateur."""
 
 
+def _situation(study: RiskStudy, today) -> dict:
+    """Instantané conservé avec la revue : libellés dans la langue de référence."""
+    with reference_language():
+        return selectors.situation(study, today)
+
+
 @transaction.atomic
 def record_review(*, actor: Membership, study: RiskStudy, data: dict) -> StudyReview:
     require_permission(actor, Perm.STUDY_REVIEW)
@@ -41,8 +49,10 @@ def record_review(*, actor: Membership, study: RiskStudy, data: dict) -> StudyRe
         raise PermissionDenied
     if not selectors.is_reference(study):
         raise ReviewError(
-            "Seule une étude de référence se revoit : validée, non archivée et sans version "
-            "suivante validée."
+            _(
+                "Seule une étude de référence se revoit : validée, non archivée et sans version "
+                "suivante validée."
+            )
         )
     data = {key: data[key] for key in REVIEW_FIELDS if key in data}  # liste blanche
     today = timezone.localdate()
@@ -53,16 +63,16 @@ def record_review(*, actor: Membership, study: RiskStudy, data: dict) -> StudyRe
             validated_on=timezone.localtime(study.validated_at).date(),
             today=today,
         )
-        participants = rules.check_text(data.get("participants"), "Participants")
-        summary = rules.check_text(data.get("summary"), "Synthèse et décisions")
+        participants = rules.check_text(data.get("participants"), _("Participants"))
+        summary = rules.check_text(data.get("summary"), _("Synthèse et décisions"))
     except rules.ReviewRuleError as error:
         raise ReviewError(str(error)) from error
     conclusion = data.get("conclusion")
     if conclusion not in ReviewConclusion.values:
-        raise ReviewError("Choisissez la conclusion de la revue.")
+        raise ReviewError(_("Choisissez la conclusion de la revue."))
     context_changes = data.get("context_changes") or ""
     if not isinstance(context_changes, str):
-        raise ReviewError("Évolutions du contexte : texte attendu.")
+        raise ReviewError(_("Évolutions du contexte : texte attendu."))
 
     review = StudyReview.objects.create(
         organization_id=actor.organization_id,
@@ -73,7 +83,7 @@ def record_review(*, actor: Membership, study: RiskStudy, data: dict) -> StudyRe
         conclusion=conclusion,
         summary=summary,
         next_review_date=data["next_review_date"],
-        snapshot=selectors.situation(study, today),
+        snapshot=_situation(study, today),
         recorded_by=actor.user,
     )
     record_event(
@@ -84,7 +94,7 @@ def record_review(*, actor: Membership, study: RiskStudy, data: dict) -> StudyRe
         target_repr=str(study),
         changes={
             "revue": f"{review.review_date:%d/%m/%Y}",
-            "conclusion": review.get_conclusion_display(),
+            "conclusion": ReviewConclusion(review.conclusion).label,
             "prochaine revue": f"{review.next_review_date:%d/%m/%Y}",
         },
     )

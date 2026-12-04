@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.generic import FormView, TemplateView
 
 from apps.organizations.permissions import Perm
@@ -53,8 +54,10 @@ class ReviewCreateView(_ReviewMixin, FormView):
         if not selectors.is_reference(self.get_study()):
             messages.info(
                 request,
-                "Seule une étude de référence se revoit : validée, non archivée et sans "
-                "version suivante validée.",
+                _(
+                    "Seule une étude de référence se revoit : validée, non archivée et sans "
+                    "version suivante validée."
+                ),
             )
             return HttpResponseRedirect(reviews_url(self.get_study()))
         return super().get(request, *args, **kwargs)
@@ -82,7 +85,10 @@ class ReviewCreateView(_ReviewMixin, FormView):
             return self.form_invalid(form)
         messages.success(
             self.request,
-            f"Revue du {review.review_date:%d/%m/%Y} enregistrée. Prochaine revue le "
-            f"{review.next_review_date:%d/%m/%Y}.",
+            _("Revue du %(date)s enregistrée. Prochaine revue le %(next)s.")
+            % {
+                "date": f"{review.review_date:%d/%m/%Y}",
+                "next": f"{review.next_review_date:%d/%m/%Y}",
+            },
         )
         return HttpResponseRedirect(reviews_url(study))

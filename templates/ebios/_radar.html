@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Cartographie de menace dessinée côté serveur : aucun script, aucun attribut « style » (CSP). #}
 {# Les couleurs viennent des classes CSS ; la même information est donnée en texte dans le tableau. #}
 {% load l10n %}
@@ -5,8 +6,8 @@
     {# localize off : en français, 80.5 s'écrirait « 80,5 », coordonnée que le navigateur rejette. #}
     {% localize off %}
     <svg class="radar" viewBox="{{ radar.viewbox }}" role="img" aria-labelledby="radar-title radar-desc">
-        <title id="radar-title">Cartographie de menace de l'écosystème</title>
-        <desc id="radar-desc">{{ stakeholders|length }} partie{{ stakeholders|length|pluralize }} prenante{{ stakeholders|length|pluralize }} placée{{ stakeholders|length|pluralize }} selon leur niveau de menace : plus un point est proche du centre, plus la menace est forte. Le détail figure dans le tableau des parties prenantes.</desc>
+        <title id="radar-title">{% translate "Cartographie de menace de l'écosystème" %}</title>
+        <desc id="radar-desc">{% blocktranslate with stakeholders=stakeholders|length stakeholders2=stakeholders|length|pluralize %}{{ stakeholders }} partie{{ stakeholders2 }} prenante{{ stakeholders2 }} placée{{ stakeholders2 }} selon leur niveau de menace : plus un point est proche du centre, plus la menace est forte. Le détail figure dans le tableau des parties prenantes.{% endblocktranslate %}</desc>
         <circle class="radar-zone radar-zone-WATCH" cx="{{ radar.center }}" cy="{{ radar.center }}" r="{{ radar.outer }}"/>
         <circle class="radar-zone radar-zone-CONTROL" cx="{{ radar.center }}" cy="{{ radar.center }}" r="{{ radar.control_r }}"/>
         <circle class="radar-zone radar-zone-DANGER" cx="{{ radar.center }}" cy="{{ radar.center }}" r="{{ radar.danger_r }}"/>
@@ -27,11 +28,11 @@
     {% endlocalize %}
     <figcaption>
         <ul class="radar-legend">
-            <li><span class="legend-swatch radar-zone-DANGER" aria-hidden="true"></span> Zone de danger : niveau ≥ {{ danger_threshold }}</li>
-            <li><span class="legend-swatch radar-zone-CONTROL" aria-hidden="true"></span> Zone de contrôle : niveau ≥ {{ control_threshold }}</li>
-            <li><span class="legend-swatch radar-zone-WATCH" aria-hidden="true"></span> Zone de veille : niveau &lt; {{ control_threshold }}</li>
-            <li><span class="legend-dot" aria-hidden="true"></span> Situation actuelle (numéro du tableau des parties prenantes)</li>
-            <li><span class="legend-ring" aria-hidden="true"></span> Situation attendue après mesures</li>
+            <li><span class="legend-swatch radar-zone-DANGER" aria-hidden="true"></span> {% blocktranslate with danger_threshold=danger_threshold %}Zone de danger : niveau ≥ {{ danger_threshold }}{% endblocktranslate %}</li>
+            <li><span class="legend-swatch radar-zone-CONTROL" aria-hidden="true"></span> {% blocktranslate with control_threshold=control_threshold %}Zone de contrôle : niveau ≥ {{ control_threshold }}{% endblocktranslate %}</li>
+            <li><span class="legend-swatch radar-zone-WATCH" aria-hidden="true"></span> {% blocktranslate with control_threshold=control_threshold %}Zone de veille : niveau &lt; {{ control_threshold }}{% endblocktranslate %}</li>
+            <li><span class="legend-dot" aria-hidden="true"></span> {% translate "Situation actuelle (numéro du tableau des parties prenantes)" %}</li>
+            <li><span class="legend-ring" aria-hidden="true"></span> {% translate "Situation attendue après mesures" %}</li>
         </ul>
     </figcaption>
 </figure>

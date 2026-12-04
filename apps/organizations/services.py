@@ -14,6 +14,7 @@ En cas de refus, on lève MembershipError avec un message destiné à l'utilisat
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.utils.translation import gettext as _
 
 from apps.accounts.models import User
 from apps.audit_log.models import AuditAction
@@ -57,8 +58,10 @@ def _ensure_not_last_rssi(target: Membership) -> None:
     )
     if len(active_rssi) <= 1:
         raise MembershipError(
-            "Impossible : l'organisation doit conserver au moins un RSSI actif. "
-            "Désignez d'abord un autre RSSI."
+            _(
+                "Impossible : l'organisation doit conserver au moins un RSSI actif. "
+                "Désignez d'abord un autre RSSI."
+            )
         )
 
 
@@ -91,19 +94,21 @@ def add_member(*, actor: Membership, email: str, role: str) -> Membership:
     """Ajoute (ou réactive) un compte EXISTANT dans l'organisation de l'acteur."""
     _require(actor, Perm.ORG_MANAGE_MEMBERS)
     if role not in Role.values:
-        raise MembershipError("Rôle inconnu.")
+        raise MembershipError(_("Rôle inconnu."))
 
     # iexact : comparaison insensible à la casse ("Alice@x.fr" == "alice@x.fr")
     user = User.objects.filter(email__iexact=email.strip(), is_active=True).first()
     if user is None:
         raise MembershipError(
-            "Aucun compte actif ne correspond à cette adresse. "
-            "Demandez à l'administrateur de la plateforme de créer le compte."
+            _(
+                "Aucun compte actif ne correspond à cette adresse. "
+                "Demandez à l'administrateur de la plateforme de créer le compte."
+            )
         )
 
     membership = Membership.objects.filter(user=user, organization=actor.organization).first()
     if membership and membership.is_active:
-        raise MembershipError("Cette personne est déjà membre de l'organisation.")
+        raise MembershipError(_("Cette personne est déjà membre de l'organisation."))
     if membership:  # ancienne adhésion désactivée : on la réactive
         membership.role = role
         membership.is_active = True
@@ -125,11 +130,13 @@ def change_role(*, actor: Membership, target: Membership, new_role: str) -> Memb
     if target.organization_id != actor.organization_id:
         raise PermissionDenied  # ne devrait jamais arriver : les sélecteurs filtrent déjà
     if target.user_id == actor.user_id:
-        raise MembershipError("Vous ne pouvez pas modifier votre propre rôle.")
+        raise MembershipError(_("Vous ne pouvez pas modifier votre propre rôle."))
     if new_role not in Role.values:
-        raise MembershipError("Rôle inconnu.")
+        raise MembershipError(_("Rôle inconnu."))
     if not target.is_active:
-        raise MembershipError("Ce membre a été retiré ; ajoutez-le de nouveau pour le réactiver.")
+        raise MembershipError(
+            _("Ce membre a été retiré ; ajoutez-le de nouveau pour le réactiver.")
+        )
     if new_role != Role.RSSI:
         _ensure_not_last_rssi(target)
 
@@ -154,9 +161,9 @@ def deactivate_member(*, actor: Membership, target: Membership) -> Membership:
     if target.organization_id != actor.organization_id:
         raise PermissionDenied
     if target.user_id == actor.user_id:
-        raise MembershipError("Vous ne pouvez pas vous retirer vous-même de l'organisation.")
+        raise MembershipError(_("Vous ne pouvez pas vous retirer vous-même de l'organisation."))
     if not target.is_active:
-        raise MembershipError("Ce membre a déjà été retiré.")
+        raise MembershipError(_("Ce membre a déjà été retiré."))
     _ensure_not_last_rssi(target)
 
     target.is_active = False

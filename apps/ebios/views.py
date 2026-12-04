@@ -10,6 +10,8 @@ d'éléments : le type est lu dans l'URL et cherché dans le catalogue KINDS
 from django.contrib import messages
 from django.http import Http404, HttpResponseRedirect
 from django.urls import reverse
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
@@ -29,35 +31,56 @@ from .workshop5 import workshop5_content
 
 # Aide méthodologique de chaque section (ENF-UX-5), rédigée pour l'application.
 HELP = {
-    "missions": "Les missions décrivent la raison d'être de l'objet étudié : ce qu'il doit "
-    "accomplir pour l'organisation. Elles permettent ensuite de mesurer la gravité des atteintes.",
-    "valeurs-metier": "Une valeur métier est un processus ou une information essentiel aux "
-    "missions. Ce sont elles que l'on cherche à protéger ; restez à un niveau métier "
-    "(« dossier patient »), pas technique (« base de données »).",
-    "biens-supports": "Un bien support est un élément sur lequel reposent les valeurs métier : "
-    "matériel, logiciel, réseau, personnes, locaux, prestataires. C'est par eux qu'un "
-    "attaquant atteint les valeurs métier.",
-    "evenements-redoutes": "Un événement redouté exprime une atteinte à une valeur métier "
-    "(disponibilité, intégrité, confidentialité, traçabilité) et ses impacts. Sa gravité, "
-    "cotée sur l'échelle de l'étude, sera reprise par les scénarios de risque.",
-    "socle": "Le socle de sécurité recense les référentiels applicables (normes, "
-    "réglementation, règles internes) et les écarts connus. Il constitue la base de défense "
-    "déjà en place avant l'analyse des scénarios.",
-    "sources-de-risque": "Une source de risque (qui ?) poursuit un objectif visé (quoi ?). "
-    "Évaluez chaque couple selon la motivation, les ressources et l'activité de la source, puis "
-    "retenez les plus pertinents : eux seuls seront étudiés aux ateliers suivants. Le score "
-    "affiché (somme des trois cotations) est une aide, pas une décision.",
-    "parties-prenantes": "Les parties prenantes sont les acteurs de l'écosystème (prestataires, "
-    "partenaires, clients...) par lesquels un attaquant peut passer. Leur niveau de menace vaut "
-    "(dépendance × pénétration) / (maturité cyber × confiance). Les mesures sur l'écosystème "
-    "visent à réduire ce niveau : indiquez la cotation résiduelle attendue.",
-    "scenarios-strategiques": "Un scénario stratégique décrit, à haut niveau, comment un couple "
-    "source de risque / objectif visé retenu atteint un événement redouté, directement ou via "
-    "des parties prenantes. Sa gravité est celle de l'événement redouté visé.",
-    "scenarios-operationnels": "Un scénario opérationnel décrit techniquement comment un "
-    "scénario stratégique se réalise : mode opératoire et biens supports visés. Sa "
-    "vraisemblance (V1 à V4) doit être justifiée ; le risque reprendra la plus forte "
-    "vraisemblance de ses scénarios opérationnels.",
+    "missions": gettext_lazy(
+        "Les missions décrivent la raison d'être de l'objet étudié : ce qu'il doit "
+        "accomplir pour l'organisation. Elles permettent ensuite de mesurer la gravité des "
+        "atteintes."
+    ),
+    "valeurs-metier": gettext_lazy(
+        "Une valeur métier est un processus ou une information essentiel aux "
+        "missions. Ce sont elles que l'on cherche à protéger ; restez à un niveau métier "
+        "(« dossier patient »), pas technique (« base de données »)."
+    ),
+    "biens-supports": gettext_lazy(
+        "Un bien support est un élément sur lequel reposent les valeurs métier : "
+        "matériel, logiciel, réseau, personnes, locaux, prestataires. C'est par eux qu'un "
+        "attaquant atteint les valeurs métier."
+    ),
+    "evenements-redoutes": gettext_lazy(
+        "Un événement redouté exprime une atteinte à une valeur métier "
+        "(disponibilité, intégrité, confidentialité, traçabilité) et ses impacts. Sa gravité, "
+        "cotée sur l'échelle de l'étude, sera reprise par les scénarios de risque."
+    ),
+    "socle": gettext_lazy(
+        "Le socle de sécurité recense les référentiels applicables (normes, "
+        "réglementation, règles internes) et les écarts connus. Il constitue la base de défense "
+        "déjà en place avant l'analyse des scénarios."
+    ),
+    "sources-de-risque": gettext_lazy(
+        "Une source de risque (qui ?) poursuit un objectif visé (quoi ?). "
+        "Évaluez chaque couple selon la motivation, les ressources et l'activité de la source, "
+        "puis "
+        "retenez les plus pertinents : eux seuls seront étudiés aux ateliers suivants. Le score "
+        "affiché (somme des trois cotations) est une aide, pas une décision."
+    ),
+    "parties-prenantes": gettext_lazy(
+        "Les parties prenantes sont les acteurs de l'écosystème (prestataires, "
+        "partenaires, clients...) par lesquels un attaquant peut passer. Leur niveau de menace "
+        "vaut "
+        "(dépendance × pénétration) / (maturité cyber × confiance). Les mesures sur l'écosystème "
+        "visent à réduire ce niveau : indiquez la cotation résiduelle attendue."
+    ),
+    "scenarios-strategiques": gettext_lazy(
+        "Un scénario stratégique décrit, à haut niveau, comment un couple "
+        "source de risque / objectif visé retenu atteint un événement redouté, directement ou via "
+        "des parties prenantes. Sa gravité est celle de l'événement redouté visé."
+    ),
+    "scenarios-operationnels": gettext_lazy(
+        "Un scénario opérationnel décrit techniquement comment un "
+        "scénario stratégique se réalise : mode opératoire et biens supports visés. Sa "
+        "vraisemblance (V1 à V4) doit être justifiée ; le risque reprendra la plus forte "
+        "vraisemblance de ses scénarios opérationnels."
+    ),
 }
 
 
@@ -142,7 +165,18 @@ class RegisterSyncView(EbiosStudyMixin, EditableStudyMixin, View):
         except StudyError as error:
             messages.error(request, str(error))
         else:
-            messages.success(request, f"Registre mis à jour : {summary['registre']}.")
+            messages.success(
+                request,
+                _(
+                    "Registre mis à jour : %(created)s risque(s) créé(s), %(updated)s mis à jour, "
+                    "%(removed)s retiré(s)."
+                )
+                % {
+                    "created": len(summary["crees"]),
+                    "updated": len(summary["mis_a_jour"]),
+                    "removed": len(summary["retires"]),
+                },
+            )
         return HttpResponseRedirect(f"{workshop_url(self.get_study(), 5)}#registre")
 
 
@@ -175,7 +209,7 @@ class ThresholdsView(EbiosStudyMixin, EditableStudyMixin, FormView):
         except StudyError as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, "Les seuils de la cartographie ont été enregistrés.")
+        messages.success(self.request, _("Les seuils de la cartographie ont été enregistrés."))
         return HttpResponseRedirect(self.success_url())
 
 
@@ -185,14 +219,14 @@ class _ItemMixin(EbiosStudyMixin, EditableStudyMixin):
     def get_kind(self):
         kind = KINDS.get(self.kwargs["kind"])
         if kind is None:
-            raise Http404("Type d'élément inconnu.")
+            raise Http404(_("Type d'élément inconnu."))
         return kind
 
     def get_item(self):
         if not hasattr(self, "_item"):
             item = services.get_item(self.get_kind(), self.get_study(), self.kwargs["item_id"])
             if item is None:
-                raise Http404("Élément introuvable.")
+                raise Http404(_("Élément introuvable."))
             self._item = item
         return self._item
 
@@ -229,12 +263,12 @@ class _ItemFormView(_ItemMixin, FormView):
         except StudyError as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, self.get_kind().done(self.verb))
+        messages.success(self.request, self.get_kind().done(self.action))
         return HttpResponseRedirect(self.success_url())
 
 
 class ItemCreateView(_ItemFormView):
-    verb = "ajouté"
+    action = "added"
 
     def save(self, form):
         services.create_item(
@@ -246,7 +280,7 @@ class ItemCreateView(_ItemFormView):
 
 
 class ItemUpdateView(_ItemFormView):
-    verb = "modifié"
+    action = "updated"
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -290,5 +324,5 @@ class ItemDeleteView(_ItemMixin, TemplateView):
         except StudyError as error:
             messages.error(request, str(error))
         else:
-            messages.success(request, self.get_kind().done("supprimé"))
+            messages.success(request, self.get_kind().done("deleted"))
         return HttpResponseRedirect(self.success_url())

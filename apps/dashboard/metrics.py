@@ -8,10 +8,12 @@ fournit l'alternative textuelle exigée (EF-50 CA4, WCAG 1.1.1 et 1.4.1).
 
 from dataclasses import dataclass
 
+from django.utils.translation import gettext_lazy as _
+
 from apps.risk_core.scales import RiskLevel
 from apps.treatment.models import MeasureStatus
 
-NOT_EVALUATED = "Non évalué"
+NOT_EVALUATED = _("Non évalué")
 
 
 @dataclass(frozen=True)

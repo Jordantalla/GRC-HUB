@@ -15,6 +15,7 @@ registre suit chaque enregistrement : un scénario MEHARI suffit à définir son
 
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
+from django.utils.translation import gettext as _
 
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
@@ -54,17 +55,20 @@ def _clean(data: dict) -> dict:
     }
     for field, limit in _TEXT_LIMITS.items():
         if len(cleaned.get(field) or "") > limit:
-            raise StudyError(f"Le champ « {field} » est trop long ({limit} caractères au plus).")
+            raise StudyError(
+                _("Le champ « %(field)s » est trop long (%(limit)s caractères au plus).")
+                % {"field": field, "limit": limit}
+            )
     return cleaned
 
 
 def _validate(study: RiskStudy, data: dict, exclude: Scenario | None = None) -> None:
     if not data.get("name"):
-        raise StudyError("L'intitulé du scénario est obligatoire.")
+        raise StudyError(_("L'intitulé du scénario est obligatoire."))
     if not data.get("asset"):
-        raise StudyError("Indiquez l'actif concerné par le scénario.")
+        raise StudyError(_("Indiquez l'actif concerné par le scénario."))
     if data.get("criterion") not in Criterion.values:
-        raise StudyError("Critère de sécurité inconnu.")
+        raise StudyError(_("Critère de sécurité inconnu."))
     try:
         rules.check_scenario(data)
     except rules.MehariRuleError as error:
@@ -76,7 +80,7 @@ def _validate(study: RiskStudy, data: dict, exclude: Scenario | None = None) -> 
         others = others.exclude(pk=exclude.pk)
     wanted = data["name"].casefold()
     if any(name.casefold() == wanted for name in others.values_list("name", flat=True)):
-        raise StudyError("Un scénario porte déjà cet intitulé dans cette étude.")
+        raise StudyError(_("Un scénario porte déjà cet intitulé dans cette étude."))
 
 
 def _verbose(fields) -> list[str]:
@@ -125,7 +129,7 @@ def create_scenario(*, actor: Membership, study: RiskStudy, data: dict) -> Scena
         with transaction.atomic():  # deux créations simultanées du même intitulé
             scenario.save()
     except IntegrityError as error:
-        raise StudyError("Un scénario porte déjà cet intitulé dans cette étude.") from error
+        raise StudyError(_("Un scénario porte déjà cet intitulé dans cette étude.")) from error
     _audit(
         AuditAction.MEHARI_SCENARIO_CREATED,
         actor,

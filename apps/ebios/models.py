@@ -22,6 +22,7 @@ Chaque élément appartient à UNE étude (et donc à une organisation).
 
 from django.db import models
 from django.db.models import F, Q
+from django.utils.translation import gettext_lazy as _
 
 from apps.organizations.models import OrganizationScopedModel
 from apps.risk_core.models import Risk, RiskStudy
@@ -32,7 +33,7 @@ class StudyItem(OrganizationScopedModel):
     """Base abstraite : un élément d'atelier rattaché à une étude."""
 
     study = models.ForeignKey(
-        RiskStudy, on_delete=models.PROTECT, related_name="+", verbose_name="étude"
+        RiskStudy, on_delete=models.PROTECT, related_name="+", verbose_name=_("étude")
     )
 
     class Meta:
@@ -40,12 +41,12 @@ class StudyItem(OrganizationScopedModel):
 
 
 class Mission(StudyItem):
-    name = models.CharField("intitulé", max_length=200)
-    description = models.TextField("description", blank=True)
+    name = models.CharField(_("intitulé"), max_length=200)
+    description = models.TextField(_("description"), blank=True)
 
     class Meta:
-        verbose_name = "mission"
-        verbose_name_plural = "missions"
+        verbose_name = _("mission")
+        verbose_name_plural = _("missions")
         ordering = ["name"]
 
     def __str__(self) -> str:
@@ -53,29 +54,29 @@ class Mission(StudyItem):
 
 
 class BusinessValueNature(models.TextChoices):
-    PROCESS = "PROCESS", "Processus"
-    INFORMATION = "INFORMATION", "Information"
+    PROCESS = "PROCESS", _("Processus")
+    INFORMATION = "INFORMATION", _("Information")
 
 
 class BusinessValue(StudyItem):
-    name = models.CharField("intitulé", max_length=200)
-    nature = models.CharField("nature", max_length=20, choices=BusinessValueNature.choices)
-    description = models.TextField("description", blank=True)
+    name = models.CharField(_("intitulé"), max_length=200)
+    nature = models.CharField(_("nature"), max_length=20, choices=BusinessValueNature.choices)
+    description = models.TextField(_("description"), blank=True)
     # Responsable : souvent une entité (« Direction des soins ») plutôt qu'une
     # personne nommée -> texte libre (minimisation des données personnelles).
-    owner = models.CharField("responsable", max_length=150)
+    owner = models.CharField(_("responsable"), max_length=150)
     mission = models.ForeignKey(
         Mission,
         on_delete=models.PROTECT,  # impossible de supprimer une mission encore utilisée
         null=True,
         blank=True,
         related_name="business_values",
-        verbose_name="mission",
+        verbose_name=_("mission"),
     )
 
     class Meta:
-        verbose_name = "valeur métier"
-        verbose_name_plural = "valeurs métier"
+        verbose_name = _("valeur métier")
+        verbose_name_plural = _("valeurs métier")
         ordering = ["name"]
         constraints = [
             models.CheckConstraint(
@@ -88,29 +89,29 @@ class BusinessValue(StudyItem):
 
 
 class AssetType(models.TextChoices):
-    HARDWARE = "HARDWARE", "Matériel"
-    SOFTWARE = "SOFTWARE", "Logiciel"
-    NETWORK = "NETWORK", "Réseau"
-    PERSON = "PERSON", "Personne ou équipe"
-    SITE = "SITE", "Site ou locaux"
-    PROVIDER = "PROVIDER", "Prestataire ou service externe"
+    HARDWARE = "HARDWARE", _("Matériel")
+    SOFTWARE = "SOFTWARE", _("Logiciel")
+    NETWORK = "NETWORK", _("Réseau")
+    PERSON = "PERSON", _("Personne ou équipe")
+    SITE = "SITE", _("Site ou locaux")
+    PROVIDER = "PROVIDER", _("Prestataire ou service externe")
 
 
 class SupportingAsset(StudyItem):
-    name = models.CharField("intitulé", max_length=200)
-    asset_type = models.CharField("type", max_length=20, choices=AssetType.choices)
-    description = models.TextField("description", blank=True)
-    owner = models.CharField("responsable", max_length=150)
+    name = models.CharField(_("intitulé"), max_length=200)
+    asset_type = models.CharField(_("type"), max_length=20, choices=AssetType.choices)
+    description = models.TextField(_("description"), blank=True)
+    owner = models.CharField(_("responsable"), max_length=150)
     business_values = models.ManyToManyField(
         BusinessValue,
         related_name="supporting_assets",
         blank=True,
-        verbose_name="valeurs métier supportées",
+        verbose_name=_("valeurs métier supportées"),
     )
 
     class Meta:
-        verbose_name = "bien support"
-        verbose_name_plural = "biens supports"
+        verbose_name = _("bien support")
+        verbose_name_plural = _("biens supports")
         ordering = ["name"]
         constraints = [
             models.CheckConstraint(
@@ -123,21 +124,21 @@ class SupportingAsset(StudyItem):
 
 
 class SecurityCriterion(models.TextChoices):
-    AVAILABILITY = "AVAILABILITY", "Disponibilité"
-    INTEGRITY = "INTEGRITY", "Intégrité"
-    CONFIDENTIALITY = "CONFIDENTIALITY", "Confidentialité"
-    TRACEABILITY = "TRACEABILITY", "Traçabilité et preuve"
+    AVAILABILITY = "AVAILABILITY", _("Disponibilité")
+    INTEGRITY = "INTEGRITY", _("Intégrité")
+    CONFIDENTIALITY = "CONFIDENTIALITY", _("Confidentialité")
+    TRACEABILITY = "TRACEABILITY", _("Traçabilité et preuve")
 
 
 class ImpactCategory(models.TextChoices):
-    MISSIONS = "MISSIONS", "Missions et services"
-    HUMAN = "HUMAN", "Humains (santé, sécurité des personnes)"
-    MATERIAL = "MATERIAL", "Matériels"
-    ENVIRONMENTAL = "ENVIRONMENTAL", "Environnementaux"
-    GOVERNANCE = "GOVERNANCE", "Gouvernance et pilotage"
-    FINANCIAL = "FINANCIAL", "Financiers"
-    LEGAL = "LEGAL", "Juridiques et réglementaires"
-    REPUTATION = "REPUTATION", "Image et confiance"
+    MISSIONS = "MISSIONS", _("Missions et services")
+    HUMAN = "HUMAN", _("Humains (santé, sécurité des personnes)")
+    MATERIAL = "MATERIAL", _("Matériels")
+    ENVIRONMENTAL = "ENVIRONMENTAL", _("Environnementaux")
+    GOVERNANCE = "GOVERNANCE", _("Gouvernance et pilotage")
+    FINANCIAL = "FINANCIAL", _("Financiers")
+    LEGAL = "LEGAL", _("Juridiques et réglementaires")
+    REPUTATION = "REPUTATION", _("Image et confiance")
 
 
 class FearedEvent(StudyItem):
@@ -145,20 +146,20 @@ class FearedEvent(StudyItem):
         BusinessValue,
         on_delete=models.PROTECT,
         related_name="feared_events",
-        verbose_name="valeur métier",
+        verbose_name=_("valeur métier"),
     )
     criterion = models.CharField(
-        "critère de sécurité atteint", max_length=20, choices=SecurityCriterion.choices
+        _("critère de sécurité atteint"), max_length=20, choices=SecurityCriterion.choices
     )
-    description = models.TextField("événement redouté")
+    description = models.TextField(_("événement redouté"))
     # Liste de codes ImpactCategory, toujours validée par le service.
-    impact_categories = models.JSONField("catégories d'impacts", default=list)
-    impacts = models.TextField("description des impacts", blank=True)
-    gravity = models.PositiveSmallIntegerField("gravité")
+    impact_categories = models.JSONField(_("catégories d'impacts"), default=list)
+    impacts = models.TextField(_("description des impacts"), blank=True)
+    gravity = models.PositiveSmallIntegerField(_("gravité"))
 
     class Meta:
-        verbose_name = "événement redouté"
-        verbose_name_plural = "événements redoutés"
+        verbose_name = _("événement redouté")
+        verbose_name_plural = _("événements redoutés")
         ordering = ["-gravity", "business_value__name"]
         constraints = [
             # La gravité doit être un niveau de l'échelle, même en écriture directe en base.
@@ -179,26 +180,26 @@ class FearedEvent(StudyItem):
 
 
 class BaselineType(models.TextChoices):
-    STANDARD = "STANDARD", "Norme ou référentiel"
-    REGULATION = "REGULATION", "Réglementation"
-    INTERNAL = "INTERNAL", "Règle interne ou politique"
+    STANDARD = "STANDARD", _("Norme ou référentiel")
+    REGULATION = "REGULATION", _("Réglementation")
+    INTERNAL = "INTERNAL", _("Règle interne ou politique")
 
 
 class ApplicationStatus(models.TextChoices):
-    APPLIED = "APPLIED", "Appliqué"
-    PARTIAL = "PARTIAL", "Partiellement appliqué"
-    NOT_APPLIED = "NOT_APPLIED", "Non appliqué"
+    APPLIED = "APPLIED", _("Appliqué")
+    PARTIAL = "PARTIAL", _("Partiellement appliqué")
+    NOT_APPLIED = "NOT_APPLIED", _("Non appliqué")
 
 
 class SecurityBaselineItem(StudyItem):
     """Un référentiel du socle de sécurité (EF-20 CA3)."""
 
-    name = models.CharField("référentiel", max_length=200)
-    baseline_type = models.CharField("type", max_length=20, choices=BaselineType.choices)
+    name = models.CharField(_("référentiel"), max_length=200)
+    baseline_type = models.CharField(_("type"), max_length=20, choices=BaselineType.choices)
     application_status = models.CharField(
-        "état d'application", max_length=20, choices=ApplicationStatus.choices
+        _("état d'application"), max_length=20, choices=ApplicationStatus.choices
     )
-    gaps = models.TextField("écarts constatés", blank=True)
+    gaps = models.TextField(_("écarts constatés"), blank=True)
     # Lien facultatif vers le module Conformité (EF-20 CA3) : le taux et les écarts de
     # l'évaluation s'affichent dans l'atelier 1. PROTECT : une évaluation n'est jamais
     # supprimée (elle s'archive), et on ne perd pas silencieusement le lien.
@@ -208,12 +209,12 @@ class SecurityBaselineItem(StudyItem):
         null=True,
         blank=True,
         related_name="baseline_items",
-        verbose_name="évaluation de conformité",
+        verbose_name=_("évaluation de conformité"),
     )
 
     class Meta:
-        verbose_name = "référentiel du socle de sécurité"
-        verbose_name_plural = "socle de sécurité"
+        verbose_name = _("référentiel du socle de sécurité")
+        verbose_name_plural = _("socle de sécurité")
         ordering = ["name"]
         constraints = [
             models.CheckConstraint(
@@ -242,36 +243,36 @@ class SecurityBaselineItem(StudyItem):
 
 
 class RiskSourceCategory(models.TextChoices):
-    STATE = "STATE", "Étatique"
-    ORGANIZED_CRIME = "ORGANIZED_CRIME", "Crime organisé"
-    TERRORIST = "TERRORIST", "Terroriste"
-    ACTIVIST = "ACTIVIST", "Activiste idéologique"
-    SPECIALIZED_FIRM = "SPECIALIZED_FIRM", "Officine spécialisée"
-    AMATEUR = "AMATEUR", "Amateur"
-    AVENGER = "AVENGER", "Vengeur"
-    PATHOLOGICAL = "PATHOLOGICAL", "Malveillant pathologique"
-    COMPETITOR = "COMPETITOR", "Concurrent"
-    INSIDER = "INSIDER", "Interne malveillant"
+    STATE = "STATE", _("Étatique")
+    ORGANIZED_CRIME = "ORGANIZED_CRIME", _("Crime organisé")
+    TERRORIST = "TERRORIST", _("Terroriste")
+    ACTIVIST = "ACTIVIST", _("Activiste idéologique")
+    SPECIALIZED_FIRM = "SPECIALIZED_FIRM", _("Officine spécialisée")
+    AMATEUR = "AMATEUR", _("Amateur")
+    AVENGER = "AVENGER", _("Vengeur")
+    PATHOLOGICAL = "PATHOLOGICAL", _("Malveillant pathologique")
+    COMPETITOR = "COMPETITOR", _("Concurrent")
+    INSIDER = "INSIDER", _("Interne malveillant")
 
 
 # Libellés des cotations 1 à 4 (formulations propres à l'application).
 MOTIVATION_CHOICES = [
-    (1, "1 — Faible"),
-    (2, "2 — Moyenne"),
-    (3, "3 — Forte"),
-    (4, "4 — Très forte"),
+    (1, _("1 — Faible")),
+    (2, _("2 — Moyenne")),
+    (3, _("3 — Forte")),
+    (4, _("4 — Très forte")),
 ]
 RESOURCES_CHOICES = [
-    (1, "1 — Limitées"),
-    (2, "2 — Significatives"),
-    (3, "3 — Importantes"),
-    (4, "4 — Illimitées"),
+    (1, _("1 — Limitées")),
+    (2, _("2 — Significatives")),
+    (3, _("3 — Importantes")),
+    (4, _("4 — Illimitées")),
 ]
 ACTIVITY_CHOICES = [
-    (1, "1 — Faible"),
-    (2, "2 — Modérée"),
-    (3, "3 — Importante"),
-    (4, "4 — Très importante"),
+    (1, _("1 — Faible")),
+    (2, _("2 — Modérée")),
+    (3, _("3 — Importante")),
+    (4, _("4 — Très importante")),
 ]
 
 
@@ -284,20 +285,20 @@ def _level_range(field: str, name: str, nullable: bool = False) -> models.CheckC
 
 
 class RiskOriginPair(StudyItem):
-    risk_source = models.CharField("source de risque", max_length=200)
+    risk_source = models.CharField(_("source de risque"), max_length=200)
     source_category = models.CharField(
-        "catégorie de source", max_length=20, choices=RiskSourceCategory.choices
+        _("catégorie de source"), max_length=20, choices=RiskSourceCategory.choices
     )
-    target_objective = models.CharField("objectif visé", max_length=300)
-    motivation = models.PositiveSmallIntegerField("motivation", choices=MOTIVATION_CHOICES)
-    resources = models.PositiveSmallIntegerField("ressources", choices=RESOURCES_CHOICES)
-    activity = models.PositiveSmallIntegerField("activité", choices=ACTIVITY_CHOICES)
-    retained = models.BooleanField("retenu pour la suite de l'étude", default=False)
-    justification = models.TextField("justification", blank=True)
+    target_objective = models.CharField(_("objectif visé"), max_length=300)
+    motivation = models.PositiveSmallIntegerField(_("motivation"), choices=MOTIVATION_CHOICES)
+    resources = models.PositiveSmallIntegerField(_("ressources"), choices=RESOURCES_CHOICES)
+    activity = models.PositiveSmallIntegerField(_("activité"), choices=ACTIVITY_CHOICES)
+    retained = models.BooleanField(_("retenu pour la suite de l'étude"), default=False)
+    justification = models.TextField(_("justification"), blank=True)
 
     class Meta:
-        verbose_name = "couple source de risque / objectif visé"
-        verbose_name_plural = "couples source de risque / objectif visé"
+        verbose_name = _("couple source de risque / objectif visé")
+        verbose_name_plural = _("couples source de risque / objectif visé")
         ordering = ["-retained", "risk_source", "target_objective"]
         constraints = [
             models.CheckConstraint(
@@ -331,37 +332,37 @@ class RiskOriginPair(StudyItem):
 
 
 class StakeholderCategory(models.TextChoices):
-    CLIENT = "CLIENT", "Client ou usager"
-    PARTNER = "PARTNER", "Partenaire"
-    PROVIDER = "PROVIDER", "Prestataire ou fournisseur"
-    SUBSIDIARY = "SUBSIDIARY", "Entité interne ou filiale"
-    AUTHORITY = "AUTHORITY", "Autorité ou organisme public"
-    OTHER = "OTHER", "Autre"
+    CLIENT = "CLIENT", _("Client ou usager")
+    PARTNER = "PARTNER", _("Partenaire")
+    PROVIDER = "PROVIDER", _("Prestataire ou fournisseur")
+    SUBSIDIARY = "SUBSIDIARY", _("Entité interne ou filiale")
+    AUTHORITY = "AUTHORITY", _("Autorité ou organisme public")
+    OTHER = "OTHER", _("Autre")
 
 
 DEPENDENCY_CHOICES = [
-    (1, "1 — Relation non nécessaire aux missions"),
-    (2, "2 — Relation utile aux missions"),
-    (3, "3 — Relation indispensable, non exclusive"),
-    (4, "4 — Relation indispensable et exclusive"),
+    (1, _("1 — Relation non nécessaire aux missions")),
+    (2, _("2 — Relation utile aux missions")),
+    (3, _("3 — Relation indispensable, non exclusive")),
+    (4, _("4 — Relation indispensable et exclusive")),
 ]
 PENETRATION_CHOICES = [
-    (1, "1 — Pas d'accès, ou accès utilisateur limité"),
-    (2, "2 — Accès administrateur à des postes, ou accès physique aux locaux"),
-    (3, "3 — Accès administrateur à des serveurs métier"),
-    (4, "4 — Accès administrateur à des équipements critiques"),
+    (1, _("1 — Pas d'accès, ou accès utilisateur limité")),
+    (2, _("2 — Accès administrateur à des postes, ou accès physique aux locaux")),
+    (3, _("3 — Accès administrateur à des serveurs métier")),
+    (4, _("4 — Accès administrateur à des équipements critiques")),
 ]
 MATURITY_CHOICES = [
-    (1, "1 — Peu ou pas de pratiques de sécurité"),
-    (2, "2 — Pratiques de sécurité non formalisées"),
-    (3, "3 — Politique de sécurité appliquée et contrôlée"),
-    (4, "4 — Sécurité intégrée, contrôlée et améliorée en continu"),
+    (1, _("1 — Peu ou pas de pratiques de sécurité")),
+    (2, _("2 — Pratiques de sécurité non formalisées")),
+    (3, _("3 — Politique de sécurité appliquée et contrôlée")),
+    (4, _("4 — Sécurité intégrée, contrôlée et améliorée en continu")),
 ]
 TRUST_CHOICES = [
-    (1, "1 — Intentions inconnues ou douteuses"),
-    (2, "2 — Intentions neutres"),
-    (3, "3 — Intentions connues et bienveillantes"),
-    (4, "4 — Relation de confiance éprouvée"),
+    (1, _("1 — Intentions inconnues ou douteuses")),
+    (2, _("2 — Intentions neutres")),
+    (3, _("3 — Intentions connues et bienveillantes")),
+    (4, _("4 — Relation de confiance éprouvée")),
 ]
 
 # Critères d'exposition, dans l'ordre de la formule RM-2.
@@ -370,33 +371,33 @@ RESIDUAL_CRITERIA = tuple(f"residual_{name}" for name in CRITERIA)
 
 
 class Stakeholder(StudyItem):
-    name = models.CharField("partie prenante", max_length=200)
-    category = models.CharField("catégorie", max_length=20, choices=StakeholderCategory.choices)
-    description = models.TextField("rôle dans l'écosystème", blank=True)
-    dependency = models.PositiveSmallIntegerField("dépendance", choices=DEPENDENCY_CHOICES)
-    penetration = models.PositiveSmallIntegerField("pénétration", choices=PENETRATION_CHOICES)
-    cyber_maturity = models.PositiveSmallIntegerField("maturité cyber", choices=MATURITY_CHOICES)
-    trust = models.PositiveSmallIntegerField("confiance", choices=TRUST_CHOICES)
+    name = models.CharField(_("partie prenante"), max_length=200)
+    category = models.CharField(_("catégorie"), max_length=20, choices=StakeholderCategory.choices)
+    description = models.TextField(_("rôle dans l'écosystème"), blank=True)
+    dependency = models.PositiveSmallIntegerField(_("dépendance"), choices=DEPENDENCY_CHOICES)
+    penetration = models.PositiveSmallIntegerField(_("pénétration"), choices=PENETRATION_CHOICES)
+    cyber_maturity = models.PositiveSmallIntegerField(_("maturité cyber"), choices=MATURITY_CHOICES)
+    trust = models.PositiveSmallIntegerField(_("confiance"), choices=TRUST_CHOICES)
     # Mesures de sécurité sur l'écosystème (EF-22 CA4) et cotation RÉSIDUELLE attendue
     # une fois ces mesures appliquées. Les quatre cotations résiduelles sont soit
     # toutes renseignées, soit toutes vides (contrôlé par le service et par la base).
-    measures = models.TextField("mesures de sécurité sur l'écosystème", blank=True)
+    measures = models.TextField(_("mesures de sécurité sur l'écosystème"), blank=True)
     residual_dependency = models.PositiveSmallIntegerField(
-        "dépendance résiduelle", choices=DEPENDENCY_CHOICES, null=True, blank=True
+        _("dépendance résiduelle"), choices=DEPENDENCY_CHOICES, null=True, blank=True
     )
     residual_penetration = models.PositiveSmallIntegerField(
-        "pénétration résiduelle", choices=PENETRATION_CHOICES, null=True, blank=True
+        _("pénétration résiduelle"), choices=PENETRATION_CHOICES, null=True, blank=True
     )
     residual_cyber_maturity = models.PositiveSmallIntegerField(
-        "maturité cyber résiduelle", choices=MATURITY_CHOICES, null=True, blank=True
+        _("maturité cyber résiduelle"), choices=MATURITY_CHOICES, null=True, blank=True
     )
     residual_trust = models.PositiveSmallIntegerField(
-        "confiance résiduelle", choices=TRUST_CHOICES, null=True, blank=True
+        _("confiance résiduelle"), choices=TRUST_CHOICES, null=True, blank=True
     )
 
     class Meta:
-        verbose_name = "partie prenante"
-        verbose_name_plural = "parties prenantes"
+        verbose_name = _("partie prenante")
+        verbose_name_plural = _("parties prenantes")
         ordering = ["category", "name"]
         constraints = [
             models.CheckConstraint(
@@ -430,25 +431,25 @@ class Stakeholder(StudyItem):
 
 
 class StrategicScenario(StudyItem):
-    name = models.CharField("intitulé", max_length=200)
+    name = models.CharField(_("intitulé"), max_length=200)
     risk_origin_pair = models.ForeignKey(
         RiskOriginPair,
         on_delete=models.PROTECT,
         related_name="scenarios",
-        verbose_name="couple source de risque / objectif visé",
+        verbose_name=_("couple source de risque / objectif visé"),
     )
     feared_event = models.ForeignKey(
         FearedEvent,
         on_delete=models.PROTECT,
         related_name="scenarios",
-        verbose_name="événement redouté visé",
+        verbose_name=_("événement redouté visé"),
     )
-    attack_path = models.TextField("chemin d'attaque")
+    attack_path = models.TextField(_("chemin d'attaque"))
     stakeholders = models.ManyToManyField(
         Stakeholder,
         related_name="scenarios",
         blank=True,
-        verbose_name="parties prenantes empruntées",
+        verbose_name=_("parties prenantes empruntées"),
     )
     # Risque du registre issu de ce scénario (atelier 5). La méthode pointe vers le
     # noyau, jamais l'inverse ; rempli par la mise à jour du registre.
@@ -458,12 +459,12 @@ class StrategicScenario(StudyItem):
         null=True,
         blank=True,
         related_name="strategic_scenario",
-        verbose_name="risque",
+        verbose_name=_("risque"),
     )
 
     class Meta:
-        verbose_name = "scénario stratégique"
-        verbose_name_plural = "scénarios stratégiques"
+        verbose_name = _("scénario stratégique")
+        verbose_name_plural = _("scénarios stratégiques")
         ordering = ["name"]
 
     def __str__(self) -> str:
@@ -482,14 +483,17 @@ class ThreatThresholds(OrganizationScopedModel):
     """
 
     study = models.OneToOneField(
-        RiskStudy, on_delete=models.PROTECT, related_name="threat_thresholds", verbose_name="étude"
+        RiskStudy,
+        on_delete=models.PROTECT,
+        related_name="threat_thresholds",
+        verbose_name=_("étude"),
     )
-    danger = models.DecimalField("seuil de la zone de danger", max_digits=4, decimal_places=2)
-    control = models.DecimalField("seuil de la zone de contrôle", max_digits=4, decimal_places=2)
+    danger = models.DecimalField(_("seuil de la zone de danger"), max_digits=4, decimal_places=2)
+    control = models.DecimalField(_("seuil de la zone de contrôle"), max_digits=4, decimal_places=2)
 
     class Meta:
-        verbose_name = "seuils de la cartographie de menace"
-        verbose_name_plural = "seuils de la cartographie de menace"
+        verbose_name = _("seuils de la cartographie de menace")
+        verbose_name_plural = _("seuils de la cartographie de menace")
         constraints = [
             models.CheckConstraint(
                 condition=Q(
@@ -514,26 +518,26 @@ class ThreatThresholds(OrganizationScopedModel):
 
 
 class OperationalScenario(StudyItem):
-    name = models.CharField("intitulé", max_length=200)
+    name = models.CharField(_("intitulé"), max_length=200)
     strategic_scenario = models.ForeignKey(
         StrategicScenario,
         on_delete=models.PROTECT,
         related_name="operational_scenarios",
-        verbose_name="scénario stratégique",
+        verbose_name=_("scénario stratégique"),
     )
-    operating_mode = models.TextField("mode opératoire")
+    operating_mode = models.TextField(_("mode opératoire"))
     supporting_assets = models.ManyToManyField(
         SupportingAsset,
         related_name="operational_scenarios",
         blank=True,
-        verbose_name="biens supports visés",
+        verbose_name=_("biens supports visés"),
     )
-    likelihood = models.PositiveSmallIntegerField("vraisemblance")
-    likelihood_justification = models.TextField("justification de la vraisemblance")
+    likelihood = models.PositiveSmallIntegerField(_("vraisemblance"))
+    likelihood_justification = models.TextField(_("justification de la vraisemblance"))
 
     class Meta:
-        verbose_name = "scénario opérationnel"
-        verbose_name_plural = "scénarios opérationnels"
+        verbose_name = _("scénario opérationnel")
+        verbose_name_plural = _("scénarios opérationnels")
         ordering = ["strategic_scenario__name", "-likelihood", "name"]
         constraints = [
             _level_range("likelihood", "op_likelihood_range"),

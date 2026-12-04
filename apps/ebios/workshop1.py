@@ -4,6 +4,8 @@ Lecture de l'atelier 1 : contenu filtré par étude et état de complétude.
 
 from dataclasses import dataclass
 
+from django.utils.translation import gettext as _
+
 from apps.compliance import rates
 from apps.compliance import selectors as compliance_selectors
 from apps.compliance.models import ComplianceStatus
@@ -32,18 +34,18 @@ def evaluate_completeness(
     """
     has_values = bool(values_with_assets)
     return [
-        Check("Au moins une mission est décrite", missions > 0),
-        Check("Au moins une valeur métier est identifiée", has_values),
-        Check("Au moins un bien support est identifié", assets > 0),
+        Check(_("Au moins une mission est décrite"), missions > 0),
+        Check(_("Au moins une valeur métier est identifiée"), has_values),
+        Check(_("Au moins un bien support est identifié"), assets > 0),
         Check(
-            "Chaque valeur métier repose sur au moins un bien support",
+            _("Chaque valeur métier repose sur au moins un bien support"),
             has_values and all(values_with_assets),
         ),
         Check(
-            "Chaque valeur métier a au moins un événement redouté",
+            _("Chaque valeur métier a au moins un événement redouté"),
             has_values and all(values_with_events),
         ),
-        Check("Le socle de sécurité contient au moins un référentiel", baseline > 0),
+        Check(_("Le socle de sécurité contient au moins un référentiel"), baseline > 0),
     ]
 
 

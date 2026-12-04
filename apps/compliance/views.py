@@ -7,6 +7,7 @@ import uuid
 from django.contrib import messages
 from django.http import Http404, HttpResponseBadRequest, HttpResponseRedirect
 from django.urls import reverse
+from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
@@ -54,7 +55,7 @@ class AssessmentMixin(OrganizationAccessMixin):
         if not hasattr(self, "_assessment"):
             assessment = selectors.get_assessment(self.organization, self.kwargs["assessment_id"])
             if assessment is None:
-                raise Http404("Évaluation introuvable.")
+                raise Http404(_("Évaluation introuvable."))
             self._assessment = assessment
         return self._assessment
 
@@ -145,7 +146,7 @@ class AssessmentCreateView(OrganizationAccessMixin, FormView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(
-            title="Nouvelle évaluation de conformité",
+            title=_("Nouvelle évaluation de conformité"),
             cancel_url=reverse("compliance:list", kwargs={"org_id": self.organization.id}),
         )
         return context
@@ -157,7 +158,9 @@ class AssessmentCreateView(OrganizationAccessMixin, FormView):
         except services.ComplianceError as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, f"L'évaluation « {assessment} » a été créée.")
+        messages.success(
+            self.request, _("L'évaluation « %(name)s » a été créée.") % {"name": assessment}
+        )
         return HttpResponseRedirect(
             reverse(
                 "compliance:detail",
@@ -173,7 +176,7 @@ class AssessmentUpdateView(AssessmentMixin, FormView):
 
     def get(self, request, *args, **kwargs):
         if self.get_assessment().is_archived:
-            messages.error(request, "Cette évaluation est archivée. Restaurez-la d'abord.")
+            messages.error(request, _("Cette évaluation est archivée. Restaurez-la d'abord."))
             return HttpResponseRedirect(self.assessment_url())
         return super().get(request, *args, **kwargs)
 
@@ -189,7 +192,8 @@ class AssessmentUpdateView(AssessmentMixin, FormView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(
-            title=f"Modifier « {self.get_assessment()} »", cancel_url=self.assessment_url()
+            title=_("Modifier « %(name)s »") % {"name": self.get_assessment()},
+            cancel_url=self.assessment_url(),
         )
         return context
 
@@ -202,7 +206,7 @@ class AssessmentUpdateView(AssessmentMixin, FormView):
         except services.ComplianceError as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
-        messages.success(self.request, "L'évaluation a été enregistrée.")
+        messages.success(self.request, _("L'évaluation a été enregistrée."))
         return HttpResponseRedirect(self.assessment_url())
 
 
@@ -222,8 +226,12 @@ class AssessmentArchiveView(AssessmentMixin, View):
         except services.ComplianceError as error:
             messages.error(request, str(error))
         else:
-            verb = "archivée" if self.archived else "restaurée"
-            messages.success(request, f"L'évaluation « {assessment} » a été {verb}.")
+            text = (
+                _("L'évaluation « %(name)s » a été archivée.")
+                if self.archived
+                else _("L'évaluation « %(name)s » a été restaurée.")
+            )
+            messages.success(request, text % {"name": assessment})
         return HttpResponseRedirect(self.assessment_url())
 
 
@@ -234,7 +242,7 @@ class ItemMixin(AssessmentMixin):
             # DANS l'évaluation : un identifiant forgé donne une 404.
             item = selectors.get_item(self.get_assessment(), self.kwargs["item_id"])
             if item is None:
-                raise Http404("Exigence introuvable.")
+                raise Http404(_("Exigence introuvable."))
             self._item = item
         return self._item
 
@@ -251,7 +259,7 @@ class ItemUpdateView(ItemMixin, FormView):
 
     def get(self, request, *args, **kwargs):
         if self.get_assessment().is_archived:
-            messages.error(request, "Cette évaluation est archivée. Restaurez-la d'abord.")
+            messages.error(request, _("Cette évaluation est archivée. Restaurez-la d'abord."))
             return HttpResponseRedirect(self.assessment_url())
         return super().get(request, *args, **kwargs)
 
@@ -284,7 +292,8 @@ class ItemUpdateView(ItemMixin, FormView):
             form.add_error(None, str(error))
             return self.form_invalid(form)
         messages.success(
-            self.request, f"L'exigence {self.get_item().requirement.ref} a été évaluée."
+            self.request,
+            _("L'exigence %(ref)s a été évaluée.") % {"ref": self.get_item().requirement.ref},
         )
         return HttpResponseRedirect(self.item_anchor_url())
 
@@ -303,8 +312,11 @@ class CreateMeasureView(ItemMixin, View):
             return HttpResponseRedirect(self.item_anchor_url())
         messages.success(
             request,
-            f"La mesure {measure.reference} a été créée et associée à "
-            f"{self.get_item().requirement.ref}. Complétez-la : responsable, échéance, type.",
+            _(
+                "La mesure %(measure)s a été créée et associée à %(ref)s. "
+                "Complétez-la : responsable, échéance, type."
+            )
+            % {"measure": measure.reference, "ref": self.get_item().requirement.ref},
         )
         return HttpResponseRedirect(
             reverse(
@@ -324,7 +336,7 @@ class ApplySuggestionsView(AssessmentMixin, View):
         try:
             source_id = uuid.UUID(request.POST.get("source", ""))
         except ValueError:
-            return HttpResponseBadRequest("Évaluation de comparaison invalide.")
+            return HttpResponseBadRequest(_("Évaluation de comparaison invalide."))
         try:
             applied = services.apply_suggestions(
                 actor=self.membership, assessment=self.get_assessment(), source_id=source_id
@@ -335,11 +347,14 @@ class ApplySuggestionsView(AssessmentMixin, View):
             if applied:
                 messages.success(
                     request,
-                    f"{applied} exigence(s) évaluée(s) d'après les correspondances. "
-                    "Vérifiez-les : une correspondance n'est qu'une indication.",
+                    _(
+                        "%(count)s exigence(s) évaluée(s) d'après les correspondances. "
+                        "Vérifiez-les : une correspondance n'est qu'une indication."
+                    )
+                    % {"count": applied},
                 )
             else:
-                messages.info(request, "Aucune exigence non évaluée n'avait de suggestion.")
+                messages.info(request, _("Aucune exigence non évaluée n'avait de suggestion."))
         return HttpResponseRedirect(f"{self.assessment_url()}?comparer={source_id}")
 
 
@@ -352,7 +367,7 @@ class SoAMixin(AssessmentMixin):
     def get_assessment(self):
         assessment = super().get_assessment()
         if not soa.has_soa(assessment.framework):
-            raise Http404("Ce référentiel n'a pas de déclaration d'applicabilité.")
+            raise Http404(_("Ce référentiel n'a pas de déclaration d'applicabilité."))
         return assessment
 
     def soa_url(self) -> str:
@@ -418,7 +433,7 @@ class SoAValidateView(SoAMixin, FormView):
     def get(self, request, *args, **kwargs):
         if self.get_assessment().is_archived:
             messages.error(
-                request, "Cette évaluation est archivée : sa SoA ne peut plus être validée."
+                request, _("Cette évaluation est archivée : sa SoA ne peut plus être validée.")
             )
             return HttpResponseRedirect(self.soa_url())
         return super().get(request, *args, **kwargs)
@@ -439,7 +454,9 @@ class SoAValidateView(SoAMixin, FormView):
             form.add_error(None, str(error))
             return self.form_invalid(form)
         messages.success(
-            self.request, f"La déclaration d'applicabilité version {version.number} est validée."
+            self.request,
+            _("La déclaration d'applicabilité version %(number)s est validée.")
+            % {"number": version.number},
         )
         return HttpResponseRedirect(self.soa_url())
 
@@ -454,7 +471,7 @@ class SoAVersionView(SoAMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         version = selectors.get_soa_version(self.get_assessment(), self.kwargs["number"])
         if version is None:
-            raise Http404("Version introuvable.")
+            raise Http404(_("Version introuvable."))
         context.update(
             version=version,
             rows=decorate_rows(version.snapshot),

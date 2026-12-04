@@ -10,6 +10,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.translation import gettext as _
 from django.views.generic import FormView, ListView, TemplateView
 
 from . import services
@@ -65,7 +66,8 @@ class MemberAddView(OrganizationAccessMixin, FormView):
             return self.form_invalid(form)
         messages.success(
             self.request,
-            f"{membership.user} a été ajouté(e) avec le rôle « {membership.get_role_display()} ».",
+            _("%(member)s a été ajouté(e) avec le rôle « %(role)s ».")
+            % {"member": membership.user, "role": membership.get_role_display()},
         )
         return HttpResponseRedirect(_members_url(self.organization))
 
@@ -97,12 +99,13 @@ class MemberRoleUpdateView(_MemberActionMixin, FormView):
         else:
             messages.success(
                 self.request,
-                f"Le rôle de {target.user} est désormais « {target.get_role_display()} ».",
+                _("Le rôle de %(member)s est désormais « %(role)s ».")
+                % {"member": target.user, "role": target.get_role_display()},
             )
         return self._respond(target)
 
     def form_invalid(self, form):
-        messages.error(self.request, "Rôle invalide.")
+        messages.error(self.request, _("Rôle invalide."))
         return self._respond(self.get_target())
 
     def _respond(self, target):
@@ -139,7 +142,8 @@ class MemberDeactivateView(_MemberActionMixin, TemplateView):
         except services.MembershipError as error:
             messages.error(request, str(error))
         else:
-            messages.success(request, f"{target.user} a été retiré(e) de l'organisation.")
+            text = _("%(member)s a été retiré(e) de l'organisation.")
+            messages.success(request, text % {"member": target.user})
         return HttpResponseRedirect(_members_url(self.organization))
 
 

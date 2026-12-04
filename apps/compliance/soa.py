@@ -14,6 +14,8 @@ Une version validée est un INSTANTANÉ (liste de lignes) et son empreinte SHA-2
 import hashlib
 import json
 
+from django.utils.translation import gettext_lazy as _
+
 from .models import ComplianceStatus
 
 # Seuls ces référentiels ont une déclaration d'applicabilité (annexe A de l'ISO 27001).
@@ -22,11 +24,11 @@ SOA_FRAMEWORK_CODES = frozenset({"ISO27001"})
 UNDECIDED = "UNDECIDED"
 EXCLUDED = "EXCLUDED"
 IMPLEMENTATION = {
-    ComplianceStatus.COMPLIANT: ("IMPLEMENTED", "Mise en œuvre"),
-    ComplianceStatus.PARTIAL: ("PARTIAL", "Partiellement mise en œuvre"),
-    ComplianceStatus.NON_COMPLIANT: ("NOT_IMPLEMENTED", "Non mise en œuvre"),
-    ComplianceStatus.NOT_APPLICABLE: (EXCLUDED, "Exclue"),
-    ComplianceStatus.NOT_ASSESSED: (UNDECIDED, "Applicabilité à décider"),
+    ComplianceStatus.COMPLIANT: ("IMPLEMENTED", _("Mise en œuvre")),
+    ComplianceStatus.PARTIAL: ("PARTIAL", _("Partiellement mise en œuvre")),
+    ComplianceStatus.NON_COMPLIANT: ("NOT_IMPLEMENTED", _("Non mise en œuvre")),
+    ComplianceStatus.NOT_APPLICABLE: (EXCLUDED, _("Exclue")),
+    ComplianceStatus.NOT_ASSESSED: (UNDECIDED, _("Applicabilité à décider")),
 }
 IMPLEMENTATION_LABELS = dict(IMPLEMENTATION.values())
 
@@ -36,9 +38,9 @@ class SoAState:
     VALID = "VALID"  # la dernière version correspond à l'évaluation actuelle
     CHANGED = "CHANGED"  # l'évaluation a changé depuis la dernière validation
     LABELS = {
-        NONE: "Jamais validée",
-        VALID: "Validée, à jour",
-        CHANGED: "Modifiée depuis la dernière validation",
+        NONE: _("Jamais validée"),
+        VALID: _("Validée, à jour"),
+        CHANGED: _("Modifiée depuis la dernière validation"),
     }
 
 
@@ -49,7 +51,7 @@ def has_soa(framework) -> bool:
 def build_row(item) -> dict:
     """Ligne de SoA (types JSON simples) depuis une RequirementAssessment chargée."""
     requirement = item.requirement
-    code, _ = IMPLEMENTATION[item.status]
+    code, _label = IMPLEMENTATION[item.status]
     return {
         "ref": requirement.ref,
         "title": requirement.title,
@@ -69,11 +71,17 @@ def blockers(rows) -> list[str]:
     ]
     problems = []
     if not rows:
-        problems.append("Le référentiel ne contient aucune mesure.")
+        problems.append(_("Le référentiel ne contient aucune mesure."))
     if undecided:
-        problems.append(f"Applicabilité non décidée ({len(undecided)}) : {_short(undecided)}.")
+        problems.append(
+            _("Applicabilité non décidée (%(count)s) : %(refs)s.")
+            % {"count": len(undecided), "refs": _short(undecided)}
+        )
     if unjustified:
-        problems.append(f"Justification manquante ({len(unjustified)}) : {_short(unjustified)}.")
+        problems.append(
+            _("Justification manquante (%(count)s) : %(refs)s.")
+            % {"count": len(unjustified), "refs": _short(unjustified)}
+        )
     return problems
 
 

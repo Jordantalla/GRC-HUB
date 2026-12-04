@@ -1,8 +1,9 @@
+{% load i18n %}
 {# Matrice de risque en lecture : vrai tableau HTML (lisible par les lecteurs d'écran), #}
 {# chaque case affiche le NOM du niveau en plus de sa couleur (WCAG 1.4.1).              #}
 <div class="table-wrapper matrix-wrapper">
     <table class="matrix">
-        <caption>Matrice de risque : niveau selon la gravité (lignes) et la vraisemblance (colonnes)</caption>
+        <caption>{% translate "Matrice de risque : niveau selon la gravité (lignes) et la vraisemblance (colonnes)" %}</caption>
         <thead>
             <tr>
                 <td></td>

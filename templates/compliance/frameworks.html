@@ -1,22 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Référentiels — {{ organization.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with name=organization.name %}Référentiels — {{ name }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="compliance" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'compliance:list' org_id=organization.id %}">Conformité</a> › Référentiels</p>
-    <h1>Référentiels disponibles</h1>
+    <p class="breadcrumb"><a href="{% url 'compliance:list' org_id=organization.id %}">{% translate "Conformité" %}</a> {% translate "› Référentiels" %}</p>
+    <h1>{% translate "Référentiels disponibles" %}</h1>
     {% for framework, requirements in catalogue %}
         <section class="framework" aria-labelledby="fw-{{ forloop.counter }}">
-            <h2 id="fw-{{ forloop.counter }}">{{ framework.name }} <span class="muted small">(version {{ framework.version }})</span></h2>
-            <p class="small">{{ framework.get_source_type_display }} — source officielle : <a href="{{ framework.source_url }}" rel="noopener noreferrer" target="_blank">{{ framework.source_url }}<span class="visually-hidden"> (nouvel onglet)</span></a></p>
+            <h2 id="fw-{{ forloop.counter }}">{{ framework.name }} <span class="muted small">{% blocktranslate with version=framework.version %}(version {{ version }}){% endblocktranslate %}</span></h2>
+            <p class="small">{% blocktranslate with get_source_type_display=framework.get_source_type_display %}{{ get_source_type_display }} — source officielle :{% endblocktranslate %} <a href="{{ framework.source_url }}" rel="noopener noreferrer" target="_blank">{{ framework.source_url }}<span class="visually-hidden"> {% translate "(nouvel onglet)" %}</span></a></p>
             <p class="muted small">{{ framework.license_note }}</p>
-            <details><summary>Voir les exigences</summary>
+            <details><summary>{% translate "Voir les exigences" %}</summary>
                 <ul class="requirement-tree">{% for requirement in requirements %}
                     {% if not requirement.assessable %}{% if not forloop.first %}</ul></li>{% endif %}<li><strong>{{ requirement.ref }} — {{ requirement.title }}</strong><ul>
-                    {% else %}<li><span class="nowrap">{{ requirement.ref }}</span> — {{ requirement.title }}{% if requirement.mapped_refs %}<br><span class="muted small">Correspondances : {{ requirement.mapped_refs|join:", " }}</span>{% endif %}</li>{% endif %}
+                    {% else %}<li><span class="nowrap">{{ requirement.ref }}</span> — {{ requirement.title }}{% if requirement.mapped_refs %}<br><span class="muted small">{% blocktranslate with mapped_refs=requirement.mapped_refs|join:", " %}Correspondances : {{ mapped_refs }}{% endblocktranslate %}</span>{% endif %}</li>{% endif %}
                 {% endfor %}{% if requirements %}</ul></li>{% endif %}</ul>
             </details>
         </section>
     {% empty %}
-        <div class="empty-state"><p>Aucun référentiel chargé.</p><p class="muted">Lancez « python manage.py load_referentials ».</p></div>
+        <div class="empty-state"><p>{% translate "Aucun référentiel chargé." %}</p><p class="muted">{% translate "Lancez « python manage.py load_referentials »." %}</p></div>
     {% endfor %}
 {% endblock %}

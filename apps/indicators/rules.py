@@ -4,6 +4,9 @@ import datetime
 from dataclasses import dataclass
 from fractions import Fraction
 
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
+
 from .definitions import HIGHER_IS_BETTER, PERCENT, Indicator
 
 
@@ -25,7 +28,7 @@ def ratio(part: int, total: int) -> Fraction | None:
 
 def display(indicator: Indicator, value) -> str:
     if value is None:
-        return "Non disponible"
+        return _("Non disponible")
     if indicator.unit == PERCENT:
         return f"{value:.1f} %".replace(".", ",")
     return str(value)
@@ -38,10 +41,10 @@ class Trend:
     UNKNOWN = "UNKNOWN"
 
     LABELS = {
-        FAVORABLE: "Évolution favorable",
-        UNFAVORABLE: "Évolution défavorable",
-        STABLE: "Stable",
-        UNKNOWN: "Pas de comparaison",
+        FAVORABLE: gettext_lazy("Évolution favorable"),
+        UNFAVORABLE: gettext_lazy("Évolution défavorable"),
+        STABLE: gettext_lazy("Stable"),
+        UNKNOWN: gettext_lazy("Pas de comparaison"),
     }
 
 

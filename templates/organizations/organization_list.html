@@ -1,7 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Mes organisations{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Mes organisations" %}{% endblock %}
 {% block content %}
-    <h1>Mes organisations</h1>
+    <h1>{% translate "Mes organisations" %}</h1>
 
     {% if organizations %}
         <ul class="card-grid">
@@ -10,7 +11,7 @@
                     <h2 class="card-title">
                         <a href="{% url 'organizations:home' org_id=org.id %}">{{ org.name }}</a>
                     </h2>
-                    <p class="muted">{{ org.sector|default:"Secteur non renseigné" }}</p>
+                    <p class="muted">{% if org.sector %}{{ org.sector }}{% else %}{% translate "Secteur non renseigné" %}{% endif %}</p>
                     <p><span class="badge">{{ org.get_nis2_category_display }}</span></p>
                 </li>
             {% endfor %}
@@ -18,9 +19,9 @@
     {% else %}
         {# État vide : on explique la situation ET ce que l'utilisateur peut faire. #}
         <div class="empty-state">
-            <h2>Vous n'êtes membre d'aucune organisation</h2>
-            <p>Pour accéder à une organisation, demandez à son RSSI de vous y ajouter
-               ou contactez l'administrateur de la plateforme.</p>
+            <h2>{% translate "Vous n'êtes membre d'aucune organisation" %}</h2>
+            <p>{% blocktranslate trimmed %}Pour accéder à une organisation, demandez à son RSSI de vous y ajouter
+               ou contactez l'administrateur de la plateforme.{% endblocktranslate %}</p>
         </div>
     {% endif %}
 {% endblock %}

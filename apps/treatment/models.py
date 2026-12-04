@@ -10,6 +10,7 @@ import uuid
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from apps.organizations.models import Membership, Organization, OrganizationScopedModel
 from apps.risk_core.models import Risk
@@ -18,17 +19,17 @@ from apps.risk_core.scales import LEVEL_COUNT, RiskLevel
 
 class MeasureType(models.TextChoices):
     # Catégories du guide EBIOS RM de l'ANSSI.
-    GOVERNANCE = "GOVERNANCE", "Gouvernance"
-    PROTECTION = "PROTECTION", "Protection"
-    DEFENSE = "DEFENSE", "Défense"
-    RESILIENCE = "RESILIENCE", "Résilience"
+    GOVERNANCE = "GOVERNANCE", _("Gouvernance")
+    PROTECTION = "PROTECTION", _("Protection")
+    DEFENSE = "DEFENSE", _("Défense")
+    RESILIENCE = "RESILIENCE", _("Résilience")
 
 
 class MeasureStatus(models.TextChoices):
-    TODO = "TODO", "À faire"
-    IN_PROGRESS = "IN_PROGRESS", "En cours"
-    DONE = "DONE", "Terminée"
-    ABANDONED = "ABANDONED", "Abandonnée"
+    TODO = "TODO", _("À faire")
+    IN_PROGRESS = "IN_PROGRESS", _("En cours")
+    DONE = "DONE", _("Terminée")
+    ABANDONED = "ABANDONED", _("Abandonnée")
 
 
 # Une mesure « ouverte » peut être en retard ; terminée ou abandonnée, elle ne l'est plus.
@@ -36,32 +37,32 @@ OPEN_STATUSES = (MeasureStatus.TODO, MeasureStatus.IN_PROGRESS)
 
 
 class SecurityMeasure(OrganizationScopedModel):
-    number = models.PositiveIntegerField("numéro")  # M1, M2... dans l'organisation
-    title = models.CharField("intitulé", max_length=200)
-    description = models.TextField("description", blank=True)
-    measure_type = models.CharField("type", max_length=20, choices=MeasureType.choices)
+    number = models.PositiveIntegerField(_("numéro"))  # M1, M2... dans l'organisation
+    title = models.CharField(_("intitulé"), max_length=200)
+    description = models.TextField(_("description"), blank=True)
+    measure_type = models.CharField(_("type"), max_length=20, choices=MeasureType.choices)
     owner = models.ForeignKey(
         Membership,
         on_delete=models.PROTECT,
         related_name="assigned_measures",
-        verbose_name="responsable",
+        verbose_name=_("responsable"),
     )
-    due_date = models.DateField("échéance")
+    due_date = models.DateField(_("échéance"))
     estimated_cost = models.DecimalField(
-        "coût estimé (€)", max_digits=12, decimal_places=2, null=True, blank=True
+        _("coût estimé (€)"), max_digits=12, decimal_places=2, null=True, blank=True
     )
     status = models.CharField(
-        "statut", max_length=20, choices=MeasureStatus.choices, default=MeasureStatus.TODO
+        _("statut"), max_length=20, choices=MeasureStatus.choices, default=MeasureStatus.TODO
     )
-    progress = models.PositiveSmallIntegerField("avancement (%)", default=0)
-    progress_note = models.TextField("commentaire d'avancement", blank=True)
+    progress = models.PositiveSmallIntegerField(_("avancement (%)"), default=0)
+    progress_note = models.TextField(_("commentaire d'avancement"), blank=True)
     risks = models.ManyToManyField(
-        Risk, related_name="measures", blank=True, verbose_name="risques couverts"
+        Risk, related_name="measures", blank=True, verbose_name=_("risques couverts")
     )
 
     class Meta:
-        verbose_name = "mesure de sécurité"
-        verbose_name_plural = "mesures de sécurité"
+        verbose_name = _("mesure de sécurité")
+        verbose_name_plural = _("mesures de sécurité")
         ordering = ["number"]
         constraints = [
             models.UniqueConstraint(
@@ -124,33 +125,33 @@ class RiskAcceptance(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization = models.ForeignKey(
-        Organization, on_delete=models.PROTECT, related_name="+", verbose_name="organisation"
+        Organization, on_delete=models.PROTECT, related_name="+", verbose_name=_("organisation")
     )
     risk = models.ForeignKey(
-        Risk, on_delete=models.PROTECT, related_name="acceptances", verbose_name="risque"
+        Risk, on_delete=models.PROTECT, related_name="acceptances", verbose_name=_("risque")
     )
     accepted_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="+",
-        verbose_name="accepté par",
+        verbose_name=_("accepté par"),
     )
-    accepted_at = models.DateTimeField("accepté le", auto_now_add=True)
-    review_date = models.DateField("date de revue")
-    comment = models.TextField("commentaire", blank=True)
+    accepted_at = models.DateTimeField(_("accepté le"), auto_now_add=True)
+    review_date = models.DateField(_("date de revue"))
+    comment = models.TextField(_("commentaire"), blank=True)
     # --- Instantané de l'évaluation acceptée ---
-    residual = models.BooleanField("évaluation résiduelle")  # sinon : évaluation initiale
-    gravity = models.PositiveSmallIntegerField("gravité")
-    likelihood = models.PositiveSmallIntegerField("vraisemblance")
-    level = models.CharField("niveau", max_length=10, choices=RiskLevel.choices)
-    threshold = models.CharField("seuil d'acceptation", max_length=10, choices=RiskLevel.choices)
-    above_threshold = models.BooleanField("au-dessus du seuil")
+    residual = models.BooleanField(_("évaluation résiduelle"))  # sinon : évaluation initiale
+    gravity = models.PositiveSmallIntegerField(_("gravité"))
+    likelihood = models.PositiveSmallIntegerField(_("vraisemblance"))
+    level = models.CharField(_("niveau"), max_length=10, choices=RiskLevel.choices)
+    threshold = models.CharField(_("seuil d'acceptation"), max_length=10, choices=RiskLevel.choices)
+    above_threshold = models.BooleanField(_("au-dessus du seuil"))
 
     objects = AppendOnlyQuerySet.as_manager()
 
     class Meta:
-        verbose_name = "acceptation de risque"
-        verbose_name_plural = "acceptations de risque"
+        verbose_name = _("acceptation de risque")
+        verbose_name_plural = _("acceptations de risque")
         ordering = ["-accepted_at"]
         constraints = [
             models.CheckConstraint(

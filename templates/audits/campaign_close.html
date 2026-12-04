@@ -1,17 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Clôturer « {{ campaign }} » — {{ organization.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with campaign=campaign name=organization.name %}Clôturer « {{ campaign }} » — {{ name }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="audits" %}{% endblock %}
 {% block content %}
-    <p class="breadcrumb"><a href="{% url 'audits:list' org_id=organization.id %}">Audits</a> › <a href="{% url 'audits:detail' org_id=organization.id campaign_id=campaign.id %}">{{ campaign.name }}</a></p>
-    <h1>Clôturer la campagne</h1>
-    <div class="alert alert-warning"><p><span class="alert-label">Action définitive :</span> après clôture, la campagne et ses constats ne peuvent plus être modifiés. Le suivi des non-conformités continue.</p></div>
+    <p class="breadcrumb"><a href="{% url 'audits:list' org_id=organization.id %}">{% translate "Audits" %}</a> › <a href="{% url 'audits:detail' org_id=organization.id campaign_id=campaign.id %}">{{ campaign.name }}</a></p>
+    <h1>{% translate "Clôturer la campagne" %}</h1>
+    <div class="alert alert-warning"><p><span class="alert-label">{% translate "Action définitive :" %}</span> {% translate "après clôture, la campagne et ses constats ne peuvent plus être modifiés. Le suivi des non-conformités continue." %}</p></div>
     <form method="post" class="form" novalidate>
         {% csrf_token %}
         {% include "includes/form_errors.html" %}
         {% for field in form %}{% include "includes/field.html" %}{% endfor %}
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Clôturer la campagne</button>
-            <a class="btn btn-ghost" href="{% url 'audits:detail' org_id=organization.id campaign_id=campaign.id %}">Annuler</a>
+            <button type="submit" class="btn btn-primary">{% translate "Clôturer la campagne" %}</button>
+            <a class="btn btn-ghost" href="{% url 'audits:detail' org_id=organization.id campaign_id=campaign.id %}">{% translate "Annuler" %}</a>
         </div>
     </form>
 {% endblock %}

@@ -1,15 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Retirer un membre — {{ organization.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Retirer un membre" %} — {{ organization.name }}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="members" %}{% endblock %}
 {% block content %}
     {# Page de confirmation : une action sensible ne se déclenche jamais en un seul clic par erreur. #}
-    <h1>Retirer {{ target.user }} ?</h1>
-    <p>{{ target.user }} ({{ target.get_role_display }}) n'aura plus accès aux données de
-       <strong>{{ organization.name }}</strong>. L'historique de ses actions est conservé
-       et vous pourrez l'ajouter de nouveau plus tard.</p>
+    <h1>{% blocktranslate with member=target.user %}Retirer {{ member }} ?{% endblocktranslate %}</h1>
+    <p>{% blocktranslate trimmed with member=target.user role=target.get_role_display org=organization.name %}
+       {{ member }} ({{ role }}) n'aura plus accès aux données de <strong>{{ org }}</strong>.
+       L'historique de ses actions est conservé et vous pourrez l'ajouter de nouveau plus tard.
+       {% endblocktranslate %}</p>
     <form method="post" class="form-actions">
         {% csrf_token %}
-        <button type="submit" class="btn btn-danger">Retirer ce membre</button>
-        <a class="btn btn-ghost" href="{% url 'organizations:members' org_id=organization.id %}">Annuler</a>
+        <button type="submit" class="btn btn-danger">{% translate "Retirer ce membre" %}</button>
+        <a class="btn btn-ghost" href="{% url 'organizations:members' org_id=organization.id %}">{% translate "Annuler" %}</a>
     </form>
 {% endblock %}

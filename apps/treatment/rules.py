@@ -10,6 +10,9 @@ import datetime
 from dataclasses import dataclass
 from decimal import Decimal
 
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
+
 from .models import OPEN_STATUSES, MeasureStatus
 
 # Choix de conception (EF-31) : une acceptation se réexamine au plus tard 3 ans après.
@@ -26,24 +29,24 @@ def normalize_progress(status: str, progress) -> int:
     valeur (0 et 100) : l'utilisateur n'a pas à la saisir.
     """
     if status not in MeasureStatus.values:
-        raise MeasureRuleError("Statut inconnu.")
+        raise MeasureRuleError(_("Statut inconnu."))
     if status == MeasureStatus.TODO:
         return 0
     if status == MeasureStatus.DONE:
         return 100
     if isinstance(progress, bool) or not isinstance(progress, int) or not 0 <= progress <= 100:
-        raise MeasureRuleError("L'avancement doit être un nombre entier de 0 à 100 %.")
+        raise MeasureRuleError(_("L'avancement doit être un nombre entier de 0 à 100 %."))
     return progress
 
 
 def check_abandon(status: str, note: str) -> None:
     if status == MeasureStatus.ABANDONED and not note.strip():
-        raise MeasureRuleError("Expliquez pourquoi la mesure est abandonnée.")
+        raise MeasureRuleError(_("Expliquez pourquoi la mesure est abandonnée."))
 
 
 def check_cost(cost) -> None:
     if cost is not None and (not isinstance(cost, (int, Decimal)) or cost < 0):
-        raise MeasureRuleError("Le coût estimé doit être un montant positif ou nul.")
+        raise MeasureRuleError(_("Le coût estimé doit être un montant positif ou nul."))
 
 
 def days_overdue(status: str, due_date: datetime.date, today: datetime.date) -> int:
@@ -81,19 +84,21 @@ def evaluation_to_accept(risk) -> Evaluation | None:
 
 def check_review_date(review_date, today: datetime.date) -> None:
     if not isinstance(review_date, datetime.date):
-        raise MeasureRuleError("Indiquez une date de revue.")
+        raise MeasureRuleError(_("Indiquez une date de revue."))
     if review_date <= today:
-        raise MeasureRuleError("La date de revue doit être postérieure à aujourd'hui.")
+        raise MeasureRuleError(_("La date de revue doit être postérieure à aujourd'hui."))
     if review_date > today + MAX_REVIEW_DELAY:
-        raise MeasureRuleError("La date de revue ne peut pas dépasser 3 ans.")
+        raise MeasureRuleError(_("La date de revue ne peut pas dépasser 3 ans."))
 
 
 def check_acceptance_comment(above_threshold: bool, comment: str) -> None:
     """CA3 : accepter un risque AU-DESSUS du seuil exige un commentaire."""
     if above_threshold and not comment.strip():
         raise MeasureRuleError(
-            "Ce risque dépasse le seuil d'acceptation de l'étude : un commentaire est "
-            "obligatoire pour l'accepter."
+            _(
+                "Ce risque dépasse le seuil d'acceptation de l'étude : un commentaire est "
+                "obligatoire pour l'accepter."
+            )
         )
 
 
@@ -104,10 +109,10 @@ class AcceptanceState:
     REVIEW_DUE = "REVIEW_DUE"
 
     LABELS = {
-        NONE: "Non accepté",
-        VALID: "Accepté",
-        CHANGED: "À réexaminer : évaluation modifiée",
-        REVIEW_DUE: "À réexaminer : revue à faire",
+        NONE: gettext_lazy("Non accepté"),
+        VALID: gettext_lazy("Accepté"),
+        CHANGED: gettext_lazy("À réexaminer : évaluation modifiée"),
+        REVIEW_DUE: gettext_lazy("À réexaminer : revue à faire"),
     }
 
 
