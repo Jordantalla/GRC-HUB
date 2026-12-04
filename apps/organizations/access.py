@@ -54,8 +54,8 @@ class OrganizationAccessMixin(AccessMixin):
         ):
             messages.warning(
                 request,
-                "Votre rôle de RSSI exige la double authentification. "
-                "Activez-la pour accéder à cette organisation.",
+                f"Votre rôle ({membership.get_role_display()}) exige la double "
+                "authentification. Activez-la pour accéder à cette organisation.",
             )
             return redirect("mfa_activate_totp")
 

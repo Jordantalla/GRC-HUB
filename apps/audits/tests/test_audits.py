@@ -3,6 +3,7 @@
 import datetime
 
 import pytest
+from django.contrib.messages import get_messages
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.urls import reverse
@@ -16,8 +17,9 @@ from apps.audits.models import AuditCampaign, AuditFinding, CampaignStatus, Find
 from apps.audits.services import AuditError
 from apps.compliance import services as compliance_services
 from apps.compliance.models import Framework, RequirementAssessment
+from apps.organizations import services as org_services
 from apps.organizations.models import Role
-from tests.factories import MembershipFactory
+from tests.factories import MembershipFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -143,6 +145,57 @@ def test_auditeur_sans_double_authentification_redirige(client, org_a):
     response = client.get(reverse("audits:list", kwargs={"org_id": org_a[0].id}))
     assert response.status_code == 302
     assert reverse("mfa_activate_totp") in response["Location"]
+    # Le message nomme le rôle réel (recette V2 : il citait toujours le RSSI).
+    notice = [str(m) for m in get_messages(response.wsgi_request)]
+    assert notice == [
+        "Votre rôle (Auditeur) exige la double authentification. "
+        "Activez-la pour accéder à cette organisation."
+    ]
+
+
+def test_le_rssi_attribue_le_role_auditeur(org_a):
+    """EF-70 CA1 : à l'ajout d'un membre comme au changement de rôle."""
+    rssi = org_a[1][Role.RSSI]
+    added = org_services.add_member(actor=rssi, email=UserFactory().email, role=Role.AUDITOR)
+    assert added.role == Role.AUDITOR
+    reader = org_a[1][Role.READER]
+    assert org_services.change_role(actor=rssi, target=reader, new_role=Role.AUDITOR).role == (
+        Role.AUDITOR
+    )
+    with pytest.raises(PermissionDenied):
+        org_services.change_role(actor=org_a[1][Role.AUDITOR], target=added, new_role=Role.READER)
+
+
+def test_chaque_action_est_tracee(auditor, campaign):
+    """EF-71 CA4 : toutes les actions sur campagnes et constats sont au journal chaîné."""
+    services.update_campaign(actor=auditor, campaign=campaign, data={"objectives": "Nouveaux"})
+    services.set_campaign_archived(actor=auditor, campaign=campaign, archived=True)
+    services.set_campaign_archived(actor=auditor, campaign=campaign, archived=False)
+    running = services.start_campaign(actor=auditor, campaign=campaign)
+    finding = add_finding(auditor, running)
+    services.update_finding(actor=auditor, finding=finding, data={"title": "Autre intitulé"})
+    services.set_finding_archived(actor=auditor, finding=finding, archived=True)
+    services.set_finding_archived(actor=auditor, finding=finding, archived=False)
+    close(auditor, running)
+    actions = list(
+        AuditEvent.objects.filter(action__startswith="audits.")
+        .order_by("sequence")
+        .values_list("action", flat=True)
+    )
+    assert actions == [
+        AuditAction.CAMPAIGN_CREATED,
+        AuditAction.CAMPAIGN_UPDATED,
+        AuditAction.CAMPAIGN_ARCHIVED,
+        AuditAction.CAMPAIGN_RESTORED,
+        AuditAction.CAMPAIGN_STARTED,
+        AuditAction.FINDING_CREATED,
+        AuditAction.FINDING_UPDATED,
+        AuditAction.FINDING_ARCHIVED,
+        AuditAction.FINDING_RESTORED,
+        AuditAction.CAMPAIGN_CLOSED,
+    ]
+    assert all(e.actor == auditor.user for e in AuditEvent.objects.filter(action__in=actions))
+    assert verify_chain().ok
 
 
 # --------------------------------------------------------------------------- #

@@ -482,3 +482,12 @@ Rapport complet : [`RECETTE_V1.md`](RECETTE_V1.md).
 | Mesure en un clic | Réutilise `treatment.services.create_measure` (mêmes règles et même trace) ; responsable = l'auteur, échéance à 90 jours | Même pattern que EF-41 CA3 ; aucune règle du plan de traitement contournée. |
 | Restitution | Liste des NC de l'organisation (filtre par suivi), page de suivi en trois étapes (cause, actions, vérification), section du tableau de bord (comptes par statut, plus anciennes) en un nombre de requêtes fixe | EF-74 CA4. |
 
+### Recette V2 (2026-12-04)
+
+Rapport complet : [`RECETTE_V2.md`](RECETTE_V2.md).
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Message de double authentification | Le message nomme le rôle du membre (`get_role_display()`) au lieu de citer le RSSI en dur | Depuis l'ajout de l'auditeur, plusieurs rôles exigent la double authentification. |
+| Contrôle de lecture seule | Parcours de toutes les routes : aucune vue protégée par `org.view` ou `study.view` n'accepte d'écriture | Garantit que l'auditeur (et le lecteur) ne peut rien modifier hors de son périmètre, quel que soit le module. |
+

@@ -12,6 +12,15 @@
         <div class="alert alert-warning"><p><span class="alert-label">Suivi suspendu :</span> {% if finding.is_archived %}le constat est archivé.{% else %}la campagne est archivée.{% endif %}</p></div>
     {% endif %}
 
+    <details class="help-box"><summary>Comment traiter une non-conformité ?</summary>
+        <p>Corriger l'écart constaté ne suffit pas : l'action corrective traite sa <strong>cause</strong>, pour qu'il ne se reproduise pas (ISO/IEC 27001, §10.2).</p>
+        <ol>
+            <li>Le RSSI ou le risk manager analyse la cause et choisit les mesures du plan de traitement qui la suppriment.</li>
+            <li>Les responsables réalisent ces mesures dans le plan de traitement.</li>
+            <li>Un auditeur (ou le RSSI) vérifie que l'écart a disparu, puis clôt la non-conformité.</li>
+        </ol>
+    </details>
+
     <dl class="summary">
         <div><dt>Type</dt><dd>{% include "audits/_finding_type.html" %}</dd></div>
         <div><dt>Campagne</dt><dd><a href="{% url 'audits:detail' org_id=organization.id campaign_id=campaign.id %}#constats">{{ campaign.name }}</a></dd></div>
