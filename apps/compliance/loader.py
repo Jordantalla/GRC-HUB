@@ -175,3 +175,105 @@ def load_file(path: Path, **models) -> Framework:
 
 def load_all(**models) -> list[Framework]:
     return [load_file(path, **models) for path in sorted(referentials_dir().glob("*.json"))]
+
+
+# --------------------------------------------------------------------------- #
+# Correspondances entre référentiels (EF-44)                                  #
+# --------------------------------------------------------------------------- #
+
+
+def mappings_dir() -> Path:
+    return referentials_dir() / "correspondances"
+
+
+def _framework_key(data: dict, key: str) -> tuple[str, str]:
+    value = data.get(key)
+    if not isinstance(value, dict):
+        raise ReferentialError(f"Correspondances : « {key} » manquant.")
+    return _text(value, "code", key, 30), _text(value, "version", key, 30)
+
+
+def parse_mappings(data) -> tuple[tuple, tuple, str, dict[str, list[str]]]:
+    """Valide la structure : (source, cible, note, {exigence source: [exigences cibles]})."""
+    if not isinstance(data, dict):
+        raise ReferentialError("Le fichier doit contenir un objet JSON.")
+    if data.get("schema_version") != SCHEMA_VERSION:
+        raise ReferentialError(f"Version de schéma attendue : {SCHEMA_VERSION}.")
+    source, target = _framework_key(data, "source"), _framework_key(data, "target")
+    if source == target:
+        raise ReferentialError("Correspondances : la source et la cible doivent différer.")
+    note = _text(data, "note", "Correspondances", 2000)
+    links = data.get("links")
+    if not isinstance(links, dict) or not links:
+        raise ReferentialError("Correspondances : aucun lien.")
+    for ref, targets in links.items():
+        if (
+            not isinstance(targets, list)
+            or not targets
+            or not all(isinstance(t, str) and t.strip() for t in targets)
+        ):
+            raise ReferentialError(f"Correspondances de {ref} : liste d'identifiants attendue.")
+        if len(set(targets)) != len(targets):
+            raise ReferentialError(f"Correspondances de {ref} : identifiant en double.")
+    return source, target, note, links
+
+
+def _requirements_of(framework_model, requirement_model, key) -> dict:
+    code, version = key
+    framework = framework_model.objects.filter(code=code, version=version).first()
+    if framework is None:
+        raise ReferentialError(f"Correspondances : référentiel {code} {version} non chargé.")
+    return {
+        r.ref: r for r in requirement_model.objects.filter(framework=framework, assessable=True)
+    }
+
+
+@transaction.atomic
+def load_mappings(
+    data,
+    *,
+    framework_model=Framework,
+    requirement_model=Requirement,
+    mapping_model=None,
+) -> int:
+    """
+    Synchronise les correspondances d'un fichier : liens ajoutés, liens retirés du
+    fichier supprimés (donnée de référence : aucune saisie n'en dépend). Tout ou rien.
+    Renvoie le nombre de liens.
+    """
+    if mapping_model is None:
+        from .models import RequirementMapping as mapping_model
+    source_key, target_key, _, links = parse_mappings(data)
+    sources = _requirements_of(framework_model, requirement_model, source_key)
+    targets = _requirements_of(framework_model, requirement_model, target_key)
+    wanted = set()
+    for ref, target_refs in links.items():
+        if ref not in sources:
+            raise ReferentialError(f"Correspondances : exigence source inconnue ({ref}).")
+        unknown = [t for t in target_refs if t not in targets]
+        if unknown:
+            raise ReferentialError(
+                f"Correspondances de {ref} : exigence(s) cible(s) inconnue(s) "
+                f"({', '.join(unknown)})."
+            )
+        wanted |= {(sources[ref].pk, targets[t].pk) for t in target_refs}
+    current = mapping_model.objects.filter(source__in=sources.values(), target__in=targets.values())
+    existing = set(current.values_list("source_id", "target_id"))
+    for source_id, target_id in existing - wanted:
+        current.filter(source_id=source_id, target_id=target_id).delete()
+    mapping_model.objects.bulk_create(
+        mapping_model(source_id=s, target_id=t) for s, t in sorted(wanted - existing)
+    )
+    return len(wanted)
+
+
+def load_mappings_file(path: Path, **models) -> int:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ReferentialError(f"{Path(path).name} : lecture impossible ({error}).") from error
+    return load_mappings(data, **models)
+
+
+def load_all_mappings(**models) -> int:
+    return sum(load_mappings_file(p, **models) for p in sorted(mappings_dir().glob("*.json")))

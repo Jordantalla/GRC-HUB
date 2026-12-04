@@ -12,7 +12,7 @@
             <details><summary>Voir les exigences</summary>
                 <ul class="requirement-tree">{% for requirement in requirements %}
                     {% if not requirement.assessable %}{% if not forloop.first %}</ul></li>{% endif %}<li><strong>{{ requirement.ref }} — {{ requirement.title }}</strong><ul>
-                    {% else %}<li><span class="nowrap">{{ requirement.ref }}</span> — {{ requirement.title }}</li>{% endif %}
+                    {% else %}<li><span class="nowrap">{{ requirement.ref }}</span> — {{ requirement.title }}{% if requirement.mapped_refs %}<br><span class="muted small">Correspondances : {{ requirement.mapped_refs|join:", " }}</span>{% endif %}</li>{% endif %}
                 {% endfor %}{% if requirements %}</ul></li>{% endif %}</ul>
             </details>
         </section>

@@ -18,6 +18,32 @@
         {% for part in parts %}<div><dt>{{ part.label }}</dt><dd><strong>{{ part.rate_text }}</strong> <span class="muted small">({{ part.summary.assessed }} / {{ part.summary.total }} évaluées)</span></dd></div>{% endfor %}
     </dl>
 
+    {% if comparables %}
+        <section aria-labelledby="correspondances">
+            <h2 id="correspondances">Correspondances avec un autre référentiel</h2>
+            <p class="muted small">Correspondances établies par l'auteur du projet, à titre indicatif : elles suggèrent un statut à partir d'une autre évaluation, sans remplacer votre analyse. Une suggestion n'est faite que si toutes les exigences correspondantes applicables sont évaluées.</p>
+            <form method="get" class="filters" aria-label="Choisir l'évaluation à comparer">
+                <div class="field"><label for="comparer">Comparer avec l'évaluation</label>
+                    <select name="comparer" id="comparer">
+                        <option value="">— Aucune —</option>
+                        {% for other in comparables %}<option value="{{ other.id }}"{% if other == compare %} selected{% endif %}>{{ other }} ({{ other.framework.name }})</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="filters-actions"><button type="submit" class="btn">Comparer</button></div>
+            </form>
+            {% if compare %}
+                <p role="status">{{ pending_suggestions }} exigence{{ pending_suggestions|pluralize }} non évaluée{{ pending_suggestions|pluralize }} {{ pending_suggestions|pluralize:"peut,peuvent" }} reprendre le statut suggéré par « {{ compare }} ».</p>
+                {% if can.compliance_edit and not assessment.is_archived and pending_suggestions %}
+                    <form method="post" action="{% url 'compliance:apply_suggestions' org_id=organization.id assessment_id=assessment.id %}" class="inline-form">
+                        {% csrf_token %}<input type="hidden" name="source" value="{{ compare.id }}">
+                        <button type="submit" class="btn btn-primary">Reprendre {{ pending_suggestions|pluralize:"la suggestion,les suggestions" }} ({{ pending_suggestions }})</button>
+                    </form>
+                    <p class="muted small">Seules les exigences encore non évaluées sont concernées : une évaluation déjà saisie n'est jamais écrasée. Chaque reprise est tracée au journal d'audit.</p>
+                {% endif %}
+            {% endif %}
+        </section>
+    {% endif %}
+
     <h2>Taux par thème</h2>
     <div class="table-wrapper"><table>
         <caption class="visually-hidden">Taux de conformité par thème</caption>
@@ -36,9 +62,10 @@
     <h2>Exigences</h2>
     <form method="get" class="filters" aria-label="Filtrer les exigences">
         {% for field in filter_form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+        {% if compare %}<input type="hidden" name="comparer" value="{{ compare.id }}">{% endif %}
         <div class="filters-actions">
             <button type="submit" class="btn">Appliquer</button>
-            {% if filtered %}<a class="btn btn-ghost" href="{% url 'compliance:detail' org_id=organization.id assessment_id=assessment.id %}">Réinitialiser</a>{% endif %}
+            {% if filtered %}<a class="btn btn-ghost" href="{% url 'compliance:detail' org_id=organization.id assessment_id=assessment.id %}{% if compare %}?comparer={{ compare.id }}{% endif %}">Réinitialiser</a>{% endif %}
         </div>
     </form>
     <p role="status">{{ shown }} exigence{{ shown|pluralize }} affichée{{ shown|pluralize }}.</p>
@@ -47,12 +74,17 @@
         <h3>{{ theme.theme.ref }} — {{ theme.theme.title }} <span class="muted small">({{ theme.rate_text }})</span>{% if theme.theme.mandatory %} <span class="badge">Obligatoire</span>{% endif %}</h3>
         <div class="table-wrapper"><table>
             <caption class="visually-hidden">Exigences du thème {{ theme.theme.ref }}</caption>
-            <thead><tr><th scope="col">Réf.</th><th scope="col">Exigence</th><th scope="col">Statut</th><th scope="col">Mesures</th>{% if can.compliance_edit and not assessment.is_archived %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+            <thead><tr><th scope="col">Réf.</th><th scope="col">Exigence</th><th scope="col">Statut</th><th scope="col">Mesures</th>{% if compare %}<th scope="col">Selon « {{ compare }} »</th>{% endif %}{% if can.compliance_edit and not assessment.is_archived %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
             <tbody>{% for item in theme.items %}<tr id="{{ item.requirement.ref }}">
                 <th scope="row" class="nowrap">{{ item.requirement.ref }}</th>
                 <td class="requirement-title">{{ item.requirement.title }}{% if item.comment %}<br><span class="muted small prewrap">{{ item.comment }}</span>{% endif %}</td>
                 <td>{% include "compliance/_status.html" %}</td>
                 <td>{% for measure in item.measures.all %}<a class="nowrap" href="{% url 'treatment:detail' org_id=organization.id measure_id=measure.id %}">{{ measure.reference }}</a>{% if measure.is_archived %} <span class="muted small">(archivée)</span>{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Aucune</span>{% endfor %}</td>
+                {% if compare %}<td>{% with match=item.correspondence %}{% if match %}
+                    <details><summary>{% if match.suggestion %}{% include "compliance/_status_value.html" with status=match.suggestion label=match.suggestion_label %}{% else %}Pas de suggestion{% endif %}<span class="visually-hidden"> pour {{ item.requirement.ref }}</span></summary>
+                        <ul class="small">{% for ref, title, status, label in match.rows %}<li><span class="nowrap">{{ ref }}</span> — {{ title }} : {{ label|lower }}</li>{% endfor %}</ul>
+                    </details>{% if not match.suggestion %}<span class="muted small">Correspondances non toutes évaluées.</span>{% endif %}
+                {% else %}<span class="muted">Aucune correspondance</span>{% endif %}{% endwith %}</td>{% endif %}
                 {% if can.compliance_edit and not assessment.is_archived %}<td><div class="actions-stack">
                     <a class="btn btn-small" href="{% url 'compliance:item' org_id=organization.id assessment_id=assessment.id item_id=item.id %}">Évaluer<span class="visually-hidden"> {{ item.requirement.ref }}</span></a>
                     {% if can.treatment_edit and item.status in gap_statuses %}

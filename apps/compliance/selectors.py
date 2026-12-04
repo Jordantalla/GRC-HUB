@@ -10,8 +10,15 @@ from django.db.models import Prefetch, Q, QuerySet
 from apps.organizations.models import Organization
 from apps.treatment.models import SecurityMeasure
 
-from . import rates, soa
-from .models import Assessment, Framework, Requirement, RequirementAssessment
+from . import mapping, rates, soa
+from .models import (
+    Assessment,
+    ComplianceStatus,
+    Framework,
+    Requirement,
+    RequirementAssessment,
+    RequirementMapping,
+)
 
 
 def frameworks() -> QuerySet:
@@ -19,11 +26,20 @@ def frameworks() -> QuerySet:
 
 
 def framework_catalogue() -> list[tuple[Framework, list]]:
-    """Référentiels et leurs thèmes/exigences, en 2 requêtes."""
+    """
+    Référentiels et leurs thèmes/exigences, en 3 requêtes. Chaque exigence reçoit
+    `mapped_refs` : les identifiants des exigences correspondantes (EF-44 CA5).
+    """
     items = list(frameworks())
     requirements = Requirement.objects.filter(framework__in=items).order_by("order")
+    mapped: dict = {}
+    for source_id, target_ref in RequirementMapping.objects.order_by("target__order").values_list(
+        "source_id", "target__ref"
+    ):
+        mapped.setdefault(source_id, []).append(target_ref)
     by_framework = {f.pk: [] for f in items}
     for requirement in requirements:
+        requirement.mapped_refs = mapped.get(requirement.pk, [])
         by_framework[requirement.framework_id].append(requirement)
     return [(f, by_framework[f.pk]) for f in items]
 
@@ -163,3 +179,68 @@ def soa_versions(assessment: Assessment) -> QuerySet:
 def get_soa_version(assessment: Assessment, number: int):
     """Version d'une évaluation DÉJÀ obtenue par get_assessment (donc de l'organisation)."""
     return soa_versions(assessment).filter(number=number).first()
+
+
+# --------------------------------------------------------------------------- #
+# Correspondances entre référentiels (EF-44)                                  #
+# --------------------------------------------------------------------------- #
+
+
+def comparable_assessments(assessment: Assessment) -> QuerySet:
+    """
+    Évaluations ACTIVES de la même organisation dont le référentiel est la cible d'une
+    correspondance depuis celui de `assessment` (ex. ISO 27001 pour une évaluation NIS2).
+    """
+    targets = RequirementMapping.objects.filter(
+        source__framework_id=assessment.framework_id
+    ).values("target__framework_id")
+    return (
+        Assessment.objects.filter(
+            organization_id=assessment.organization_id,
+            is_archived=False,
+            framework_id__in=targets,
+        )
+        .select_related("framework")
+        .order_by("name")
+    )
+
+
+@dataclass(frozen=True)
+class Correspondence:
+    rows: list  # [(référence, intitulé, statut, libellé)] dans l'ordre du référentiel cible
+    suggestion: str | None
+
+    @property
+    def suggestion_label(self) -> str:
+        return ComplianceStatus(self.suggestion).label if self.suggestion else ""
+
+
+def correspondences(assessment: Assessment, source: Assessment) -> dict:
+    """
+    {id d'exigence de `assessment` : Correspondence} d'après l'évaluation `source`
+    (de la même organisation : à garantir par l'appelant). 2 requêtes.
+    """
+    links = RequirementMapping.objects.filter(
+        source__framework_id=assessment.framework_id,
+        target__framework_id=source.framework_id,
+    ).values_list("source_id", "target_id", "target__ref", "target__title", "target__order")
+    statuses = dict(
+        RequirementAssessment.objects.filter(assessment=source).values_list(
+            "requirement_id", "status"
+        )
+    )
+    grouped: dict = {}
+    for source_id, target_id, ref, title, order in links:
+        status = statuses.get(target_id, ComplianceStatus.NOT_ASSESSED)
+        grouped.setdefault(source_id, []).append((order, ref, title, status))
+    result = {}
+    for requirement_id, rows in grouped.items():
+        rows.sort()
+        result[requirement_id] = Correspondence(
+            rows=[
+                (ref, title, status, ComplianceStatus(status).label)
+                for _, ref, title, status in rows
+            ],
+            suggestion=mapping.suggest(status for *_, status in rows),
+        )
+    return result

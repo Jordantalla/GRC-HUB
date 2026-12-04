@@ -26,6 +26,11 @@ urlpatterns = [
         views.CreateMeasureView.as_view(),
         name="create_measure",
     ),
+    path(
+        "<uuid:assessment_id>/correspondances/reprendre/",
+        views.ApplySuggestionsView.as_view(),
+        name="apply_suggestions",
+    ),
     path("<uuid:assessment_id>/soa/", views.SoAView.as_view(), name="soa"),
     path("<uuid:assessment_id>/soa/valider/", views.SoAValidateView.as_view(), name="soa_validate"),
     path(

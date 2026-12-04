@@ -2,8 +2,10 @@
 Vues de conformité. Fines : autorisation (mixin) → formulaire → service.
 """
 
+import uuid
+
 from django.contrib import messages
-from django.http import Http404, HttpResponseRedirect
+from django.http import Http404, HttpResponseBadRequest, HttpResponseRedirect
 from django.urls import reverse
 from django.views import View
 from django.views.generic import FormView, TemplateView
@@ -78,6 +80,7 @@ class AssessmentDetailView(AssessmentMixin, TemplateView):
         # Les taux décrivent TOUTE l'évaluation ; les filtres ne changent que les lignes.
         summary, themes = selectors.assessment_overview(assessment)
         parts = selectors.parts_of(themes)  # avant les filtres : taux de TOUTE l'évaluation
+        comparables, compare, pending = self._correspondences(assessment, themes)
         form = ItemFilterForm(self.request.GET or None, themes=[t.theme for t in themes])
         filters = form.cleaned_data if form.is_valid() else {}
         if filters.get("status") or filters.get("theme"):
@@ -90,12 +93,15 @@ class AssessmentDetailView(AssessmentMixin, TemplateView):
                 ]
         shown = sum(len(t.items) for t in themes)
         context.update(
+            comparables=comparables,
+            compare=compare,
+            pending_suggestions=pending,
             summary=summary,
             rate_text=rates.format_rate(summary.rate),
             themes=themes,
             parts=parts,
             filter_form=form,
-            filtered=bool(self.request.GET),
+            filtered=bool(filters.get("status") or filters.get("theme")),
             shown=shown,
             status_labels=[
                 (label, summary.counts[value]) for value, label in ComplianceStatus.choices
@@ -104,6 +110,31 @@ class AssessmentDetailView(AssessmentMixin, TemplateView):
             has_soa=soa.has_soa(assessment.framework),
         )
         return context
+
+    def _correspondences(self, assessment, themes):
+        """
+        Évaluation choisie pour comparaison (paramètre « comparer », EF-44 CA2) : chaque
+        ligne reçoit `correspondence`. Seules les évaluations de l'organisation
+        proposées dans la liste sont acceptées (anti-IDOR).
+        """
+        comparables = list(selectors.comparable_assessments(assessment))
+        try:
+            wanted = uuid.UUID(self.request.GET.get("comparer", ""))
+        except ValueError:
+            wanted = None
+        compare = next((a for a in comparables if a.pk == wanted), None)
+        pending = 0
+        if compare is not None:
+            found = selectors.correspondences(assessment, compare)
+            for theme_view in themes:
+                for item in theme_view.items:
+                    item.correspondence = found.get(item.requirement_id)
+                    pending += bool(
+                        item.status == ComplianceStatus.NOT_ASSESSED
+                        and item.correspondence
+                        and item.correspondence.suggestion
+                    )
+        return comparables, compare, pending
 
 
 class AssessmentCreateView(OrganizationAccessMixin, FormView):
@@ -281,6 +312,35 @@ class CreateMeasureView(ItemMixin, View):
                 kwargs={"org_id": self.organization.id, "measure_id": measure.id},
             )
         )
+
+
+class ApplySuggestionsView(AssessmentMixin, View):
+    """Reprend les statuts suggérés par correspondance (EF-44 CA3), POST uniquement."""
+
+    required_permission = Perm.COMPLIANCE_EDIT
+    http_method_names = ["post"]
+
+    def post(self, request, *args, **kwargs):
+        try:
+            source_id = uuid.UUID(request.POST.get("source", ""))
+        except ValueError:
+            return HttpResponseBadRequest("Évaluation de comparaison invalide.")
+        try:
+            applied = services.apply_suggestions(
+                actor=self.membership, assessment=self.get_assessment(), source_id=source_id
+            )
+        except services.ComplianceError as error:
+            messages.error(request, str(error))
+        else:
+            if applied:
+                messages.success(
+                    request,
+                    f"{applied} exigence(s) évaluée(s) d'après les correspondances. "
+                    "Vérifiez-les : une correspondance n'est qu'une indication.",
+                )
+            else:
+                messages.info(request, "Aucune exigence non évaluée n'avait de suggestion.")
+        return HttpResponseRedirect(f"{self.assessment_url()}?comparer={source_id}")
 
 
 # --------------------------------------------------------------------------- #

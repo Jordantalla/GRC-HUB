@@ -182,6 +182,7 @@ erDiagram
 | `Requirement` | référentiel, identifiant (`A.5.15`, `21.2.d`), intitulé reformulé, parent (thème), ordre, évaluable (faux pour un thème), obligatoire (clauses 4 à 10 : jamais « non applicable », hors SoA) ; texte utilisateur optionnel (à venir, RM-PI-2) |
 | `Assessment` | organisation, référentiel (jamais modifié après création), nom (unique dans l'organisation), périmètre, archivage |
 | `RequirementAssessment` | évaluation, exigence, statut (non évaluée, conforme, partielle, non conforme, non applicable), commentaire (constat), justification d'applicabilité (**obligatoire** si non applicable, contrainte SQL), mesures associées, modifiée par / le |
+| `RequirementMapping` | exigence source, exigence correspondante (référentiels différents) — **global**, indicatif, chargé depuis `referentials/correspondances/` (EF-44) |
 | `SoAVersion` | organisation, évaluation, numéro, instantané figé (JSON), empreinte SHA-256, nombres d'applicables / exclues, commentaire, validée par / le — **ajout seul** (code Python + déclencheurs SQL) |
 
 Les référentiels sont chargés depuis `referentials/*.json` à l'installation (migration de
@@ -530,3 +531,17 @@ Exigence : EF-43. Guide : `docs/apprentissage/20-clauses-iso-27001.md`.
 | Migration 0002 | Le chargeur n'écrit `mandatory` que si le modèle (historique) possède le champ | À l'installation, 0002 charge le fichier avant l'ajout du champ ; 0006 marque ensuite les clauses. |
 | Exigence devenue obligatoire | Le chargeur refuse si une évaluation l'a déclarée « non applicable » | Sinon une donnée existante violerait la nouvelle règle sans que personne ne le voie. |
 | R3 | L'auditeur reçoit `audit.view` (lecture seule ; ni adresse IP ni navigateur affichés, comme pour le RSSI) | ISO 27001 §8.15 : l'examen des traces fait partie de l'audit. L'auditeur a déjà la double authentification obligatoire. |
+
+### Étape 11 — correspondances NIS2 ↔ ISO/IEC 27001 (2026-12-04)
+
+Exigence : EF-44. Guide : `docs/apprentissage/21-correspondances-referentiels.md`.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Modèle | `RequirementMapping(source, target)` global, unicité du couple, source ≠ cible (contrainte SQL) | Donnée de référence commune à toutes les organisations, comme les référentiels. Générique : d'autres couples de référentiels pourront s'ajouter par un simple fichier. |
+| Fichier | `referentials/correspondances/nis2-iso27001.json` : 10 mesures NIS2, 45 liens vers les clauses et l'annexe A | Correspondances établies par l'auteur (identifiants seulement, RM-PI-1), présentées comme indicatives dans l'interface. |
+| Chargement | Synchronisation tout ou rien : liens ajoutés, liens retirés du fichier supprimés ; migration 0008 et `load_referentials` | Contrairement aux exigences, aucune saisie ne dépend d'un lien : le supprimer est sans risque. |
+| Suggestion | Fonction pure `mapping.suggest()` ; aucune suggestion si une correspondance applicable n'est pas évaluée | On ne déduit rien d'une évaluation incomplète ; même traitement de « non applicable » que pour le taux (RM-7). |
+| Reprise | `apply_suggestions` ne touche que les lignes « non évaluées » et passe par `assess_requirement` (verrou, règles, une trace par exigence) ; commentaire d'origine ajouté | Une saisie humaine n'est jamais écrasée par une déduction automatique ; la provenance reste lisible. |
+| Cloisonnement | L'évaluation de comparaison n'est acceptée que si elle figure dans `comparable_assessments()` (même organisation, active, référentiel cible d'une correspondance) ; sinon 403 au POST, ignorée au GET | Anti-IDOR : un identifiant forgé ne révèle ni n'utilise l'évaluation d'une autre organisation. |
+| Pas de pré-remplissage automatique | La comparaison est choisie par l'utilisateur, la reprise est un acte explicite | Une correspondance n'est qu'une indication : l'évaluateur reste responsable du statut. |

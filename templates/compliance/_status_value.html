@@ -1,0 +1,5 @@
+{# Statut donné par sa valeur et son libellé (correspondances) : couleur ET texte (WCAG 1.4.1). #}
+{% if status == "COMPLIANT" %}<span class="badge badge-ok">{{ label }}</span>
+{% elif status == "PARTIAL" %}<span class="badge badge-warning">{{ label }}</span>
+{% elif status == "NON_COMPLIANT" %}<span class="badge badge-danger">{{ label }}</span>
+{% else %}<span class="badge badge-muted">{{ label }}</span>{% endif %}

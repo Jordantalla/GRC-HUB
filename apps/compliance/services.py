@@ -381,3 +381,46 @@ def validate_soa(*, actor: Membership, assessment: Assessment, data: dict) -> So
         },
     )
     return version
+
+
+# --------------------------------------------------------------------------- #
+# Correspondances entre référentiels (EF-44)                                   #
+# --------------------------------------------------------------------------- #
+
+
+@transaction.atomic
+def apply_suggestions(*, actor: Membership, assessment: Assessment, source_id) -> int:
+    """
+    Reprend les statuts suggérés par l'évaluation `source_id` (EF-44 CA3), pour les
+    exigences ENCORE NON ÉVALUÉES uniquement : une saisie n'est jamais écrasée. Chaque
+    reprise passe par assess_requirement (mêmes règles, une trace par exigence).
+    Renvoie le nombre d'exigences reprises.
+    """
+    require_permission(actor, Perm.COMPLIANCE_EDIT)
+    assessment = _lock_assessment(actor, assessment)
+    if assessment.is_archived:
+        raise ComplianceError("Cette évaluation est archivée : elle ne peut plus être modifiée.")
+    # Filtrée par organisation ET par référentiel compatible : un identifiant forgé
+    # (autre organisation, évaluation archivée ou sans correspondance) est refusé.
+    source = selectors.comparable_assessments(assessment).filter(pk=source_id).first()
+    if source is None:
+        raise PermissionDenied
+    found = selectors.correspondences(assessment, source)
+    items = RequirementAssessment.objects.filter(
+        assessment=assessment, status=ComplianceStatus.NOT_ASSESSED
+    ).select_related("requirement")
+    applied = 0
+    for item in items:
+        match = found.get(item.requirement_id)
+        if match is None or match.suggestion is None:
+            continue
+        details = ", ".join(f"{ref} {label.lower()}" for ref, _, _, label in match.rows)
+        note = f"Statut repris de l'évaluation « {source} » par correspondance : {details}."
+        comment = f"{item.comment}\n{note}" if item.comment else note
+        assess_requirement(
+            actor=actor,
+            item=item,
+            data={"status": match.suggestion, "comment": comment[:4000]},
+        )
+        applied += 1
+    return applied

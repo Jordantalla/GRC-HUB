@@ -231,3 +231,39 @@ class SoAVersion(models.Model):
 
     def delete(self, *args, **kwargs):
         raise PermissionError("Une SoA validée est figée : suppression interdite.")
+
+
+class RequirementMapping(models.Model):
+    """
+    Correspondance entre deux exigences de référentiels différents (EF-44), par exemple
+    NIS2 21.2.b → ISO 27001 A.5.24. Donnée de RÉFÉRENCE globale, chargée depuis
+    referentials/correspondances/*.json ; indicative, elle ne remplace pas le jugement
+    de l'évaluateur.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    source = models.ForeignKey(
+        Requirement,
+        on_delete=models.CASCADE,
+        related_name="mappings_out",
+        verbose_name="exigence source",
+    )
+    target = models.ForeignKey(
+        Requirement,
+        on_delete=models.CASCADE,
+        related_name="mappings_in",
+        verbose_name="exigence correspondante",
+    )
+
+    class Meta:
+        verbose_name = "correspondance"
+        verbose_name_plural = "correspondances"
+        constraints = [
+            models.UniqueConstraint(fields=["source", "target"], name="mapping_unique"),
+            models.CheckConstraint(
+                condition=~Q(source=models.F("target")), name="mapping_distinct"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.source.ref} → {self.target.ref}"

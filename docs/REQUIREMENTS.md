@@ -188,6 +188,13 @@ ateliers (la méthode est itérative).
 - CA4 : la page d'une évaluation affiche, en plus du taux global, le taux du système de management et celui des mesures de l'annexe A.
 - CA5 : les évaluations ISO 27001 existantes reçoivent les clauses (« non évaluées ») à l'installation, sans modification des lignes déjà saisies ; les SoA déjà validées restent à jour.
 
+**EF-44 — Correspondances entre référentiels (NIS2 ↔ ISO/IEC 27001)** *(V2, étape 11)*
+- CA1 : chaque mesure de l'article 21 §2 de NIS2 est reliée aux exigences ISO/IEC 27001 correspondantes (clauses et annexe A), chargées à l'installation depuis `referentials/correspondances/` (identifiants seulement). Ces correspondances sont présentées comme **indicatives**, établies par l'auteur du projet.
+- CA2 : sur une évaluation NIS2, l'utilisateur choisit une évaluation ISO 27001 active de **son** organisation ; chaque exigence affiche les statuts des exigences correspondantes et un statut suggéré (règle : « non applicable » ignorée ; aucune suggestion si une correspondance applicable n'est pas évaluée ; toutes conformes → conforme ; toutes non conformes → non conforme ; sinon partiellement conforme).
+- CA3 : le RSSI ou le risk manager peut reprendre les suggestions en un clic ; seules les exigences **non évaluées** sont modifiées, jamais une saisie existante ; le commentaire indique l'origine du statut.
+- CA4 : chaque reprise est tracée au journal d'audit ; une évaluation d'une autre organisation, archivée ou d'un référentiel sans correspondance est refusée.
+- CA5 : le catalogue des référentiels affiche les correspondances de chaque exigence.
+
 ### 5.6 Tableau de bord
 
 **EF-50 — Tableau de bord de l'organisation**
