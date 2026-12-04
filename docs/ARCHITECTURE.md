@@ -456,3 +456,16 @@ Rapport complet : [`RECETTE_V1.md`](RECETTE_V1.md).
 | Critère d'audit | Exigence de **l'évaluation auditée par la campagne**, relue en base ; changement d'évaluation refusé dès qu'un constat en cite une | Pas d'exigence d'une autre évaluation ou organisation (identifiant forgé → 403) ; cohérence des constats. |
 | Responsable (RM-11) | Membre actif de la même organisation ayant `audits.manage`, relu en base ; le responsable actuel reste proposé s'il change de rôle | Pas de désignation d'un membre d'une autre organisation ni d'un rôle non habilité. |
 | Archivage | Campagnes et constats archivés, jamais supprimés ; décomptes par type sur les seuls constats actifs, en une requête | Traçabilité ; nombre de requêtes fixe. |
+
+### Étape 8b — pièces justificatives d'audit (2026-12-04)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Modèle (EF-73) | `AuditEvidence` : campagne, constat facultatif (de la même campagne, actif), intitulé, nom d'origine, type, taille, SHA-256, `storage_name` unique ; **aucun service de modification** : retrait (archivage) et restauration seulement | Une preuve d'audit ne doit pas changer après dépôt ; rien n'est effacé depuis l'interface. |
+| Contrôle du type (CA2) | `apps/audits/evidence.py` : liste blanche (PDF, PNG, JPEG, texte, Office Open XML, OpenDocument) ; type déduit du **contenu** (signature, structure de l'archive) puis comparé à l'extension ; macros VBA, SVG et HTML refusés ; 10 Mo au plus | Un fichier déguisé (page HTML nommée `.pdf`, exécutable) est refusé. Pas de `python-magic` : il exige la bibliothèque système libmagic, et quelques signatures suffisent pour une liste blanche courte. |
+| Stockage | Dossier privé `PRIVATE_MEDIA_ROOT` (variable d'environnement, `private_media/` par défaut, ignoré par git), jamais servi par le web ; nom `preuves/<organisation>/<uuid aléatoire>`, sans extension ni élément fourni par l'utilisateur ; seul un nom de ce format est ouvert (`fullmatch`) | Pas de traversée de chemin, pas d'exécution par le serveur web, pas de nom devinable. |
+| Atomicité | Fichier contrôlé **avant** toute écriture ; écrit puis enregistré sous le verrou de la campagne ; effacé si l'enregistrement échoue | Pas de preuve sans fichier ; pas de fichier orphelin dans le cas courant (voir RR13). |
+| Téléchargement (CA3) | Vue dédiée : permission `audits.evidence_download` (RSSI, risk manager, auditeur), preuve relue par organisation et campagne, **empreinte revérifiée** (fichier altéré ou absent : refus et journal d'erreur), téléchargement tracé ; réponse en pièce jointe, `Content-Security-Policy: default-src 'none'; sandbox`, `nosniff`, `Cache-Control: private, no-store` | Accès contrôlé à chaque fois ; un fichier modifié sur le disque n'est jamais transmis comme preuve ; aucun contenu exécuté dans l'origine de l'application. |
+| Affichage | La liste des preuves (noms de fichiers compris) n'est montrée qu'aux rôles qui peuvent les télécharger ; les autres voient leur nombre | Minimisation : les noms de fichiers peuvent être sensibles. |
+| RM-9 | Dépôt et retrait refusés sur une campagne clôturée ou archivée ; dépôt possible dès la planification (plan d'audit) | Un rapport remis est figé. |
+

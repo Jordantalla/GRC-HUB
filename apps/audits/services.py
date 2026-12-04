@@ -8,6 +8,7 @@ organisation : on ne fait pas confiance à l'objet reçu (identifiant forgé, é
 """
 
 import datetime
+import logging
 
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
@@ -20,7 +21,18 @@ from apps.compliance.models import Assessment, RequirementAssessment
 from apps.organizations.models import Membership, Organization
 from apps.organizations.permissions import Perm, require_permission, role_has_permission
 
-from .models import NC_TYPES, AuditCampaign, AuditFinding, AuditType, CampaignStatus, FindingType
+from . import evidence as evidence_files
+from .models import (
+    NC_TYPES,
+    AuditCampaign,
+    AuditEvidence,
+    AuditFinding,
+    AuditType,
+    CampaignStatus,
+    FindingType,
+)
+
+logger = logging.getLogger(__name__)
 
 CAMPAIGN_FIELDS = (
     "name",
@@ -416,3 +428,157 @@ def set_finding_archived(*, actor: Membership, finding: AuditFinding, archived: 
     action = AuditAction.FINDING_ARCHIVED if archived else AuditAction.FINDING_RESTORED
     _audit(action, actor, finding, "constat d'audit", _finding_changes(finding))
     return finding
+
+
+# --------------------------------------------------------------------------- #
+# Preuves (EF-73)                                                             #
+# --------------------------------------------------------------------------- #
+
+EVIDENCE_FIELDS = ("title", "finding")
+
+
+class EvidenceFileError(AuditError):
+    """Le fichier lui-même est refusé (type, taille, contenu)."""
+
+
+def _evidence_changes(evidence: AuditEvidence) -> dict:
+    changes = {
+        "preuve": evidence.title,
+        "fichier": evidence.original_name,
+        "sha256": evidence.sha256,
+    }
+    if evidence.finding_id:
+        changes["constat"] = evidence.finding.reference
+    return changes
+
+
+def _check_finding(campaign: AuditCampaign, finding):
+    """Le constat étayé doit appartenir à CETTE campagne et être actif (relu en base)."""
+    if finding is None:
+        return None
+    found = AuditFinding.objects.filter(pk=finding.pk, campaign=campaign).first()
+    if found is None:
+        raise PermissionDenied  # constat d'une autre campagne : identifiant forgé
+    if found.is_archived:
+        raise AuditError("Ce constat est archivé : restaurez-le pour y joindre une preuve.")
+    return found
+
+
+def add_evidence(*, actor: Membership, campaign: AuditCampaign, data: dict, upload):
+    """
+    Joint un fichier à une campagne (ou à l'un de ses constats). Le fichier est contrôlé
+    AVANT toute écriture ; s'il est écrit puis que l'enregistrement échoue, il est effacé.
+    """
+    require_permission(actor, Perm.AUDITS_MANAGE)
+    data = _whitelist(data, EVIDENCE_FIELDS)
+    try:
+        inspected = evidence_files.inspect(upload)
+    except evidence_files.InvalidFile as error:
+        raise EvidenceFileError(str(error)) from error
+    title = data.get("title") or inspected.original_name
+    if len(title) > 200:
+        raise AuditError("L'intitulé ne doit pas dépasser 200 caractères.")
+
+    storage = evidence_files.storage()
+    stored_name = None
+    try:
+        with transaction.atomic():
+            campaign = _lock_campaign(actor, campaign)
+            _ensure_editable(campaign)  # RM-9 : campagne clôturée ou archivée → figée
+            finding = _check_finding(campaign, data.get("finding"))
+            stored_name = storage.save(
+                evidence_files.new_storage_name(actor.organization_id), upload
+            )
+            evidence = AuditEvidence.objects.create(
+                organization_id=actor.organization_id,
+                campaign=campaign,
+                finding=finding,
+                title=title,
+                original_name=inspected.original_name,
+                kind=inspected.kind,
+                content_type=inspected.content_type,
+                size=inspected.size,
+                sha256=inspected.sha256,
+                storage_name=evidence_files.check_storage_name(stored_name),
+                created_by=actor.user,
+                updated_by=actor.user,
+            )
+            _audit(
+                AuditAction.EVIDENCE_ADDED,
+                actor,
+                evidence,
+                "preuve d'audit",
+                _evidence_changes(evidence),
+            )
+    except BaseException:
+        if stored_name is not None:
+            storage.delete(stored_name)  # pas de fichier orphelin
+        raise
+    return evidence
+
+
+@transaction.atomic
+def set_evidence_archived(*, actor: Membership, evidence: AuditEvidence, archived: bool):
+    """Retirer (ou restaurer) une preuve : le fichier n'est jamais effacé (EF-73 CA4)."""
+    require_permission(actor, Perm.AUDITS_MANAGE)
+    campaign = _lock_campaign(actor, evidence.campaign)
+    _ensure_editable(campaign)
+    locked = (
+        AuditEvidence.objects.select_for_update()
+        .filter(pk=evidence.pk, campaign=campaign)
+        .select_related("finding")
+        .first()
+    )
+    if locked is None:
+        raise PermissionDenied
+    if locked.is_archived == archived:
+        raise AuditError(
+            "Cette preuve est déjà retirée." if archived else "Cette preuve n'est pas retirée."
+        )
+    locked.is_archived = archived
+    locked.updated_by = actor.user
+    locked.save(update_fields=["is_archived", "updated_by", "updated_at"])
+    action = AuditAction.EVIDENCE_ARCHIVED if archived else AuditAction.EVIDENCE_RESTORED
+    _audit(action, actor, locked, "preuve d'audit", _evidence_changes(locked))
+    return locked
+
+
+class EvidenceIntegrityError(AuditError):
+    """Le fichier stocké ne correspond plus à l'empreinte enregistrée."""
+
+
+@transaction.atomic
+def open_evidence(*, actor: Membership, evidence: AuditEvidence):
+    """
+    Ouvre le fichier d'une preuve pour téléchargement (EF-73 CA3), après avoir vérifié
+    la permission et l'intégrité (SHA-256). Chaque téléchargement est tracé.
+    """
+    require_permission(actor, Perm.AUDITS_EVIDENCE_DOWNLOAD)
+    evidence = (
+        AuditEvidence.objects.filter(pk=evidence.pk, organization_id=actor.organization_id)
+        .select_related("finding")
+        .first()
+    )
+    if evidence is None:
+        raise PermissionDenied
+    try:
+        actual = evidence_files.stored_sha256(evidence.storage_name)
+    except (OSError, evidence_files.InvalidFile) as error:
+        logger.error("Preuve %s : fichier illisible ou absent.", evidence.pk)
+        raise EvidenceIntegrityError(
+            "Le fichier de cette preuve est introuvable. Prévenez l'administrateur."
+        ) from error
+    if actual != evidence.sha256:
+        logger.error("Preuve %s : empreinte SHA-256 différente de l'enregistrement.", evidence.pk)
+        raise EvidenceIntegrityError(
+            "Le fichier de cette preuve a été altéré : il n'est pas transmis. "
+            "Prévenez l'administrateur."
+        )
+    _audit(
+        AuditAction.EVIDENCE_DOWNLOADED,
+        actor,
+        evidence,
+        "preuve d'audit",
+        _evidence_changes(evidence),
+    )
+    return evidence, evidence_files.storage().open(evidence.storage_name, "rb")

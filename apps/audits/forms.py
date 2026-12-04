@@ -11,7 +11,8 @@ from apps.compliance.models import Assessment, RequirementAssessment
 from apps.organizations.models import Membership, Organization
 
 from . import selectors
-from .models import AuditCampaign, AuditType, FindingType
+from .evidence import ACCEPTED_EXTENSIONS
+from .models import AuditCampaign, AuditFinding, AuditType, FindingType
 
 TEXTAREA = forms.Textarea(attrs={"rows": 3})
 DATE = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
@@ -134,3 +135,36 @@ class FindingFilterForm(forms.Form):
     type = forms.ChoiceField(
         label="Type", required=False, choices=[("", "Tous"), *FindingType.choices]
     )
+
+
+class _FindingChoice(forms.ModelChoiceField):
+    def label_from_instance(self, obj) -> str:
+        return f"{obj.reference} — {obj.title}"
+
+
+class EvidenceForm(forms.Form):
+    file = forms.FileField(
+        label="Fichier",
+        help_text=(
+            "10 Mo au plus. Formats acceptés : PDF, images PNG et JPEG, textes (.txt, .csv, "
+            ".log, .md), documents Word, Excel, PowerPoint et OpenDocument. "
+            "Le contenu du fichier est contrôlé."
+        ),
+        widget=forms.ClearableFileInput(attrs={"accept": ",".join(ACCEPTED_EXTENSIONS)}),
+    )
+    title = forms.CharField(
+        label="Intitulé",
+        required=False,
+        max_length=200,
+        help_text="Facultatif : le nom du fichier est repris s'il est laissé vide.",
+    )
+    finding = _FindingChoice(
+        label="Constat étayé",
+        required=False,
+        queryset=AuditFinding.objects.none(),
+        empty_label="Aucun (preuve de la campagne)",
+    )
+
+    def __init__(self, *args, campaign: AuditCampaign, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["finding"].queryset = selectors.evidence_finding_choices(campaign)

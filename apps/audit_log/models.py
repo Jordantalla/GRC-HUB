@@ -85,6 +85,10 @@ class AuditAction(models.TextChoices):
     FINDING_UPDATED = "audits.finding_updated", "Constat d'audit modifié"
     FINDING_ARCHIVED = "audits.finding_archived", "Constat d'audit archivé"
     FINDING_RESTORED = "audits.finding_restored", "Constat d'audit restauré"
+    EVIDENCE_ADDED = "audits.evidence_added", "Preuve d'audit ajoutée"
+    EVIDENCE_ARCHIVED = "audits.evidence_archived", "Preuve d'audit retirée"
+    EVIDENCE_RESTORED = "audits.evidence_restored", "Preuve d'audit restaurée"
+    EVIDENCE_DOWNLOADED = "audits.evidence_downloaded", "Preuve d'audit téléchargée"
 
 
 class AuditEventQuerySet(models.QuerySet):

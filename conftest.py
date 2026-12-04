@@ -23,6 +23,12 @@ def _clear_cache():
     cache.clear()
 
 
+@pytest.fixture(autouse=True)
+def _private_media(settings, tmp_path):
+    """Pièces justificatives des tests : dossier temporaire, jamais dans le projet."""
+    settings.PRIVATE_MEDIA_ROOT = tmp_path / "private_media"
+
+
 def enable_totp(user):
     """Active la double authentification TOTP pour un utilisateur de test."""
     TOTP.activate(user, generate_totp_secret())

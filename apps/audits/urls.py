@@ -33,4 +33,24 @@ urlpatterns = [
         views.FindingRestoreView.as_view(),
         name="finding_restore",
     ),
+    path(
+        "<uuid:campaign_id>/preuves/nouvelle/",
+        views.EvidenceCreateView.as_view(),
+        name="evidence_create",
+    ),
+    path(
+        "<uuid:campaign_id>/preuves/<uuid:evidence_id>/telecharger/",
+        views.EvidenceDownloadView.as_view(),
+        name="evidence_download",
+    ),
+    path(
+        "<uuid:campaign_id>/preuves/<uuid:evidence_id>/retirer/",
+        views.EvidenceArchiveView.as_view(),
+        name="evidence_archive",
+    ),
+    path(
+        "<uuid:campaign_id>/preuves/<uuid:evidence_id>/restaurer/",
+        views.EvidenceRestoreView.as_view(),
+        name="evidence_restore",
+    ),
 ]

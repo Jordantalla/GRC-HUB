@@ -228,6 +228,11 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"  # destination de "collectstatic" en production
 
+# Pièces justificatives d'audit (EF-73) : dossier PRIVÉ, jamais servi par le serveur web
+# (pas de MEDIA_URL) ; les fichiers ne sortent que par la vue de téléchargement, qui
+# vérifie l'autorisation. En production : hors du dossier du code, sauvegardé avec la base.
+PRIVATE_MEDIA_ROOT = Path(env("PRIVATE_MEDIA_ROOT", default=str(BASE_DIR / "private_media")))
+
 
 # ---------------------------------------------------------------------------
 # Journalisation

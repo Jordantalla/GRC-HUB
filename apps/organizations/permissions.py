@@ -32,7 +32,8 @@ class Perm(StrEnum):
     SOA_VALIDATE = "soa.validate"
     DELIVERABLE_EXPORT = "deliverable.export"
     AUDIT_VIEW = "audit.view"  # journal d'audit (traçabilité), à ne pas confondre avec :
-    AUDITS_MANAGE = "audits.manage"  # module d'audit : campagnes, constats (EF-70 à EF-72)
+    AUDITS_MANAGE = "audits.manage"  # module d'audit : campagnes, constats, preuves
+    AUDITS_EVIDENCE_DOWNLOAD = "audits.evidence_download"  # télécharger les preuves (EF-73)
 
 
 # frozenset = ensemble non modifiable : personne ne peut ajouter une
@@ -48,6 +49,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[Perm]] = {
             Perm.ACTION_UPDATE_ASSIGNED,
             Perm.COMPLIANCE_EDIT,
             Perm.DELIVERABLE_EXPORT,
+            Perm.AUDITS_EVIDENCE_DOWNLOAD,
         }
     ),
     Role.CONTRIBUTOR: frozenset(
@@ -63,6 +65,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[Perm]] = {
             Perm.ORG_VIEW,
             Perm.STUDY_VIEW,
             Perm.AUDITS_MANAGE,
+            Perm.AUDITS_EVIDENCE_DOWNLOAD,
         }
     ),
     Role.READER: frozenset(

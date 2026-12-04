@@ -4,7 +4,7 @@ Consultation : tous les membres (org.view) ; gestion : audits.manage (auditeur, 
 """
 
 from django.contrib import messages
-from django.http import Http404, HttpResponseRedirect
+from django.http import FileResponse, Http404, HttpResponseRedirect
 from django.urls import reverse
 from django.views import View
 from django.views.generic import FormView, TemplateView
@@ -13,7 +13,7 @@ from apps.organizations.access import OrganizationAccessMixin
 from apps.organizations.permissions import Perm
 
 from . import selectors, services
-from .forms import CampaignForm, CloseCampaignForm, FindingFilterForm, FindingForm
+from .forms import CampaignForm, CloseCampaignForm, EvidenceForm, FindingFilterForm, FindingForm
 from .models import CampaignStatus, FindingType
 
 
@@ -75,7 +75,18 @@ class CampaignDetailView(CampaignMixin, TemplateView):
             total=sum(counts.values()),
             findings_open=campaign.status == CampaignStatus.IN_PROGRESS
             and not campaign.is_archived,
+            evidence_open=not campaign.is_archived and not campaign.is_closed,
         )
+        # Preuves : la liste (noms de fichiers compris) n'est montrée qu'aux rôles qui
+        # peuvent les télécharger ; les autres voient seulement leur nombre.
+        show_retired = self.request.GET.get("preuves") == "retirees"
+        if context["can"].audits_evidence_download:
+            context.update(
+                evidence=list(selectors.evidence_of(campaign, archived=show_retired)),
+                show_retired_evidence=show_retired,
+            )
+        else:
+            context["evidence_total"] = selectors.evidence_count(campaign)
         return context
 
 
@@ -313,4 +324,116 @@ class FindingArchiveView(FindingMixin, View):
 
 
 class FindingRestoreView(FindingArchiveView):
+    archived = False
+
+
+# --------------------------------------------------------------------------- #
+# Preuves (EF-73)                                                             #
+# --------------------------------------------------------------------------- #
+
+
+class EvidenceCreateView(CampaignMixin, FormView):
+    required_permission = Perm.AUDITS_MANAGE
+    template_name = "audits/form.html"
+    form_class = EvidenceForm
+
+    def evidence_url(self) -> str:
+        return self.campaign_url() + "#preuves"
+
+    def get(self, request, *args, **kwargs):
+        campaign = self.get_campaign()
+        if campaign.is_archived or campaign.is_closed:
+            messages.error(request, "Cette campagne est figée : aucune preuve ne peut être jointe.")
+            return HttpResponseRedirect(self.evidence_url())
+        return super().get(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["campaign"] = self.get_campaign()
+        return kwargs
+
+    def get_initial(self):
+        # Lien « Joindre une preuve » depuis un constat : ?constat=<id> le présélectionne.
+        return {"finding": self.request.GET.get("constat") or None}
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(
+            title=f"Joindre une preuve — {self.get_campaign()}",
+            cancel_url=self.evidence_url(),
+            submit_label="Joindre",
+        )
+        return context
+
+    def form_valid(self, form):
+        try:
+            evidence = services.add_evidence(
+                actor=self.membership,
+                campaign=self.get_campaign(),
+                data={"title": form.cleaned_data["title"], "finding": form.cleaned_data["finding"]},
+                upload=form.cleaned_data["file"],
+            )
+        except services.AuditError as error:
+            field = "file" if isinstance(error, services.EvidenceFileError) else None
+            form.add_error(field, str(error))
+            return self.form_invalid(form)
+        messages.success(self.request, f"La preuve « {evidence} » a été jointe.")
+        return HttpResponseRedirect(self.evidence_url())
+
+
+class EvidenceMixin(CampaignMixin):
+    def get_evidence(self):
+        evidence = selectors.get_evidence(self.get_campaign(), self.kwargs["evidence_id"])
+        if evidence is None:
+            raise Http404("Preuve introuvable.")
+        return evidence
+
+
+class EvidenceDownloadView(EvidenceMixin, View):
+    """Le fichier ne sort QUE par ici : autorisation et intégrité vérifiées à chaque fois."""
+
+    required_permission = Perm.AUDITS_EVIDENCE_DOWNLOAD
+    http_method_names = ["get"]
+
+    def get(self, request, *args, **kwargs):
+        try:
+            evidence, handle = services.open_evidence(
+                actor=self.membership, evidence=self.get_evidence()
+            )
+        except services.AuditError as error:
+            messages.error(request, str(error))
+            return HttpResponseRedirect(self.campaign_url() + "#preuves")
+        response = FileResponse(
+            handle,
+            as_attachment=True,  # jamais affiché dans la page : téléchargé
+            filename=evidence.original_name,
+            content_type=evidence.content_type,
+        )
+        # Défense en profondeur si le navigateur l'ouvrait malgré tout : aucun script,
+        # aucune ressource, origine isolée. Pas de copie dans un cache partagé.
+        response["Content-Security-Policy"] = "default-src 'none'; sandbox"
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+
+class EvidenceArchiveView(EvidenceMixin, View):
+    required_permission = Perm.AUDITS_MANAGE
+    http_method_names = ["post"]
+    archived = True
+
+    def post(self, request, *args, **kwargs):
+        evidence = self.get_evidence()
+        try:
+            services.set_evidence_archived(
+                actor=self.membership, evidence=evidence, archived=self.archived
+            )
+        except services.AuditError as error:
+            messages.error(request, str(error))
+        else:
+            verb = "retirée" if self.archived else "restaurée"
+            messages.success(request, f"La preuve « {evidence} » a été {verb}.")
+        return HttpResponseRedirect(self.campaign_url() + "#preuves")
+
+
+class EvidenceRestoreView(EvidenceArchiveView):
     archived = False

@@ -89,7 +89,8 @@
                 <td><strong>{{ finding.title }}</strong>{% if finding.description %}<br><span class="prewrap small">{{ finding.description }}</span>{% endif %}</td>
                 <td>{% if finding.requirement %}{{ finding.requirement.requirement.ref }} — {{ finding.requirement.requirement.title }}{% if finding.criterion %}<br>{% endif %}{% endif %}{% if finding.criterion %}<span class="prewrap">{{ finding.criterion }}</span>{% elif not finding.requirement %}<span class="muted">—</span>{% endif %}</td>
                 {% if can.audits_manage and findings_open %}<td class="actions-stack">
-                    {% if not finding.is_archived %}<a class="btn" href="{% url 'audits:finding_update' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}">Modifier<span class="visually-hidden"> {{ finding.reference }}</span></a>{% endif %}
+                    {% if not finding.is_archived %}<a class="btn" href="{% url 'audits:finding_update' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}">Modifier<span class="visually-hidden"> {{ finding.reference }}</span></a>
+                    <a class="btn" href="{% url 'audits:evidence_create' org_id=organization.id campaign_id=campaign.id %}?constat={{ finding.id }}">Joindre une preuve<span class="visually-hidden"> au constat {{ finding.reference }}</span></a>{% endif %}
                     <form method="post" action="{% if finding.is_archived %}{% url 'audits:finding_restore' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}{% else %}{% url 'audits:finding_archive' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}{% endif %}" class="inline-form">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-ghost">{% if finding.is_archived %}Restaurer{% else %}Archiver{% endif %}<span class="visually-hidden"> {{ finding.reference }}</span></button>
@@ -101,5 +102,43 @@
         <div class="empty-state empty-state-small"><p class="muted">Aucun constat ne correspond.</p></div>
     {% else %}
         <div class="empty-state empty-state-small"><p class="muted">Aucun constat pour le moment.{% if campaign.status == "PLANNED" %} Démarrez la campagne pour en enregistrer.{% endif %}</p></div>
+    {% endif %}
+
+    {# Preuves (EF-73) : liste réservée aux rôles qui peuvent les télécharger. #}
+    <div class="page-header">
+        <h2 id="preuves">Preuves</h2>
+        {% if can.audits_manage and evidence_open %}<a class="btn btn-primary" href="{% url 'audits:evidence_create' org_id=organization.id campaign_id=campaign.id %}">Joindre une preuve</a>{% endif %}
+    </div>
+    {% if can.audits_evidence_download %}
+        <p>{% if show_retired_evidence %}<a href="?#preuves">← Preuves actives</a>{% else %}<a href="?preuves=retirees#preuves">Voir les preuves retirées</a>{% endif %}</p>
+        {% if evidence %}
+            <div class="table-wrapper"><table>
+                <caption class="visually-hidden">Preuves{% if show_retired_evidence %} retirées{% endif %}</caption>
+                <thead><tr><th scope="col">Preuve</th><th scope="col">Constat</th><th scope="col">Fichier</th><th scope="col">Empreinte SHA-256</th><th scope="col">Ajoutée</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>{% for item in evidence %}<tr>
+                    <th scope="row">{{ item.title }}</th>
+                    <td class="nowrap">{% if item.finding %}{{ item.finding.reference }}{% else %}<span class="muted">Campagne</span>{% endif %}</td>
+                    <td><span class="break-all">{{ item.original_name }}</span><br><span class="small muted">{{ item.get_kind_display }}, {{ item.size|filesizeformat }}</span></td>
+                    <td><code class="hash">{{ item.sha256 }}</code></td>
+                    <td class="small">{{ item.created_at|date:"d/m/Y H:i" }}<br>{{ item.created_by.get_full_name|default:item.created_by.email }}</td>
+                    <td class="actions-stack">
+                        <a class="btn" href="{% url 'audits:evidence_download' org_id=organization.id campaign_id=campaign.id evidence_id=item.id %}">Télécharger<span class="visually-hidden"> {{ item.title }}</span></a>
+                        {% if can.audits_manage and evidence_open %}
+                        <form method="post" action="{% if item.is_archived %}{% url 'audits:evidence_restore' org_id=organization.id campaign_id=campaign.id evidence_id=item.id %}{% else %}{% url 'audits:evidence_archive' org_id=organization.id campaign_id=campaign.id evidence_id=item.id %}{% endif %}" class="inline-form">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-ghost">{% if item.is_archived %}Restaurer{% else %}Retirer{% endif %}<span class="visually-hidden"> {{ item.title }}</span></button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>{% endfor %}</tbody>
+            </table></div>
+            <p class="small muted">L'empreinte permet de vérifier qu'un fichier téléchargé est identique à celui qui a été déposé. Une preuve n'est jamais modifiée ni effacée : elle peut seulement être retirée.</p>
+        {% elif show_retired_evidence %}
+            <div class="empty-state empty-state-small"><p class="muted">Aucune preuve retirée.</p></div>
+        {% else %}
+            <div class="empty-state empty-state-small"><p class="muted">Aucune preuve jointe.</p></div>
+        {% endif %}
+    {% else %}
+        <p class="muted">{{ evidence_total }} preuve{{ evidence_total|pluralize }} jointe{{ evidence_total|pluralize }}. Leur consultation est réservée au RSSI, aux auditeurs et aux risk managers.</p>
     {% endif %}
 {% endblock %}

@@ -12,6 +12,7 @@ __pycache__/
 db.sqlite3
 db.sqlite3-journal
 media/
+private_media/
 staticfiles/
 # Identifiants générés pour les comptes de démonstration
 demo_credentials.txt

@@ -5,7 +5,7 @@ from django.db.models import Count, QuerySet
 from apps.compliance.models import RequirementAssessment
 from apps.organizations.models import Membership, Organization
 
-from .models import AuditCampaign, AuditFinding, FindingType
+from .models import AuditCampaign, AuditEvidence, AuditFinding, FindingType
 from .services import can_lead
 
 
@@ -79,3 +79,27 @@ def requirement_choices(campaign: AuditCampaign) -> QuerySet:
         .select_related("requirement")
         .order_by("requirement__order")
     )
+
+
+def evidence_of(campaign: AuditCampaign, *, archived: bool = False) -> QuerySet:
+    return (
+        AuditEvidence.objects.filter(campaign=campaign, is_archived=archived)
+        .select_related("finding", "created_by")
+        .order_by("-created_at")
+    )
+
+
+def evidence_count(campaign: AuditCampaign) -> int:
+    return AuditEvidence.objects.filter(campaign=campaign, is_archived=False).count()
+
+
+def get_evidence(campaign: AuditCampaign, evidence_id) -> AuditEvidence | None:
+    return (
+        AuditEvidence.objects.filter(campaign=campaign, id=evidence_id)
+        .select_related("finding")
+        .first()
+    )
+
+
+def evidence_finding_choices(campaign: AuditCampaign) -> QuerySet:
+    return AuditFinding.objects.filter(campaign=campaign, is_archived=False).order_by("number")

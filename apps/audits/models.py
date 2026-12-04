@@ -158,3 +158,65 @@ class AuditFinding(OrganizationScopedModel):
     @property
     def is_nonconformity(self) -> bool:
         return self.finding_type in NC_TYPES
+
+
+class EvidenceKind(models.TextChoices):
+    """Types acceptés ; le contrôle du contenu est dans evidence.py."""
+
+    PDF = "PDF", "PDF"
+    PNG = "PNG", "Image PNG"
+    JPEG = "JPEG", "Image JPEG"
+    TEXT = "TEXT", "Texte"
+    DOCX = "DOCX", "Document Word"
+    XLSX = "XLSX", "Classeur Excel"
+    PPTX = "PPTX", "Présentation PowerPoint"
+    ODT = "ODT", "Texte OpenDocument"
+    ODS = "ODS", "Classeur OpenDocument"
+    ODP = "ODP", "Présentation OpenDocument"
+
+
+EVIDENCE_MAX_SIZE = 10 * 1024 * 1024  # 10 Mo (EF-73 CA1)
+
+
+class AuditEvidence(OrganizationScopedModel):
+    """
+    Une pièce justificative (EF-73). JAMAIS modifiée : on ne peut que la retirer
+    (archiver) et la restaurer. Le fichier est dans un dossier privé, sous un nom
+    aléatoire (`storage_name`) ; `original_name` ne sert qu'à l'affichage.
+    """
+
+    campaign = models.ForeignKey(
+        AuditCampaign, on_delete=models.PROTECT, related_name="evidence", verbose_name="campagne"
+    )
+    # Facultatif : la preuve peut étayer un constat précis de la campagne.
+    finding = models.ForeignKey(
+        AuditFinding,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="evidence",
+        verbose_name="constat",
+    )
+    title = models.CharField("intitulé", max_length=200)
+    original_name = models.CharField("nom du fichier", max_length=255)
+    kind = models.CharField("type de fichier", max_length=10, choices=EvidenceKind.choices)
+    content_type = models.CharField("type MIME", max_length=120)
+    size = models.PositiveIntegerField("taille (octets)")
+    sha256 = models.CharField("empreinte SHA-256", max_length=64)
+    storage_name = models.CharField("nom de stockage", max_length=120, unique=True, editable=False)
+
+    class Meta:
+        verbose_name = "preuve d'audit"
+        verbose_name_plural = "preuves d'audit"
+        ordering = ["campaign", "-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(size__gt=0) & Q(size__lte=EVIDENCE_MAX_SIZE), name="evidence_size"
+            ),
+            models.CheckConstraint(
+                condition=Q(kind__in=EvidenceKind.values), name="evidence_kind_valid"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.title

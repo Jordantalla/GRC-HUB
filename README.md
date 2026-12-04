@@ -27,6 +27,7 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 7 | Jeu de démonstration : organisation fictive complète (étude EBIOS RM validée, plan de traitement, acceptation, ISO 27001 avec SoA validée, NIS2 en cours) et un compte par rôle, identifiants générés localement | ✅ Fait |
 | Recette V1 | Vérification de chaque exigence ([`docs/RECETTE_V1.md`](docs/RECETTE_V1.md)) ; correctifs : socle de sécurité relié aux évaluations de conformité (EF-20 CA3), tableaux défilants accessibles au clavier | ✅ Fait (2 écarts en attente de décision) |
 | 8a | V2 — module d'audit : rôle Auditeur (double authentification obligatoire), campagnes d'audit (planifiée, en cours, clôturée et figée), constats numérotés (non-conformités majeures et mineures, observations, pistes de progrès, conformités) reliés aux exigences de l'évaluation auditée | ✅ Fait |
+| 8b | Pièces justificatives d'audit : dépôt contrôlé (type réel du fichier, 10 Mo), stockage privé sous nom aléatoire avec empreinte SHA-256, téléchargement autorisé, vérifié et tracé, retrait sans effacement | ✅ Fait |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 et §9 | |
 
 ## Documentation

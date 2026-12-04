@@ -110,7 +110,7 @@ mesures. Les mesures renvoient aux exigences `ENF-SEC-*` de `REQUIREMENTS.md`.
 | ID | Menace | V | I | Mesures |
 |----|--------|---|---|---------|
 | D1 | Requêtes coûteuses (listes non paginées, calculs répétés) | 2 | 2 | Pagination, requêtes optimisées (`select_related`), valeurs dérivées stockées. |
-| D2 | Envoi de fichiers volumineux (V2) | 2 | 2 | Limite de taille côté serveur et serveur web, contrôle du type réel, stockage hors racine web. |
+| D2 | Envoi de fichiers volumineux ou piégés (V2) | 2 | 2 | Étape 8b : 10 Mo au plus, type réel contrôlé sur le contenu (liste blanche, macros refusées, nombre d'entrées des archives borné, rien n'est décompressé), stockage privé sous nom aléatoire, téléchargement en pièce jointe avec CSP `sandbox`. Limite de taille de la requête à poser aussi au serveur web (RR12). |
 | D3 | Saturation de la connexion | 2 | 2 | Limitation des tentatives ; en production, limitation de débit au niveau du proxy. |
 
 ### 5.6 Élévation de privilèges (Elevation of privilege)
@@ -149,6 +149,9 @@ automatisés :
 | RR7 | Un détenteur simultané de l'accès à la base ET de la clé HMAC peut réécrire le journal. | Accepté : séparer la garde de la clé ; export vers un SIEM en V3. |
 | RR8 | Adresses IP (données personnelles) conservées sans durée limite. | À traiter : politique de conservation à définir. |
 | RR9 | Mise à jour de htmx manuelle (pas de gestionnaire de paquets JS, donc pas d'alerte automatique de vulnérabilité). | Accepté : surveiller les publications de sécurité de htmx ; procédure dans `static/js/vendor/README.md`. |
+| RR12 | Django ne plafonne pas la taille des fichiers reçus avant de les écrire en fichier temporaire : la limite de 10 Mo est vérifiée après réception. | À traiter au déploiement (V3) : `client_max_body_size` (ou équivalent) sur le serveur web. |
+| RR13 | Fichier de preuve orphelin si la transaction de la requête est annulée après le dépôt (cas rare : le service efface le fichier si son propre enregistrement échoue). | Accepté : aucune exposition (dossier privé, nom aléatoire) ; commande de nettoyage à prévoir. |
+| RR14 | Les preuves sont stockées en clair sur le disque du serveur. | Accepté pour le portfolio (même hypothèse que RR1) ; chiffrement du volume et sauvegarde de `PRIVATE_MEDIA_ROOT` avec la base en production. |
 | RR10 | Le gel d'une étude validée est appliqué par l'application, pas par la base : un accès direct en écriture à la base peut le contourner. | Accepté (même hypothèse que RR1) ; toute modification passant par l'application est tracée. |
 
 ## 8. Vérification

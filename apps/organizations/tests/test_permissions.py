@@ -28,6 +28,7 @@ EXPECTED = {
     Perm.DELIVERABLE_EXPORT: {R, M, L},
     Perm.AUDIT_VIEW: {R},
     Perm.AUDITS_MANAGE: {R, A},
+    Perm.AUDITS_EVIDENCE_DOWNLOAD: {R, M, A},
 }
 
 

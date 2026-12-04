@@ -400,3 +400,7 @@ tbody tr:last-child td { border-bottom: none; }
 .bar-cell { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
 .bar-cell progress { width: 8rem; height: 0.75rem; accent-color: var(--color-primary); }
 
+/* ---------- Audits : preuves ---------- */
+.hash { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: var(--text-sm);
+    word-break: break-all; }
+.break-all { overflow-wrap: anywhere; }
