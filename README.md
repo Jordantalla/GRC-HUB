@@ -1,4 +1,4 @@
-# Plateforme GRC (nom à définir)
+# Plateforme GRC-HUB
 
 Application web de **gestion des risques et de la conformité** en cybersécurité :
 analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, conformité
