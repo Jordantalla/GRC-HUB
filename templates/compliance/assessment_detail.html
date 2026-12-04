@@ -15,6 +15,7 @@
         <div><dt>Taux de conformité</dt><dd><strong>{{ rate_text }}</strong></dd></div>
         <div><dt>Exigences évaluées</dt><dd>{{ summary.assessed }} / {{ summary.total }}</dd></div>
         <div><dt>Applicables</dt><dd>{{ summary.applicable }}</dd></div>
+        {% for part in parts %}<div><dt>{{ part.label }}</dt><dd><strong>{{ part.rate_text }}</strong> <span class="muted small">({{ part.summary.assessed }} / {{ part.summary.total }} évaluées)</span></dd></div>{% endfor %}
     </dl>
 
     <h2>Taux par thème</h2>
@@ -22,7 +23,7 @@
         <caption class="visually-hidden">Taux de conformité par thème</caption>
         <thead><tr><th scope="col">Thème</th><th scope="col">Taux</th><th scope="col">Conformes</th><th scope="col">Partielles</th><th scope="col">Non conformes</th><th scope="col">Non applicables</th><th scope="col">Non évaluées</th></tr></thead>
         <tbody>{% for theme in themes %}<tr>
-            <th scope="row">{{ theme.theme.ref }} — {{ theme.theme.title }}</th>
+            <th scope="row">{{ theme.theme.ref }} — {{ theme.theme.title }}{% if theme.theme.mandatory %} <span class="badge">Obligatoire</span>{% endif %}</th>
             <td class="nowrap"><strong>{{ theme.rate_text }}</strong></td>
             <td>{{ theme.summary.counts.COMPLIANT }}</td>
             <td>{{ theme.summary.counts.PARTIAL }}</td>
@@ -43,7 +44,7 @@
     <p role="status">{{ shown }} exigence{{ shown|pluralize }} affichée{{ shown|pluralize }}.</p>
 
     {% for theme in themes %}{% if theme.items %}
-        <h3>{{ theme.theme.ref }} — {{ theme.theme.title }} <span class="muted small">({{ theme.rate_text }})</span></h3>
+        <h3>{{ theme.theme.ref }} — {{ theme.theme.title }} <span class="muted small">({{ theme.rate_text }})</span>{% if theme.theme.mandatory %} <span class="badge">Obligatoire</span>{% endif %}</h3>
         <div class="table-wrapper"><table>
             <caption class="visually-hidden">Exigences du thème {{ theme.theme.ref }}</caption>
             <thead><tr><th scope="col">Réf.</th><th scope="col">Exigence</th><th scope="col">Statut</th><th scope="col">Mesures</th>{% if can.compliance_edit and not assessment.is_archived %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>

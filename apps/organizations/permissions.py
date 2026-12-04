@@ -59,11 +59,13 @@ ROLE_PERMISSIONS: dict[str, frozenset[Perm]] = {
             Perm.ACTION_UPDATE_ASSIGNED,
         }
     ),
-    # Auditeur : gère les audits, consulte le reste en lecture seule (EF-70 CA2).
+    # Auditeur : gère les audits, consulte le reste en lecture seule (EF-70 CA2),
+    # journal d'audit compris (EF-70 CA4, décision R3 de la recette V2).
     Role.AUDITOR: frozenset(
         {
             Perm.ORG_VIEW,
             Perm.STUDY_VIEW,
+            Perm.AUDIT_VIEW,
             Perm.AUDITS_MANAGE,
             Perm.AUDITS_EVIDENCE_DOWNLOAD,
         }

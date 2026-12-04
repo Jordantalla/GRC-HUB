@@ -216,6 +216,11 @@ def assess_requirement(
     merged["justification"] = merged["justification"] or ""
     if merged["status"] not in ComplianceStatus.values:
         raise ComplianceError("Statut de conformité inconnu.")
+    if merged["status"] == ComplianceStatus.NOT_APPLICABLE and item.requirement.mandatory:
+        raise ComplianceError(
+            f"L'exigence {item.requirement.ref} est obligatoire : elle ne peut pas être "
+            "déclarée non applicable (EF-43)."
+        )
     if merged["status"] == ComplianceStatus.NOT_APPLICABLE and not merged["justification"]:
         raise ComplianceError(
             "Justifiez pourquoi cette exigence ne s'applique pas (justification obligatoire)."

@@ -199,8 +199,8 @@ class TestLectures:
         section = {a.name: a for a in selectors.compliance_section(rssi.organization)}
         assert set(section) == {"ISO", "N"}
         assert section["ISO"].latest_soa.number == 2  # la plus récente
-        assert section["ISO"].rate_text == "99,5 %"  # (92 + ½) / 93
-        assert section["ISO"].rate_percent == 99
+        assert section["ISO"].rate_text == "99,6 %"  # (122 + ½) / 123 (clauses comprises)
+        assert section["ISO"].rate_percent == 100  # largeur de barre arrondie ; le texte garde 99,6
         assert not section["N"].has_soa and section["N"].latest_soa is None
         assert section["N"].rate_percent == 0
 

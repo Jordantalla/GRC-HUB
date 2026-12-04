@@ -125,6 +125,18 @@ def test_evaluation_iso_complete_avec_soa_validee(demo):
     assert soa.state(latest, compliance_selectors.soa_rows(iso)) == soa.SoAState.VALID
 
 
+def test_clauses_iso_evaluees_avec_des_ecarts(demo):
+    """EF-43 : clauses évaluées, quelques écarts typiques, aucune « non applicable »."""
+    iso = Assessment.objects.get(organization=demo.organization, framework__code="ISO27001")
+    clauses = dict(
+        iso.items.filter(requirement__mandatory=True).values_list("requirement__ref", "status")
+    )
+    assert len(clauses) == 30
+    assert clauses["9.3.1"] == ComplianceStatus.NON_COMPLIANT
+    assert clauses["6.2"] == ComplianceStatus.PARTIAL
+    assert ComplianceStatus.NOT_APPLICABLE not in clauses.values()
+
+
 def test_evaluation_nis2_en_cours(demo):
     nis2 = Assessment.objects.get(organization=demo.organization, framework__code="NIS2")
     statuses = list(nis2.items.values_list("status", flat=True))

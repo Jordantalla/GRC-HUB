@@ -77,6 +77,7 @@ class AssessmentDetailView(AssessmentMixin, TemplateView):
         assessment = context["assessment"]
         # Les taux décrivent TOUTE l'évaluation ; les filtres ne changent que les lignes.
         summary, themes = selectors.assessment_overview(assessment)
+        parts = selectors.parts_of(themes)  # avant les filtres : taux de TOUTE l'évaluation
         form = ItemFilterForm(self.request.GET or None, themes=[t.theme for t in themes])
         filters = form.cleaned_data if form.is_valid() else {}
         if filters.get("status") or filters.get("theme"):
@@ -92,6 +93,7 @@ class AssessmentDetailView(AssessmentMixin, TemplateView):
             summary=summary,
             rate_text=rates.format_rate(summary.rate),
             themes=themes,
+            parts=parts,
             filter_form=form,
             filtered=bool(self.request.GET),
             shown=shown,
@@ -242,7 +244,8 @@ class ItemUpdateView(ItemMixin, FormView):
         return context
 
     def form_valid(self, form):
-        data = {f: form.cleaned_data[f] for f in services.ITEM_FIELDS}
+        # « justification » est absente pour une clause obligatoire (hors SoA).
+        data = {f: form.cleaned_data[f] for f in services.ITEM_FIELDS if f in form.cleaned_data}
         data["measures"] = list(data["measures"])
         try:
             services.assess_requirement(actor=self.membership, item=self.get_item(), data=data)

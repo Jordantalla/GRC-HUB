@@ -28,7 +28,7 @@
     {% else %}
         <div class="empty-state">
             <p>Aucune évaluation de conformité.</p>
-            <p class="muted">{% if can.compliance_edit %}Créez une évaluation : choisissez un référentiel (ISO/IEC 27001 annexe A, NIS2), puis évaluez chaque exigence.{% else %}Le RSSI ou le risk manager peut en créer une.{% endif %}</p>
+            <p class="muted">{% if can.compliance_edit %}Créez une évaluation : choisissez un référentiel (ISO/IEC 27001, NIS2), puis évaluez chaque exigence.{% else %}Le RSSI ou le risk manager peut en créer une.{% endif %}</p>
         </div>
     {% endif %}
 {% endblock %}

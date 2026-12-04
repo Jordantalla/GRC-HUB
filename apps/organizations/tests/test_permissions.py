@@ -26,7 +26,7 @@ EXPECTED = {
     Perm.COMPLIANCE_EDIT: {R, M},
     Perm.SOA_VALIDATE: {R},
     Perm.DELIVERABLE_EXPORT: {R, M, L},
-    Perm.AUDIT_VIEW: {R},
+    Perm.AUDIT_VIEW: {R, A},  # R3 : l'auditeur consulte les traces
     Perm.AUDITS_MANAGE: {R, A},
     Perm.AUDITS_EVIDENCE_DOWNLOAD: {R, M, A},
 }

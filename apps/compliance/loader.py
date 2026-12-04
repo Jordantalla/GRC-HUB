@@ -41,7 +41,10 @@ def _text(data: dict, key: str, where: str, max_length: int) -> str:
 def parse(data) -> tuple[dict, list[dict]]:
     """
     Valide la structure et renvoie (référentiel, lignes). Chaque ligne :
-    {ref, title, order, parent_ref (None pour un thème), assessable}.
+    {ref, title, order, parent_ref (None pour un thème), assessable, mandatory}.
+
+    « mandatory » (facultatif, sur un THÈME) : ses exigences sont obligatoires, donc
+    jamais « non applicables » (EF-43, clauses 4 à 10 de l'ISO 27001).
     """
     if not isinstance(data, dict):
         raise ReferentialError("Le fichier doit contenir un objet JSON.")
@@ -65,7 +68,7 @@ def parse(data) -> tuple[dict, list[dict]]:
 
     rows, seen = [], set()
 
-    def add(item, parent_ref, assessable):
+    def add(item, parent_ref, assessable, mandatory):
         if not isinstance(item, dict):
             raise ReferentialError("Thème ou exigence mal formé.")
         ref = _text(item, "ref", "Exigence", 30)
@@ -80,18 +83,34 @@ def parse(data) -> tuple[dict, list[dict]]:
                 "order": len(rows) + 1,
                 "parent_ref": parent_ref,
                 "assessable": assessable,
+                "mandatory": mandatory,
             }
         )
         return ref
 
     for theme in themes:
-        theme_ref = add(theme, None, False)
+        if not isinstance(theme, dict):
+            raise ReferentialError("Thème mal formé.")
+        mandatory = theme.get("mandatory", False)
+        if not isinstance(mandatory, bool):
+            raise ReferentialError("« mandatory » doit valoir true ou false.")
+        theme_ref = add(theme, None, False, mandatory)
         requirements = theme.get("requirements")
         if not isinstance(requirements, list) or not requirements:
             raise ReferentialError(f"Thème {theme_ref} : aucune exigence.")
         for requirement in requirements:
-            add(requirement, theme_ref, True)
+            add(requirement, theme_ref, True, mandatory)
     return framework, rows
+
+
+def _check_becomes_mandatory(requirement, requirement_model) -> None:
+    """Une exigence devenue obligatoire ne doit être « non applicable » nulle part."""
+    item_model = requirement_model._meta.apps.get_model("compliance", "RequirementAssessment")
+    if item_model.objects.filter(requirement=requirement, status="NOT_APPLICABLE").exists():
+        raise ReferentialError(
+            f"{requirement.ref} : déclarée « non applicable » dans une évaluation, elle ne "
+            "peut pas devenir obligatoire. Corrigez d'abord ces évaluations."
+        )
 
 
 @transaction.atomic
@@ -101,6 +120,9 @@ def load(data, *, framework_model=Framework, requirement_model=Requirement) -> F
     être appelé depuis une migration (modèles « historiques »).
     """
     values, rows = parse(data)
+    # La migration 0002 charge les référentiels AVANT l'ajout du champ « mandatory »
+    # (modèle historique) : on ne l'écrit que s'il existe.
+    has_mandatory = any(f.name == "mandatory" for f in requirement_model._meta.fields)
     framework, _ = framework_model.objects.update_or_create(
         code=values["code"], version=values["version"], defaults=values
     )
@@ -120,6 +142,8 @@ def load(data, *, framework_model=Framework, requirement_model=Requirement) -> F
             "assessable": row["assessable"],
             "parent": by_ref.get(row["parent_ref"]),
         }
+        if has_mandatory:
+            fields["mandatory"] = row["mandatory"]
         current = existing.get(row["ref"])
         if current is None:
             current = requirement_model.objects.create(
@@ -131,6 +155,8 @@ def load(data, *, framework_model=Framework, requirement_model=Requirement) -> F
                 raise ReferentialError(
                     f"{row['ref']} : un thème ne peut pas devenir une exigence (et inversement)."
                 )
+            if "mandatory" in changed and row["mandatory"]:
+                _check_becomes_mandatory(current, requirement_model)
             if changed:
                 for field in changed:
                     setattr(current, field, fields[field])

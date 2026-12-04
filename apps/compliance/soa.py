@@ -1,7 +1,8 @@
 """
 Déclaration d'applicabilité (SoA, EF-42) : FONCTIONS PURES.
 
-La SoA se construit à partir d'une évaluation ISO 27001 (annexe A) :
+La SoA se construit à partir d'une évaluation ISO 27001, sur les seules mesures de
+l'annexe A (les clauses 4 à 10, obligatoires, n'ont pas d'applicabilité à décider) :
 - applicable = l'exigence n'est pas « non applicable » ;
 - état de mise en œuvre = déduit du statut de conformité (pas de double saisie) ;
 - justification = champ dédié, obligatoire pour TOUTE décision (inclusion comme

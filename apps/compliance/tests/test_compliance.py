@@ -163,13 +163,49 @@ class TestTaux:
 
 class TestChargeur:
     def test_referentiels_charges_a_l_installation(self, iso, nis2):
-        assert Requirement.objects.filter(framework=iso, assessable=True).count() == 93
+        assert Requirement.objects.filter(framework=iso, assessable=True).count() == 123
         themes = Requirement.objects.filter(framework=iso, assessable=False)
-        assert list(themes.values_list("ref", flat=True)) == ["A.5", "A.6", "A.7", "A.8"]
+        assert list(themes.values_list("ref", flat=True)) == [
+            "4", "5", "6", "7", "8", "9", "10", "A.5", "A.6", "A.7", "A.8"
+        ]  # fmt: skip
         counts = [t.children.count() for t in themes]
-        assert counts == [37, 8, 14, 34]
+        assert counts == [4, 3, 5, 7, 3, 6, 2, 37, 8, 14, 34]
         refs = list(nis2.requirements.filter(assessable=True).values_list("ref", flat=True))
         assert refs == [f"21.2.{c}" for c in "abcdefghij"]
+
+    def test_clauses_4_a_10_obligatoires(self, iso, nis2):
+        """EF-43 CA1 : clauses (thèmes compris) obligatoires ; annexe A et NIS2 non."""
+        clauses = Requirement.objects.filter(framework=iso, mandatory=True)
+        assert clauses.filter(assessable=True).count() == 30
+        assert {"6.1.3", "9.2.1", "9.3.1", "10.2"} <= set(clauses.values_list("ref", flat=True))
+        assert not clauses.filter(ref__startswith="A.").exists()
+        assert not nis2.requirements.filter(mandatory=True).exists()
+
+    def test_obligatoire_doit_etre_un_booleen(self):
+        data = framework_data()
+        data["themes"][0]["mandatory"] = "oui"
+        with pytest.raises(loader.ReferentialError, match="true ou false"):
+            loader.load(data)
+
+    def test_exigence_devenue_obligatoire(self, manager):
+        """Exigence déjà « non applicable » quelque part : chargement refusé, tout ou rien."""
+        framework = loader.load(framework_data())
+        evaluation = services.create_assessment(
+            actor=manager, data={"framework": framework, "name": "T"}
+        )
+        data = framework_data()
+        data["themes"][0]["mandatory"] = True
+        loader.load(data)  # aucune ligne « non applicable » : accepté
+        assert Requirement.objects.get(framework=framework, ref="T1.1").mandatory
+        data["themes"][0]["mandatory"] = False
+        loader.load(data)  # redevenir facultative ne pose aucun problème
+        RequirementAssessment.objects.filter(assessment=evaluation, requirement__ref="T1.2").update(
+            status=S.NOT_APPLICABLE, justification="Hors périmètre"
+        )
+        data["themes"][0]["mandatory"] = True
+        with pytest.raises(loader.ReferentialError, match="T1.2"):
+            loader.load(data)
+        assert not Requirement.objects.filter(framework=framework, mandatory=True).exists()
 
     def test_fichiers_du_depot_valides(self):
         for path in sorted(loader.referentials_dir().glob("*.json")):
@@ -291,7 +327,7 @@ class TestEvaluation:
         )
         assert evaluation.name == "ISO 2026"  # espaces retirés
         assert evaluation.organization_id == manager.organization_id
-        assert evaluation.items.count() == 93
+        assert evaluation.items.count() == 123  # clauses 4 à 10 (30) et annexe A (93)
         assert set(evaluation.items.values_list("status", flat=True)) == {S.NOT_ASSESSED}
         assert not evaluation.items.filter(requirement__assessable=False).exists()
         event = AuditEvent.objects.get(action=AuditAction.ASSESSMENT_CREATED)
@@ -552,11 +588,12 @@ class TestLectures:
                 actor=manager, item=item_of(evaluation, ref), data={"status": status}
             )
         summary, themes = selectors.assessment_overview(evaluation)
-        assert summary.rate == Fraction(5, 2) / 93
-        assert [t.theme.ref for t in themes] == ["A.5", "A.6", "A.7", "A.8"]
-        assert themes[0].summary.rate == Fraction(3, 2) / 37
-        assert themes[1].rate_text == "12,5 %"  # 1 / 8
-        assert [len(t.items) for t in themes] == [37, 8, 14, 34]
+        assert summary.rate == Fraction(5, 2) / 123
+        annex = themes[7:]
+        assert [t.theme.ref for t in annex] == ["A.5", "A.6", "A.7", "A.8"]
+        assert annex[0].summary.rate == Fraction(3, 2) / 37
+        assert annex[1].rate_text == "12,5 %"  # 1 / 8
+        assert [len(t.items) for t in annex] == [37, 8, 14, 34]
         assert selectors.summaries([evaluation])[evaluation.pk].rate == summary.rate
 
     def test_exigences_d_une_mesure(self, manager, org_a, assessment):

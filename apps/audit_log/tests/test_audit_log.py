@@ -312,10 +312,22 @@ class TestAuditLogPage:
         assert "127.0.0.1" not in client.get(audit_url(org)).content.decode()
 
     @pytest.mark.parametrize("role", [Role.RISK_MANAGER, Role.CONTRIBUTOR, Role.READER])
-    def test_reserve_au_rssi(self, client, org_a, role):
+    def test_reserve_au_rssi_et_a_l_auditeur(self, client, org_a, role):
         org, members = org_a
         client.force_login(members[role].user)
         assert client.get(audit_url(org)).status_code == 403
+
+    def test_l_auditeur_consulte_le_journal_en_lecture_seule(self, client, org_a):
+        """Décision R3 (recette V2) : l'auditeur examine les traces, sans rien modifier."""
+        org, members = org_a
+        org_services.change_role(
+            actor=members[Role.RSSI], target=members[Role.READER], new_role=Role.CONTRIBUTOR
+        )
+        client.force_login(members[Role.AUDITOR].user)
+        response = client.get(audit_url(org))
+        assert response.status_code == 200
+        assert "Lecteur → Contributeur" in response.content.decode()
+        assert client.post(audit_url(org)).status_code == 405  # aucune écriture possible
 
     def test_journal_d_une_autre_organisation(self, client, org_a, org_b):
         org, _ = org_a

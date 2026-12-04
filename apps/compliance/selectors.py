@@ -90,6 +90,32 @@ def assessment_overview(assessment: Assessment):
     return rates.summarize(i.status for i in items), theme_views
 
 
+@dataclass(frozen=True)
+class PartView:
+    label: str
+    summary: rates.Summary
+
+    @property
+    def rate_text(self) -> str:
+        return rates.format_rate(self.summary.rate)
+
+
+def parts_of(themes: list[ThemeView]) -> list[PartView]:
+    """
+    Taux séparés « système de management » (clauses obligatoires) et « mesures » (EF-43
+    CA4), calculés sur les lignes déjà chargées. Vide si le référentiel n'a qu'une partie.
+    """
+    groups = {True: [], False: []}
+    for theme_view in themes:
+        groups[theme_view.theme.mandatory] += [i.status for i in theme_view.items]
+    if not groups[True] or not groups[False]:
+        return []
+    return [
+        PartView("Système de management (clauses 4 à 10)", rates.summarize(groups[True])),
+        PartView("Mesures de sécurité (annexe A)", rates.summarize(groups[False])),
+    ]
+
+
 def summaries(assessments) -> dict:
     """Taux de plusieurs évaluations en UNE requête (page de liste)."""
     statuses: dict = {a.pk: [] for a in assessments}
@@ -122,8 +148,12 @@ def requirements_for_measure(measure: SecurityMeasure) -> QuerySet:
 
 
 def soa_rows(assessment: Assessment) -> list[dict]:
-    """Lignes actuelles de la SoA (3 requêtes, quel que soit le nombre de mesures)."""
-    return [soa.build_row(item) for item in _items(assessment)]
+    """
+    Lignes actuelles de la SoA (3 requêtes, quel que soit le nombre de mesures).
+    Annexe A seulement : les exigences obligatoires (clauses 4 à 10) n'y figurent pas.
+    """
+    items = _items(assessment).filter(requirement__mandatory=False)
+    return [soa.build_row(item) for item in items]
 
 
 def soa_versions(assessment: Assessment) -> QuerySet:

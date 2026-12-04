@@ -1,4 +1,4 @@
-"""Page « Journal d'audit » d'une organisation (réservée au RSSI)."""
+"""Page « Journal d'audit » d'une organisation (RSSI et auditeur, en lecture seule)."""
 
 from django.views.generic import ListView
 

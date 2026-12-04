@@ -224,13 +224,22 @@ def _assessment(manager, spec: dict):
     return compliance_services.create_assessment(actor=manager, data=data)
 
 
-def _assess(manager, assessment, specs: dict, measures: dict, default: dict | None) -> None:
+def _assess(
+    manager,
+    assessment,
+    specs: dict,
+    measures: dict,
+    default: dict | None,
+    mandatory_default: dict | None = None,
+) -> None:
+    """`mandatory_default` : valeur par défaut des clauses obligatoires (EF-43)."""
     items = {item.requirement.ref: item for item in assessment.items.select_related("requirement")}
     unknown = set(specs) - set(items)
     if unknown:  # le contenu ne correspond plus au référentiel chargé
         raise DemoError(f"Exigences inconnues dans le jeu de démonstration : {sorted(unknown)}.")
     for ref, item in items.items():
-        spec = specs.get(ref, default)
+        fallback = mandatory_default if item.requirement.mandatory else default
+        spec = specs.get(ref, fallback)
         if spec is None:
             continue  # laissée « non évaluée »
         data = dict(spec)
@@ -242,7 +251,14 @@ def _assess(manager, assessment, specs: dict, measures: dict, default: dict | No
 def _iso(members, measures: dict):
     manager = members[Role.RISK_MANAGER]
     assessment = _assessment(manager, content.ISO_ASSESSMENT)
-    _assess(manager, assessment, content.ISO_EXCEPTIONS, measures, content.ISO_DEFAULT)
+    _assess(
+        manager,
+        assessment,
+        {**content.ISO_CLAUSE_EXCEPTIONS, **content.ISO_EXCEPTIONS},
+        measures,
+        content.ISO_DEFAULT,
+        content.ISO_CLAUSE_DEFAULT,
+    )
     compliance_services.validate_soa(
         actor=members[Role.RSSI], assessment=assessment, data={"comment": content.SOA_COMMENT}
     )

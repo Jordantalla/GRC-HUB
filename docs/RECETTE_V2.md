@@ -63,7 +63,7 @@ et 8c (39) sont détectées, sauf deux mutations équivalentes expliquées (guid
 |----|-------|------------|
 | R1 | Preuves manquantes : l'attribution du rôle Auditeur (EF-70 CA1) et la traçabilité de 8 actions sur 10 (EF-71 CA4) n'étaient pas testées. Le code était correct ; rien ne l'aurait protégé d'une régression. | **Corrigé** : deux tests ajoutés. |
 | R2 | Le message de redirection vers la double authentification disait « Votre rôle de RSSI exige… » à tout rôle concerné, donc aussi à l'auditeur. | **Corrigé** (`apps/organizations/access.py`) : le message nomme le rôle réel ; test sur le texte exact. |
-| R3 | L'auditeur ne peut pas consulter le journal d'audit (`audit.view` réservé au RSSI). En pratique, un auditeur examine souvent les traces. | **Décision à prendre** : la matrice des exigences ne le prévoit pas. Donner `audit.view` à l'auditeur est une ligne dans `permissions.py`. |
+| R3 | L'auditeur ne peut pas consulter le journal d'audit (`audit.view` réservé au RSSI). En pratique, un auditeur examine souvent les traces. | **Décidé (étape 10)** : l'auditeur reçoit `audit.view`, en lecture seule (EF-70 CA4) ; tests de la matrice et de la page. |
 | R4 | La fiche d'une mesure du plan de traitement n'indique pas les non-conformités qu'elle corrige. | **Amélioration possible** (non exigée) : lien inverse `audit_findings` déjà disponible. |
 | E3 | Écart de la recette V1 (traduction). | Toujours **en attente de décision**. |
 | E4 | Écart de la recette V1 (base de production non vérifiée). | **Résolu par l'étape 9** : Oracle retenu comme base cible ; suite complète exécutée sur Oracle XE 21c. |

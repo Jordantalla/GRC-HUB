@@ -511,6 +511,24 @@ ISO_EXCEPTIONS = {
     },
 }
 
+# Clauses 4 à 10 (obligatoires, hors SoA) : « conformes » par défaut, sauf ces écarts
+# typiques d'un système de management encore jeune.
+ISO_CLAUSE_DEFAULT = {"status": "COMPLIANT"}
+ISO_CLAUSE_EXCEPTIONS = {
+    "6.2": {
+        "status": "PARTIAL",
+        "comment": "Objectifs de sécurité définis, mais sans indicateur chiffré.",
+    },
+    "9.2.2": {
+        "status": "PARTIAL",
+        "comment": "Programme d'audit interne limité à l'année en cours.",
+    },
+    "9.3.1": {
+        "status": "NON_COMPLIANT",
+        "comment": "Aucune revue de direction tenue depuis la mise en place du SMSI.",
+    },
+}
+
 SOA_COMMENT = "Version initiale (démonstration, données fictives)."
 
 # NIS2 : évaluation EN COURS (exigences restantes « non évaluées »).

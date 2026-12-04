@@ -79,6 +79,9 @@ différents dans deux organisations).
 
 Principe : **refus par défaut** ; toute action non listée est interdite.
 
+> **Auditeur (V2)** : gère les audits et consulte tout le reste en lecture seule, **journal
+> d'audit compris** (EF-70 CA4, décision R3 de la recette V2, étape 10).
+
 ## 4. Découpage en versions
 
 | Version | Contenu |
@@ -178,6 +181,13 @@ ateliers (la méthode est itérative).
 - CA2 : une exclusion sans justification est refusée.
 - CA3 : la SoA est validée par le RSSI ; la validation est horodatée et versionnée.
 
+**EF-43 — Exigences du système de management (clauses 4 à 10 de l'ISO/IEC 27001)** *(V2, étape 10)*
+- CA1 : le référentiel ISO/IEC 27001:2022 contient, avant l'annexe A, les exigences des clauses 4 à 10 (identifiants et intitulés reformulés, RM-PI-1), regroupées par clause et marquées « obligatoires ».
+- CA2 : une exigence obligatoire ne peut pas être déclarée « non applicable » : le formulaire ne le propose pas et le service le refuse.
+- CA3 : la SoA ne porte que sur l'annexe A ; évaluer une clause ne change ni ne bloque une SoA.
+- CA4 : la page d'une évaluation affiche, en plus du taux global, le taux du système de management et celui des mesures de l'annexe A.
+- CA5 : les évaluations ISO 27001 existantes reçoivent les clauses (« non évaluées ») à l'installation, sans modification des lignes déjà saisies ; les SoA déjà validées restent à jour.
+
 ### 5.6 Tableau de bord
 
 **EF-50 — Tableau de bord de l'organisation**
@@ -271,6 +281,7 @@ ateliers (la méthode est itérative).
 - CA1 : un RSSI peut attribuer le rôle Auditeur à un membre.
 - CA2 : l'auditeur gère les campagnes, constats et preuves ; il consulte le reste en lecture seule (études, plan de traitement, conformité) et ne modifie rien d'autre.
 - CA3 : la double authentification est obligatoire pour l'auditeur, comme pour le RSSI.
+- CA4 : l'auditeur consulte le journal d'audit de l'organisation, en lecture seule (décision R3 de la recette V2, 2026-12-04).
 
 **EF-71 — Campagnes d'audit** *(8a)*
 - CA1 : une campagne a un nom (unique dans l'organisation), un type (interne, externe), un périmètre, des objectifs, des dates prévues (fin ≥ début), un auditeur responsable (membre habilité à gérer les audits) et, facultativement, l'évaluation de conformité auditée.

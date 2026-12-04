@@ -179,7 +179,7 @@ erDiagram
 | Entité | Champs principaux |
 |--------|-------------------|
 | `Framework` | code (`ISO27001`, `NIS2`), version (`2022`, `2022/2555`), nom, type de source, licence — **global**, non rattaché à une organisation |
-| `Requirement` | référentiel, identifiant (`A.5.15`, `21.2.d`), intitulé reformulé, parent (thème), ordre, évaluable (faux pour un thème) ; texte utilisateur optionnel (à venir, RM-PI-2) |
+| `Requirement` | référentiel, identifiant (`A.5.15`, `21.2.d`), intitulé reformulé, parent (thème), ordre, évaluable (faux pour un thème), obligatoire (clauses 4 à 10 : jamais « non applicable », hors SoA) ; texte utilisateur optionnel (à venir, RM-PI-2) |
 | `Assessment` | organisation, référentiel (jamais modifié après création), nom (unique dans l'organisation), périmètre, archivage |
 | `RequirementAssessment` | évaluation, exigence, statut (non évaluée, conforme, partielle, non conforme, non applicable), commentaire (constat), justification d'applicabilité (**obligatoire** si non applicable, contrainte SQL), mesures associées, modifiée par / le |
 | `SoAVersion` | organisation, évaluation, numéro, instantané figé (JSON), empreinte SHA-256, nombres d'applicables / exclues, commentaire, validée par / le — **ajout seul** (code Python + déclencheurs SQL) |
@@ -514,3 +514,19 @@ production cible (écart E4 de la recette V1). Guide : `docs/apprentissage/19-or
 | Unicités conditionnelles d'allauth | Index uniques sur expression (`CASE WHEN … THEN … END`), migration accounts 0002 ; avertissement `models.W036` rendu silencieux sous Oracle seulement | Oracle ne crée pas les contraintes `UniqueConstraint(condition=…)`. `tests/test_database_portability.py` échoue si une nouvelle contrainte conditionnelle apparaît. |
 | `bulk_create(ignore_conflicts=…)` | Activé seulement si le moteur le propose | Non pris en charge par Oracle ; les doublons sont déjà écartés avant l'insertion. |
 | Tests « attaquant » du journal | Mode transactionnel sous Oracle, déclencheurs recréés après le test | `DROP TRIGGER` valide la transaction : impossible de l'annuler en fin de test. |
+
+### Étape 10 — clauses 4 à 10 de l'ISO/IEC 27001 et décision R3 (2026-12-04)
+
+Exigence : EF-43. Guide : `docs/apprentissage/20-clauses-iso-27001.md`.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Emplacement des clauses | Dans le MÊME référentiel `ISO27001 2022`, avant l'annexe A (7 thèmes, 30 exigences) | Une évaluation (et un audit de certification) couvre toute la norme ; les campagnes d'audit et leurs constats peuvent viser une clause. Un référentiel séparé aurait obligé à deux évaluations pour une seule norme. |
+| Distinction clause / mesure | Champ `Requirement.mandatory`, porté par le thème dans le fichier JSON (`"mandatory": true`) | Une seule règle, lisible dans le fichier ; NIS2 et l'annexe A restent inchangés (valeur par défaut). |
+| « Non applicable » | Refusé pour une exigence obligatoire : choix retiré du formulaire, refus dans le service | Les clauses 4 à 10 sont exigées sans exception. Pas de contrainte SQL : la règle porte sur deux tables (exigence et ligne d'évaluation), ce qu'une contrainte CHECK ne sait pas exprimer. |
+| SoA | `soa_rows()` filtre `mandatory=False` | La SoA ne concerne que l'annexe A : les SoA déjà validées gardent exactement le même contenu, donc restent « à jour ». |
+| Taux | Taux global inchangé (toute l'évaluation) ; taux « système de management » et « annexe A » affichés à part, calculés sur les lignes déjà chargées | Un taux global seul masquerait un système de management immature derrière des mesures bien appliquées. |
+| Évaluations existantes | Migration 0006 : rechargement du référentiel puis ajout des lignes manquantes (modèles historiques) | Même logique que `load_referentials` ; rien n'est supprimé ni modifié. Testée en relançant la fonction deux fois. |
+| Migration 0002 | Le chargeur n'écrit `mandatory` que si le modèle (historique) possède le champ | À l'installation, 0002 charge le fichier avant l'ajout du champ ; 0006 marque ensuite les clauses. |
+| Exigence devenue obligatoire | Le chargeur refuse si une évaluation l'a déclarée « non applicable » | Sinon une donnée existante violerait la nouvelle règle sans que personne ne le voie. |
+| R3 | L'auditeur reçoit `audit.view` (lecture seule ; ni adresse IP ni navigateur affichés, comme pour le RSSI) | ISO 27001 §8.15 : l'examen des traces fait partie de l'audit. L'auditeur a déjà la double authentification obligatoire. |

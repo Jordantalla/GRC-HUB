@@ -91,6 +91,16 @@ class RequirementAssessmentForm(forms.Form):
     def __init__(self, *args, organization, item, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["measures"].queryset = selectors.linkable_measures(organization, item)
+        if item.requirement.mandatory:
+            # Clause obligatoire (EF-43) : jamais « non applicable », hors SoA.
+            self.fields["status"].choices = [
+                c for c in ComplianceStatus.choices if c[0] != ComplianceStatus.NOT_APPLICABLE
+            ]
+            self.fields["status"].help_text = (
+                "Exigence obligatoire du système de management : elle ne peut pas être "
+                "déclarée non applicable."
+            )
+            del self.fields["justification"]
 
     def clean(self):
         cleaned = super().clean()

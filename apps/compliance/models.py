@@ -68,6 +68,9 @@ class Requirement(models.Model):
     title = models.CharField("intitulé reformulé", max_length=300)
     order = models.PositiveIntegerField("ordre")
     assessable = models.BooleanField("évaluable", default=True)  # False pour un thème
+    # Exigence OBLIGATOIRE (EF-43) : clauses 4 à 10 de l'ISO 27001. Elle ne peut pas être
+    # déclarée « non applicable » et ne figure pas dans la SoA (réservée à l'annexe A).
+    mandatory = models.BooleanField("obligatoire", default=False)
 
     class Meta:
         verbose_name = "exigence"

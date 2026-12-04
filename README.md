@@ -29,8 +29,9 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 8a | V2 — module d'audit : rôle Auditeur (double authentification obligatoire), campagnes d'audit (planifiée, en cours, clôturée et figée), constats numérotés (non-conformités majeures et mineures, observations, pistes de progrès, conformités) reliés aux exigences de l'évaluation auditée | ✅ Fait |
 | 8b | Pièces justificatives d'audit : dépôt contrôlé (type réel du fichier, 10 Mo), stockage privé sous nom aléatoire avec empreinte SHA-256, téléchargement autorisé, vérifié et tracé, retrait sans effacement | ✅ Fait |
 | 8c | Suivi des non-conformités : cause et actions correctives (mesures du plan de traitement, création en un clic) par le RSSI ou le risk manager, clôture par l'auditeur après vérification de l'efficacité, suivi après clôture de la campagne, non-conformités ouvertes au tableau de bord | ✅ Fait |
-| Recette V2 | Vérification du module d'audit ([`docs/RECETTE_V2.md`](docs/RECETTE_V2.md)) ; correctifs : preuves de test manquantes (rôle Auditeur, traçabilité), message de double authentification adapté au rôle, aide sur le suivi des non-conformités | ✅ Fait (1 décision à prendre, R3) |
+| Recette V2 | Vérification du module d'audit ([`docs/RECETTE_V2.md`](docs/RECETTE_V2.md)) ; correctifs : preuves de test manquantes (rôle Auditeur, traçabilité), message de double authentification adapté au rôle, aide sur le suivi des non-conformités | ✅ Fait (décision R3 prise à l'étape 10) |
 | 9 | Base de données Oracle (XE 21c) : comptes à privilèges séparés, déclencheurs « ajout seul » et unicités d'allauth portés sous Oracle, verrous et agrégats compatibles ; toute la suite de tests passe sur SQLite et sur Oracle | ✅ Fait |
+| 10 | Clauses 4 à 10 de l'ISO/IEC 27001 (système de management) : 30 exigences obligatoires évaluées avec l'annexe A, jamais « non applicables », hors SoA ; taux séparés « système de management » et « annexe A » ; l'auditeur consulte le journal d'audit (décision R3) | ✅ Fait |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 et §9 | |
 
 ## Documentation
