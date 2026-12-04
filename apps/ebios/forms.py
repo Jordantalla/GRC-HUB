@@ -10,7 +10,9 @@ organisation) est rejeté comme « choix invalide ».
 from decimal import Decimal
 
 from django import forms
+from django.db.models import Q
 
+from apps.compliance.models import Assessment
 from apps.risk_core.models import RiskStudy
 from apps.risk_core.scales import LEVEL_COUNT
 
@@ -146,7 +148,25 @@ class SecurityBaselineForm(_StudyItemForm):
                 "Exemple : « ISO/IEC 27001:2022 », « Directive NIS2 », « PSSI de l'établissement »."
             ),
             "gaps": "Écarts connus entre le référentiel et la situation actuelle.",
+            "assessment": (
+                "Facultatif : reliez le référentiel à une évaluation du module Conformité ; "
+                "son taux et ses écarts s'afficheront dans l'atelier."
+            ),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Évaluations ACTIVES de l'organisation de l'étude (jamais d'une autre), plus
+        # celle déjà liée si elle a été archivée depuis (le lien reste affichable).
+        current = self.instance.assessment_id if self.instance.pk else None
+        field = self.fields["assessment"]
+        field.queryset = (
+            Assessment.objects.filter(organization_id=self.study.organization_id)
+            .filter(Q(is_archived=False) | Q(pk=current))
+            .select_related("framework")
+            .order_by("name")
+        )
+        field.empty_label = "Aucune (écarts saisis librement)"
 
 
 # --------------------------------------------------------------------------- #

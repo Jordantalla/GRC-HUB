@@ -31,7 +31,8 @@ class Perm(StrEnum):
     COMPLIANCE_EDIT = "compliance.edit"
     SOA_VALIDATE = "soa.validate"
     DELIVERABLE_EXPORT = "deliverable.export"
-    AUDIT_VIEW = "audit.view"
+    AUDIT_VIEW = "audit.view"  # journal d'audit (traçabilité), à ne pas confondre avec :
+    AUDITS_MANAGE = "audits.manage"  # module d'audit : campagnes, constats (EF-70 à EF-72)
 
 
 # frozenset = ensemble non modifiable : personne ne peut ajouter une
@@ -56,6 +57,14 @@ ROLE_PERMISSIONS: dict[str, frozenset[Perm]] = {
             Perm.ACTION_UPDATE_ASSIGNED,
         }
     ),
+    # Auditeur : gère les audits, consulte le reste en lecture seule (EF-70 CA2).
+    Role.AUDITOR: frozenset(
+        {
+            Perm.ORG_VIEW,
+            Perm.STUDY_VIEW,
+            Perm.AUDITS_MANAGE,
+        }
+    ),
     Role.READER: frozenset(
         {
             Perm.ORG_VIEW,
@@ -66,7 +75,8 @@ ROLE_PERMISSIONS: dict[str, frozenset[Perm]] = {
 }
 
 # Rôles pour lesquels la double authentification est OBLIGATOIRE (EF-01 CA2).
-ROLES_REQUIRING_MFA: frozenset[str] = frozenset({Role.RSSI})
+# L'auditeur aussi (EF-70 CA3) : il accède aux preuves, souvent sensibles.
+ROLES_REQUIRING_MFA: frozenset[str] = frozenset({Role.RSSI, Role.AUDITOR})
 
 
 def role_has_permission(role: str, permission: Perm) -> bool:

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Audits — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="audits" %}{% endblock %}
+{% block content %}
+    <div class="page-header">
+        <h1>Audits</h1>
+        {% if can.audits_manage and not archived %}<a class="btn btn-primary" href="{% url 'audits:create' org_id=organization.id %}">Nouvelle campagne</a>{% endif %}
+    </div>
+    <p class="muted">Campagnes d'audit internes et externes : constats, non-conformités et conclusions.</p>
+    <details class="help-box"><summary>Évaluation de conformité ou audit ?</summary>
+        <p>L'évaluation de conformité est l'auto-diagnostic de l'organisation. L'audit en est la vérification indépendante : l'auditeur compare la réalité à des critères (exigences d'un référentiel, règles internes), preuves à l'appui, et consigne des constats. Une non-conformité est un constat de non-respect d'une exigence.</p>
+    </details>
+    <p>{% if archived %}<a href="{% url 'audits:list' org_id=organization.id %}">← Campagnes actives</a>{% else %}<a href="?archivees=1">Voir les campagnes archivées</a>{% endif %}</p>
+
+    {% if campaigns %}
+        <div class="table-wrapper"><table>
+            <caption class="visually-hidden">Campagnes d'audit{% if archived %} archivées{% endif %}</caption>
+            <thead><tr><th scope="col">Campagne</th><th scope="col">Type</th><th scope="col">Dates prévues</th><th scope="col">Responsable</th><th scope="col">Statut</th><th scope="col">Constats</th></tr></thead>
+            <tbody>{% for campaign in campaigns %}<tr>
+                <th scope="row"><a href="{% url 'audits:detail' org_id=organization.id campaign_id=campaign.id %}">{{ campaign.name }}</a></th>
+                <td>{{ campaign.get_audit_type_display }}</td>
+                <td class="nowrap">{{ campaign.planned_start|date:"d/m/Y" }} → {{ campaign.planned_end|date:"d/m/Y" }}</td>
+                <td>{{ campaign.lead_auditor.user }}</td>
+                <td>{% include "audits/_campaign_status.html" %}</td>
+                <td class="nowrap">{{ campaign.finding_count }}{% if campaign.nc_count %} <span class="small">(dont {{ campaign.nc_count }} non-conformité{{ campaign.nc_count|pluralize }})</span>{% endif %}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    {% elif archived %}
+        <div class="empty-state empty-state-small"><p class="muted">Aucune campagne archivée.</p></div>
+    {% else %}
+        <div class="empty-state">
+            <p>Aucune campagne d'audit.</p>
+            <p class="muted">{% if can.audits_manage %}Créez une campagne : périmètre, objectifs, dates et auditeur responsable. Reliez-la à une évaluation de conformité pour citer ses exigences comme critères.{% else %}Un auditeur ou le RSSI peut en créer une.{% endif %}</p>
+        </div>
+    {% endif %}
+{% endblock %}

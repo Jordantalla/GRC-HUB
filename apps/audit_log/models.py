@@ -75,6 +75,16 @@ class AuditAction(models.TextChoices):
     ASSESSMENT_RESTORED = "compliance.assessment_restored", "Évaluation de conformité restaurée"
     REQUIREMENT_ASSESSED = "compliance.requirement_assessed", "Exigence évaluée"
     SOA_VALIDATED = "compliance.soa_validated", "Déclaration d'applicabilité validée"
+    CAMPAIGN_CREATED = "audits.campaign_created", "Campagne d'audit créée"
+    CAMPAIGN_UPDATED = "audits.campaign_updated", "Campagne d'audit modifiée"
+    CAMPAIGN_STARTED = "audits.campaign_started", "Campagne d'audit démarrée"
+    CAMPAIGN_CLOSED = "audits.campaign_closed", "Campagne d'audit clôturée"
+    CAMPAIGN_ARCHIVED = "audits.campaign_archived", "Campagne d'audit archivée"
+    CAMPAIGN_RESTORED = "audits.campaign_restored", "Campagne d'audit restaurée"
+    FINDING_CREATED = "audits.finding_created", "Constat d'audit créé"
+    FINDING_UPDATED = "audits.finding_updated", "Constat d'audit modifié"
+    FINDING_ARCHIVED = "audits.finding_archived", "Constat d'audit archivé"
+    FINDING_RESTORED = "audits.finding_restored", "Constat d'audit restauré"
 
 
 class AuditEventQuerySet(models.QuerySet):

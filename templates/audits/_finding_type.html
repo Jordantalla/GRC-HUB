@@ -1,0 +1,2 @@
+{# Type de constat : couleur ET texte (WCAG 1.4.1). #}
+{% if finding.finding_type == "MAJOR_NC" or finding.finding_type == "MINOR_NC" %}<span class="badge badge-danger">{{ finding.get_finding_type_display }}</span>{% elif finding.finding_type == "OBSERVATION" %}<span class="badge badge-warning">{{ finding.get_finding_type_display }}</span>{% elif finding.finding_type == "CONFORMITY" %}<span class="badge badge-ok">{{ finding.get_finding_type_display }}</span>{% else %}<span class="badge badge-muted">{{ finding.get_finding_type_display }}</span>{% endif %}

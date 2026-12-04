@@ -15,11 +15,12 @@ from dataclasses import dataclass, field
 
 from apps.accounts.models import User
 from apps.accounts.services import create_user
+from apps.audits import services as audit_services
 from apps.compliance import services as compliance_services
-from apps.compliance.models import Framework
+from apps.compliance.models import Framework, RequirementAssessment
 from apps.ebios import services as ebios_services
 from apps.ebios.kinds import KINDS
-from apps.ebios.models import StrategicScenario
+from apps.ebios.models import SecurityBaselineItem, StrategicScenario
 from apps.organizations import services as org_services
 from apps.organizations.models import Membership, Organization, Role
 from apps.risk_core import services as study_services
@@ -62,9 +63,11 @@ def build(*, today: datetime.date) -> DemoResult:
     risks = _risks(members, study)
     measures = _measures(members, risks, today)
     _accept(members, risks, today)
+    assessments = {"iso": _iso(members, measures), "nis2": _nis2(members, measures)}
+    _link_baseline(members[Role.RISK_MANAGER], study, assessments)
+    _audits(members, assessments, today)
+    # Validation en dernier : l'étude validée est figée (RM-8).
     study = study_services.validate_study(actor=members[Role.RSSI], study=study)
-    _iso(members, measures)
-    _nis2(members, measures)
     return DemoResult(organization=members[Role.RSSI].organization, study=study,
                       credentials=credentials)  # fmt: skip
 
@@ -235,16 +238,75 @@ def _assess(manager, assessment, specs: dict, measures: dict, default: dict | No
         compliance_services.assess_requirement(actor=manager, item=item, data=data)
 
 
-def _iso(members, measures: dict) -> None:
+def _iso(members, measures: dict):
     manager = members[Role.RISK_MANAGER]
     assessment = _assessment(manager, content.ISO_ASSESSMENT)
     _assess(manager, assessment, content.ISO_EXCEPTIONS, measures, content.ISO_DEFAULT)
     compliance_services.validate_soa(
         actor=members[Role.RSSI], assessment=assessment, data={"comment": content.SOA_COMMENT}
     )
+    return assessment
 
 
-def _nis2(members, measures: dict) -> None:
+def _nis2(members, measures: dict):
     manager = members[Role.RISK_MANAGER]
     assessment = _assessment(manager, content.NIS2_ASSESSMENT)
     _assess(manager, assessment, content.NIS2_ITEMS, measures, None)
+    return assessment
+
+
+def _link_baseline(manager, study: RiskStudy, assessments: dict) -> None:
+    """Relie le socle de sécurité de l'atelier 1 aux évaluations (EF-20 CA3)."""
+    kind = KINDS["socle"]
+    for item in SecurityBaselineItem.objects.filter(study=study, name__in=content.BASELINE_LINKS):
+        ebios_services.update_item(
+            actor=manager,
+            study=study,
+            kind=kind,
+            item=item,
+            data={"assessment": assessments[content.BASELINE_LINKS[item.name]]},
+        )
+
+
+# --------------------------------------------------------------------------- #
+# Audits (V2)                                                                 #
+# --------------------------------------------------------------------------- #
+
+
+def _audits(members, assessments: dict, today: datetime.date) -> None:
+    """Campagnes menées par l'auditeur : une clôturée avec ses constats, une planifiée."""
+    auditor = members[Role.AUDITOR]
+    for spec in content.AUDIT_CAMPAIGNS:
+        assessment = assessments[spec["assessment"]] if spec["assessment"] else None
+        campaign = audit_services.create_campaign(
+            actor=auditor,
+            data={
+                "name": spec["name"],
+                "audit_type": spec["audit_type"],
+                "scope": spec["scope"],
+                "objectives": spec["objectives"],
+                "assessment": assessment,
+                "lead_auditor": auditor,
+                "planned_start": today + datetime.timedelta(days=spec["start_in_days"]),
+                "planned_end": today + datetime.timedelta(days=spec["end_in_days"]),
+            },
+        )
+        if not spec["findings"]:
+            continue  # campagne seulement planifiée
+        campaign = audit_services.start_campaign(actor=auditor, campaign=campaign)
+        for finding in spec["findings"]:
+            data = dict(finding)
+            if "requirement" in data:
+                data["requirement"] = _requirement(assessment, data["requirement"])
+            audit_services.create_finding(actor=auditor, campaign=campaign, data=data)
+        audit_services.close_campaign(
+            actor=auditor, campaign=campaign, data={"conclusion": spec["conclusion"]}
+        )
+
+
+def _requirement(assessment, ref: str) -> RequirementAssessment:
+    item = RequirementAssessment.objects.filter(assessment=assessment, requirement__ref=ref)
+    item = item.first()
+    if item is None:
+        raise DemoError(f"Exigence inconnue dans le jeu de démonstration : {ref}.")
+    return item

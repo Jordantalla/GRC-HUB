@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ campaign }} — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="audits" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'audits:list' org_id=organization.id %}">Audits</a> › {{ campaign.name }}</p>
+    <div class="page-header">
+        <h1>{{ campaign.name }}</h1>
+        <div>{% include "audits/_campaign_status.html" %}</div>
+    </div>
+
+    {# Bandeaux : expliquent POURQUOI certaines actions ne sont plus proposées. #}
+    {% if campaign.is_archived %}
+        <div class="alert alert-warning"><p><span class="alert-label">Campagne archivée :</span> elle est en lecture seule. Restaurez-la pour la modifier.</p></div>
+    {% elif campaign.status == "CLOSED" %}
+        <div class="alert alert-info"><p><span class="alert-label">Campagne clôturée</span> par {{ campaign.closed_by.get_full_name|default:campaign.closed_by.email }} le {{ campaign.closed_at|date:"d/m/Y à H:i" }} : les constats sont figés.</p></div>
+    {% elif campaign.status == "PLANNED" %}
+        <div class="alert alert-info"><p><span class="alert-label">Campagne planifiée :</span> démarrez-la pour enregistrer les constats.</p></div>
+    {% endif %}
+
+    <dl class="summary">
+        <div><dt>Type</dt><dd>{{ campaign.get_audit_type_display }}</dd></div>
+        <div><dt>Dates prévues</dt><dd>{{ campaign.planned_start|date:"d/m/Y" }} → {{ campaign.planned_end|date:"d/m/Y" }}</dd></div>
+        <div><dt>Auditeur responsable</dt><dd>{{ campaign.lead_auditor.user }}</dd></div>
+        <div><dt>Évaluation auditée</dt><dd>{% if campaign.assessment %}<a href="{% url 'compliance:detail' org_id=organization.id assessment_id=campaign.assessment.id %}">{{ campaign.assessment.name }}</a>{% else %}<span class="muted">Aucune</span>{% endif %}</dd></div>
+    </dl>
+
+    <h2>Périmètre</h2>
+    <p class="prewrap">{{ campaign.scope }}</p>
+    {% if campaign.objectives %}<h2>Objectifs</h2><p class="prewrap">{{ campaign.objectives }}</p>{% endif %}
+    {% if campaign.conclusion %}<h2>Conclusion</h2><p class="prewrap">{{ campaign.conclusion }}</p>{% endif %}
+
+    {# Actions : n'apparaissent que si elles sont permises (rôle ET état) ; revérifiées côté serveur. #}
+    {% if can.audits_manage %}
+    <div class="form-actions actions-bar">
+        {% if not campaign.is_archived and campaign.status != "CLOSED" %}
+            <a class="btn" href="{% url 'audits:update' org_id=organization.id campaign_id=campaign.id %}">Modifier</a>
+            {% if campaign.status == "PLANNED" %}
+                <form method="post" action="{% url 'audits:start' org_id=organization.id campaign_id=campaign.id %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary">Démarrer la campagne</button>
+                </form>
+            {% else %}
+                <a class="btn btn-primary" href="{% url 'audits:close' org_id=organization.id campaign_id=campaign.id %}">Clôturer…</a>
+            {% endif %}
+        {% endif %}
+        {% if campaign.is_archived %}
+            <form method="post" action="{% url 'audits:restore' org_id=organization.id campaign_id=campaign.id %}" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="btn">Restaurer</button>
+            </form>
+        {% else %}
+            <form method="post" action="{% url 'audits:archive' org_id=organization.id campaign_id=campaign.id %}" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-ghost">Archiver</button>
+            </form>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="page-header">
+        <h2 id="constats">Constats</h2>
+        {% if can.audits_manage and findings_open %}<a class="btn btn-primary" href="{% url 'audits:finding_create' org_id=organization.id campaign_id=campaign.id %}">Nouveau constat</a>{% endif %}
+    </div>
+
+    {# Nombre de constats par type : tableau (alternative textuelle, EF-72 CA3). #}
+    <div class="table-wrapper"><table>
+        <caption>Constats par type ({{ total }} au total)</caption>
+        <thead><tr><th scope="col">Type</th><th scope="col">Nombre</th></tr></thead>
+        <tbody>{% for value, label, count in type_counts %}<tr>
+            <th scope="row">{% if count %}<a href="?type={{ value }}#constats">{{ label }}</a>{% else %}{{ label }}{% endif %}</th>
+            <td>{{ count }}</td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+
+    <form method="get" class="filters" action="#constats">
+        {% for field in filter_form %}{% include "includes/field.html" %}{% endfor %}
+        {% if show_archived %}<input type="hidden" name="archives" value="1">{% endif %}
+        <div class="filters-actions"><button type="submit" class="btn">Filtrer</button>{% if selected_type %} <a class="btn btn-ghost" href="?{% if show_archived %}archives=1{% endif %}#constats">Tout afficher</a>{% endif %}</div>
+    </form>
+    <p>{% if show_archived %}<a href="?#constats">← Constats actifs</a>{% else %}<a href="?archives=1#constats">Voir les constats archivés</a>{% endif %}</p>
+
+    {% if findings %}
+        <div class="table-wrapper"><table>
+            <caption class="visually-hidden">Constats{% if show_archived %} archivés{% endif %}{% if selected_type %} (filtrés){% endif %}</caption>
+            <thead><tr><th scope="col">Réf.</th><th scope="col">Type</th><th scope="col">Constat</th><th scope="col">Critère d'audit</th>{% if can.audits_manage and findings_open %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+            <tbody>{% for finding in findings %}<tr>
+                <th scope="row" class="nowrap">{{ finding.reference }}</th>
+                <td>{% include "audits/_finding_type.html" %}</td>
+                <td><strong>{{ finding.title }}</strong>{% if finding.description %}<br><span class="prewrap small">{{ finding.description }}</span>{% endif %}</td>
+                <td>{% if finding.requirement %}{{ finding.requirement.requirement.ref }} — {{ finding.requirement.requirement.title }}{% if finding.criterion %}<br>{% endif %}{% endif %}{% if finding.criterion %}<span class="prewrap">{{ finding.criterion }}</span>{% elif not finding.requirement %}<span class="muted">—</span>{% endif %}</td>
+                {% if can.audits_manage and findings_open %}<td class="actions-stack">
+                    {% if not finding.is_archived %}<a class="btn" href="{% url 'audits:finding_update' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}">Modifier<span class="visually-hidden"> {{ finding.reference }}</span></a>{% endif %}
+                    <form method="post" action="{% if finding.is_archived %}{% url 'audits:finding_restore' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}{% else %}{% url 'audits:finding_archive' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}{% endif %}" class="inline-form">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-ghost">{% if finding.is_archived %}Restaurer{% else %}Archiver{% endif %}<span class="visually-hidden"> {{ finding.reference }}</span></button>
+                    </form>
+                </td>{% endif %}
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    {% elif selected_type or show_archived %}
+        <div class="empty-state empty-state-small"><p class="muted">Aucun constat ne correspond.</p></div>
+    {% else %}
+        <div class="empty-state empty-state-small"><p class="muted">Aucun constat pour le moment.{% if campaign.status == "PLANNED" %} Démarrez la campagne pour en enregistrer.{% endif %}</p></div>
+    {% endif %}
+{% endblock %}

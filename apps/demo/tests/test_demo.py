@@ -14,10 +14,12 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.audit_log.models import AuditEvent
 from apps.audit_log.services import verify_chain
+from apps.audits.models import AuditCampaign, CampaignStatus, FindingType
 from apps.compliance import selectors as compliance_selectors
 from apps.compliance import soa
 from apps.compliance.models import Assessment, ComplianceStatus
 from apps.demo import builder, content, credentials
+from apps.ebios.models import SecurityBaselineItem
 from apps.organizations.models import Membership, Nis2Category, Organization, Role
 from apps.risk_core.models import StudyStatus
 from apps.treatment.models import OPEN_STATUSES, MeasureStatus, RiskAcceptance, SecurityMeasure
@@ -68,6 +70,27 @@ def test_plan_de_traitement_varie(demo):
     measure = measures.get(title=content.MEASURES[key]["title"])
     assert measure.updated_by.email == f"contributeur@{content.EMAIL_DOMAIN}"
     assert measure.progress == content.CONTRIBUTOR_UPDATE["data"]["progress"]
+
+
+def test_socle_relie_aux_evaluations(demo):
+    """EF-20 CA3 : le socle de l'atelier 1 renvoie aux évaluations de conformité."""
+    linked = SecurityBaselineItem.objects.filter(study=demo.study, assessment__isnull=False)
+    assert {(i.name, i.assessment.framework.code) for i in linked} == {
+        ("ISO/IEC 27001:2022", "ISO27001"),
+        ("Directive NIS2 (article 21)", "NIS2"),
+    }
+
+
+def test_campagnes_d_audit_menees_par_l_auditeur(demo):
+    campaigns = {c.name: c for c in AuditCampaign.objects.filter(organization=demo.organization)}
+    assert {c.status for c in campaigns.values()} == {
+        CampaignStatus.CLOSED,
+        CampaignStatus.PLANNED,
+    }
+    closed = next(c for c in campaigns.values() if c.status == CampaignStatus.CLOSED)
+    assert closed.closed_by.email == f"auditeur@{content.EMAIL_DOMAIN}"
+    types = set(closed.findings.values_list("finding_type", flat=True))
+    assert types == set(FindingType.values)  # un exemple de chaque type de constat
 
 
 def test_acceptation_formelle_par_le_rssi(demo):

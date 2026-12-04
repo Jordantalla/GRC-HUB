@@ -199,6 +199,17 @@ class SecurityBaselineItem(StudyItem):
         "état d'application", max_length=20, choices=ApplicationStatus.choices
     )
     gaps = models.TextField("écarts constatés", blank=True)
+    # Lien facultatif vers le module Conformité (EF-20 CA3) : le taux et les écarts de
+    # l'évaluation s'affichent dans l'atelier 1. PROTECT : une évaluation n'est jamais
+    # supprimée (elle s'archive), et on ne perd pas silencieusement le lien.
+    assessment = models.ForeignKey(
+        "compliance.Assessment",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="baseline_items",
+        verbose_name="évaluation de conformité",
+    )
 
     class Meta:
         verbose_name = "référentiel du socle de sécurité"

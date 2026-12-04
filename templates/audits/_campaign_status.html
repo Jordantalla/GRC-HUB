@@ -1,0 +1,2 @@
+{# Statut de campagne : couleur ET texte (WCAG 1.4.1). #}
+{% if campaign.is_archived %}<span class="badge badge-muted">Archivée</span> {% endif %}{% if campaign.status == "CLOSED" %}<span class="badge badge-ok">{{ campaign.get_status_display }}</span>{% elif campaign.status == "IN_PROGRESS" %}<span class="badge badge-warning">{{ campaign.get_status_display }}</span>{% else %}<span class="badge badge-muted">{{ campaign.get_status_display }}</span>{% endif %}

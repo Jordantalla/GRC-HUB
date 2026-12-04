@@ -29,6 +29,8 @@ def describe_changes(event: AuditEvent) -> str:
     if "premier_rssi" in changes:
         return f"Premier RSSI : {changes['premier_rssi']}"
     element = f"{changes['element'].capitalize()} — " if "element" in changes else ""
+    if "constat" in changes:
+        return element + changes["constat"]
     if "champs" in changes:
         return element + "Modifié : " + ", ".join(changes["champs"])
     if "avancement" in changes:

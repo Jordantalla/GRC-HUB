@@ -1,0 +1,418 @@
+"""
+Règles du module d'audit (EF-70 à EF-72, RM-9 à RM-11).
+
+Même schéma que les autres modules : permission → verrou filtré par organisation →
+liste blanche des champs → règles → écriture → trace au journal, dans UNE transaction.
+Les objets liés (évaluation, exigence, auditeur) sont toujours RELUS en base, filtrés par
+organisation : on ne fait pas confiance à l'objet reçu (identifiant forgé, état périmé).
+"""
+
+import datetime
+
+from django.core.exceptions import PermissionDenied
+from django.db import IntegrityError, transaction
+from django.db.models import Max
+from django.utils import timezone
+
+from apps.audit_log.models import AuditAction
+from apps.audit_log.services import record_event
+from apps.compliance.models import Assessment, RequirementAssessment
+from apps.organizations.models import Membership, Organization
+from apps.organizations.permissions import Perm, require_permission, role_has_permission
+
+from .models import NC_TYPES, AuditCampaign, AuditFinding, AuditType, CampaignStatus, FindingType
+
+CAMPAIGN_FIELDS = (
+    "name",
+    "audit_type",
+    "scope",
+    "objectives",
+    "assessment",
+    "lead_auditor",
+    "planned_start",
+    "planned_end",
+)
+CLOSE_FIELDS = ("conclusion",)
+FINDING_FIELDS = ("finding_type", "title", "description", "requirement", "criterion")
+
+
+class AuditError(Exception):
+    """Règle métier non respectée ; le message est affiché à l'utilisateur."""
+
+
+# --------------------------------------------------------------------------- #
+# Outils communs                                                              #
+# --------------------------------------------------------------------------- #
+
+
+def _whitelist(data: dict, allowed) -> dict:
+    unexpected = set(data) - set(allowed)
+    if unexpected:
+        raise PermissionDenied(f"Champs non autorisés : {sorted(unexpected)}")
+    return {
+        key: (value.strip() if isinstance(value, str) else value) for key, value in data.items()
+    }
+
+
+def _audit(action: AuditAction, actor: Membership, target, element: str, changes: dict) -> None:
+    record_event(
+        action=action,
+        actor=actor.user,
+        organization=actor.organization,
+        target=target,
+        target_repr=str(target),
+        changes={"element": element, **changes},
+    )
+
+
+def _lock_campaign(actor: Membership, campaign: AuditCampaign) -> AuditCampaign:
+    locked = (
+        AuditCampaign.objects.select_for_update()
+        .filter(pk=campaign.pk, organization_id=actor.organization_id)
+        .first()
+    )
+    if locked is None:
+        raise PermissionDenied
+    return locked
+
+
+def _ensure_editable(campaign: AuditCampaign) -> None:
+    if campaign.is_archived:
+        raise AuditError("Cette campagne est archivée. Restaurez-la d'abord.")
+    if campaign.is_closed:
+        raise AuditError("Cette campagne est clôturée : elle ne peut plus être modifiée (RM-9).")
+
+
+def _changed(instance, merged: dict, fields) -> list[str]:
+    return [f for f in fields if getattr(instance, f) != merged[f]]
+
+
+def _labels(model, fields) -> list[str]:
+    return [str(model._meta.get_field(f).verbose_name) for f in fields]
+
+
+# --------------------------------------------------------------------------- #
+# Campagnes (EF-71)                                                           #
+# --------------------------------------------------------------------------- #
+
+
+def can_lead(membership: Membership) -> bool:
+    """RM-11 : membre actif habilité à gérer les audits."""
+    return membership.is_active and role_has_permission(membership.role, Perm.AUDITS_MANAGE)
+
+
+def _check_lead_auditor(actor: Membership, lead) -> Membership:
+    if not isinstance(lead, Membership):
+        raise AuditError("Désignez l'auditeur responsable.")
+    lead = Membership.objects.filter(pk=lead.pk, organization_id=actor.organization_id).first()
+    if lead is None:
+        raise PermissionDenied  # membre d'une autre organisation : identifiant forgé
+    if not can_lead(lead):
+        raise AuditError(
+            "L'auditeur responsable doit être un membre actif habilité à conduire des audits "
+            "(auditeur ou RSSI)."
+        )
+    return lead
+
+
+def _check_assessment(actor: Membership, assessment, current_id=None):
+    if assessment is None:
+        return None
+    found = Assessment.objects.filter(
+        pk=assessment.pk, organization_id=actor.organization_id
+    ).first()
+    if found is None:
+        raise PermissionDenied
+    if found.is_archived and found.pk != current_id:
+        raise AuditError("Cette évaluation est archivée : choisissez une évaluation active.")
+    return found
+
+
+def _validate_campaign(actor: Membership, merged: dict, current: AuditCampaign | None) -> dict:
+    name = merged.get("name") or ""
+    if not name:
+        raise AuditError("Donnez un nom à la campagne.")
+    if len(name) > 200:
+        raise AuditError("Le nom ne doit pas dépasser 200 caractères.")
+    duplicates = AuditCampaign.objects.filter(organization_id=actor.organization_id, name=name)
+    if current is not None:
+        duplicates = duplicates.exclude(pk=current.pk)
+    if duplicates.exists():
+        raise AuditError("Une campagne porte déjà ce nom dans l'organisation.")
+    if merged.get("audit_type") not in AuditType.values:
+        raise AuditError("Type d'audit inconnu.")
+    if not merged.get("scope"):
+        raise AuditError("Décrivez le périmètre de l'audit.")
+    start, end = merged.get("planned_start"), merged.get("planned_end")
+    if not isinstance(start, datetime.date) or not isinstance(end, datetime.date):
+        raise AuditError("Indiquez les dates prévues de début et de fin.")
+    if end < start:
+        raise AuditError("La fin prévue ne peut pas précéder le début.")
+    merged["lead_auditor"] = _check_lead_auditor(actor, merged.get("lead_auditor"))
+    merged["assessment"] = _check_assessment(
+        actor, merged.get("assessment"), current.assessment_id if current else None
+    )
+    merged["objectives"] = merged.get("objectives") or ""
+    return merged
+
+
+@transaction.atomic
+def create_campaign(*, actor: Membership, data: dict) -> AuditCampaign:
+    require_permission(actor, Perm.AUDITS_MANAGE)
+    data = _whitelist(data, CAMPAIGN_FIELDS)
+    merged = _validate_campaign(actor, {"objectives": "", "assessment": None, **data}, None)
+    # Verrou sur l'organisation : deux créations simultanées du même nom sont sérialisées
+    # (la contrainte d'unicité en base reste la dernière barrière).
+    Organization.objects.select_for_update().get(pk=actor.organization_id)
+    try:
+        with transaction.atomic():
+            campaign = AuditCampaign.objects.create(
+                **merged,
+                organization_id=actor.organization_id,
+                created_by=actor.user,
+                updated_by=actor.user,
+            )
+    except IntegrityError as error:
+        raise AuditError("Une campagne porte déjà ce nom dans l'organisation.") from error
+    _audit(
+        AuditAction.CAMPAIGN_CREATED,
+        actor,
+        campaign,
+        "campagne d'audit",
+        {"statut": campaign.get_status_display()},
+    )
+    return campaign
+
+
+@transaction.atomic
+def update_campaign(*, actor: Membership, campaign: AuditCampaign, data: dict) -> AuditCampaign:
+    require_permission(actor, Perm.AUDITS_MANAGE)
+    campaign = _lock_campaign(actor, campaign)
+    _ensure_editable(campaign)
+    data = _whitelist(data, CAMPAIGN_FIELDS)
+    merged = {f: getattr(campaign, f) for f in CAMPAIGN_FIELDS}
+    merged.update(data)
+    merged = _validate_campaign(actor, merged, campaign)
+    if campaign.assessment_id != (merged["assessment"].pk if merged["assessment"] else None):
+        # Changer l'évaluation auditée rendrait incohérents les critères déjà cités.
+        if campaign.findings.filter(requirement__isnull=False).exists():
+            raise AuditError(
+                "Des constats citent des exigences de l'évaluation actuelle : "
+                "elle ne peut plus être changée."
+            )
+    changed = _changed(campaign, merged, CAMPAIGN_FIELDS)
+    if not changed:
+        return campaign
+    for field in changed:
+        setattr(campaign, field, merged[field])
+    campaign.updated_by = actor.user
+    campaign.save()
+    _audit(
+        AuditAction.CAMPAIGN_UPDATED,
+        actor,
+        campaign,
+        "campagne d'audit",
+        {"champs": _labels(AuditCampaign, changed)},
+    )
+    return campaign
+
+
+@transaction.atomic
+def start_campaign(*, actor: Membership, campaign: AuditCampaign) -> AuditCampaign:
+    """Planifiée → en cours : les constats peuvent être enregistrés."""
+    require_permission(actor, Perm.AUDITS_MANAGE)
+    campaign = _lock_campaign(actor, campaign)
+    _ensure_editable(campaign)
+    if campaign.status != CampaignStatus.PLANNED:
+        raise AuditError("Cette campagne est déjà démarrée.")
+    campaign.status = CampaignStatus.IN_PROGRESS
+    campaign.updated_by = actor.user
+    campaign.save(update_fields=["status", "updated_by", "updated_at"])
+    _audit(
+        AuditAction.CAMPAIGN_STARTED,
+        actor,
+        campaign,
+        "campagne d'audit",
+        {"statut": campaign.get_status_display()},
+    )
+    return campaign
+
+
+@transaction.atomic
+def close_campaign(*, actor: Membership, campaign: AuditCampaign, data: dict) -> AuditCampaign:
+    """En cours → clôturée, avec une conclusion (EF-71 CA2). La campagne est figée (RM-9)."""
+    require_permission(actor, Perm.AUDITS_MANAGE)
+    data = _whitelist(data, CLOSE_FIELDS)
+    campaign = _lock_campaign(actor, campaign)
+    _ensure_editable(campaign)
+    if campaign.status != CampaignStatus.IN_PROGRESS:
+        raise AuditError("Seule une campagne en cours peut être clôturée. Démarrez-la d'abord.")
+    conclusion = data.get("conclusion") or ""
+    if not conclusion:
+        raise AuditError("Rédigez la conclusion de l'audit avant de le clôturer.")
+    campaign.status = CampaignStatus.CLOSED
+    campaign.conclusion = conclusion
+    campaign.closed_at = timezone.now()
+    campaign.closed_by = actor.user
+    campaign.updated_by = actor.user
+    campaign.save()
+    _audit(
+        AuditAction.CAMPAIGN_CLOSED,
+        actor,
+        campaign,
+        "campagne d'audit",
+        {"statut": campaign.get_status_display()},
+    )
+    return campaign
+
+
+@transaction.atomic
+def set_campaign_archived(
+    *, actor: Membership, campaign: AuditCampaign, archived: bool
+) -> AuditCampaign:
+    """Archivage (suppression logique, ENF-SEC-8) ou restauration."""
+    require_permission(actor, Perm.AUDITS_MANAGE)
+    campaign = _lock_campaign(actor, campaign)
+    if campaign.is_archived == archived:
+        raise AuditError(
+            "Cette campagne est déjà archivée."
+            if archived
+            else "Cette campagne n'est pas archivée."
+        )
+    campaign.is_archived = archived
+    campaign.updated_by = actor.user
+    campaign.save(update_fields=["is_archived", "updated_by", "updated_at"])
+    action = AuditAction.CAMPAIGN_ARCHIVED if archived else AuditAction.CAMPAIGN_RESTORED
+    _audit(action, actor, campaign, "campagne d'audit", {})
+    return campaign
+
+
+# --------------------------------------------------------------------------- #
+# Constats (EF-72)                                                            #
+# --------------------------------------------------------------------------- #
+
+
+def _check_requirement(campaign: AuditCampaign, requirement):
+    """L'exigence citée doit appartenir à l'évaluation auditée PAR CETTE campagne."""
+    if requirement is None:
+        return None
+    if campaign.assessment_id is None:
+        raise AuditError("Cette campagne n'audite aucune évaluation : saisissez un critère libre.")
+    found = (
+        RequirementAssessment.objects.select_related("requirement")
+        .filter(pk=requirement.pk, assessment_id=campaign.assessment_id)
+        .first()
+    )
+    if found is None:
+        raise PermissionDenied  # exigence d'une autre évaluation : identifiant forgé
+    return found
+
+
+def _validate_finding(campaign: AuditCampaign, merged: dict) -> dict:
+    if merged.get("finding_type") not in FindingType.values:
+        raise AuditError("Type de constat inconnu.")
+    title = merged.get("title") or ""
+    if not title:
+        raise AuditError("Donnez un intitulé au constat.")
+    if len(title) > 200:
+        raise AuditError("L'intitulé ne doit pas dépasser 200 caractères.")
+    merged["description"] = merged.get("description") or ""
+    merged["criterion"] = merged.get("criterion") or ""
+    merged["requirement"] = _check_requirement(campaign, merged.get("requirement"))
+    if merged["finding_type"] in NC_TYPES:  # RM-10
+        if not merged["description"]:
+            raise AuditError("Décrivez la non-conformité (ce qui a été constaté).")
+        if merged["requirement"] is None and not merged["criterion"]:
+            raise AuditError(
+                "Indiquez le critère non respecté : une exigence de l'évaluation ou un "
+                "critère saisi librement."
+            )
+    return merged
+
+
+def _lock_finding(actor: Membership, finding: AuditFinding):
+    """Verrouille la campagne PUIS le constat (même ordre partout : pas d'interblocage)."""
+    campaign = _lock_campaign(actor, finding.campaign)
+    locked = AuditFinding.objects.select_for_update().filter(pk=finding.pk, campaign=campaign)
+    locked = locked.first()
+    if locked is None:
+        raise PermissionDenied
+    locked.campaign = campaign
+    return campaign, locked
+
+
+def _ensure_findings_open(campaign: AuditCampaign) -> None:
+    _ensure_editable(campaign)
+    if campaign.status != CampaignStatus.IN_PROGRESS:
+        raise AuditError("Démarrez la campagne pour enregistrer des constats.")
+
+
+def _finding_changes(finding: AuditFinding) -> dict:
+    return {"constat": f"{finding.reference} : {finding.get_finding_type_display()}"}
+
+
+@transaction.atomic
+def create_finding(*, actor: Membership, campaign: AuditCampaign, data: dict) -> AuditFinding:
+    require_permission(actor, Perm.AUDITS_MANAGE)
+    campaign = _lock_campaign(actor, campaign)  # sérialise aussi la numérotation
+    _ensure_findings_open(campaign)
+    data = _whitelist(data, FINDING_FIELDS)
+    merged = _validate_finding(campaign, {"requirement": None, **data})
+    number = (campaign.findings.aggregate(top=Max("number"))["top"] or 0) + 1
+    finding = AuditFinding.objects.create(
+        **merged,
+        campaign=campaign,
+        number=number,
+        organization_id=actor.organization_id,
+        created_by=actor.user,
+        updated_by=actor.user,
+    )
+    _audit(
+        AuditAction.FINDING_CREATED, actor, finding, "constat d'audit", _finding_changes(finding)
+    )
+    return finding
+
+
+@transaction.atomic
+def update_finding(*, actor: Membership, finding: AuditFinding, data: dict) -> AuditFinding:
+    require_permission(actor, Perm.AUDITS_MANAGE)
+    campaign, finding = _lock_finding(actor, finding)
+    _ensure_findings_open(campaign)
+    if finding.is_archived:
+        raise AuditError("Ce constat est archivé. Restaurez-le d'abord.")
+    data = _whitelist(data, FINDING_FIELDS)
+    merged = {f: getattr(finding, f) for f in FINDING_FIELDS}
+    merged.update(data)
+    merged = _validate_finding(campaign, merged)
+    changed = _changed(finding, merged, FINDING_FIELDS)
+    if not changed:
+        return finding
+    for field in changed:
+        setattr(finding, field, merged[field])
+    finding.updated_by = actor.user
+    finding.save()
+    _audit(
+        AuditAction.FINDING_UPDATED,
+        actor,
+        finding,
+        "constat d'audit",
+        {"champs": _labels(AuditFinding, changed)},
+    )
+    return finding
+
+
+@transaction.atomic
+def set_finding_archived(*, actor: Membership, finding: AuditFinding, archived: bool):
+    require_permission(actor, Perm.AUDITS_MANAGE)
+    campaign, finding = _lock_finding(actor, finding)
+    _ensure_findings_open(campaign)
+    if finding.is_archived == archived:
+        raise AuditError(
+            "Ce constat est déjà archivé." if archived else "Ce constat n'est pas archivé."
+        )
+    finding.is_archived = archived
+    finding.updated_by = actor.user
+    finding.save(update_fields=["is_archived", "updated_by", "updated_at"])
+    action = AuditAction.FINDING_ARCHIVED if archived else AuditAction.FINDING_RESTORED
+    _audit(action, actor, finding, "constat d'audit", _finding_changes(finding))
+    return finding

@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "apps.treatment",
     "apps.compliance",
     "apps.dashboard",
+    "apps.audits",
     "apps.demo",
 ]
 

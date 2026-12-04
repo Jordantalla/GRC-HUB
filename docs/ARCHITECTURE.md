@@ -324,7 +324,7 @@ Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
 | Responsables | Texte libre (entité ou fonction) | Minimisation des données personnelles ; ce sont souvent des entités. |
 | Gravité | Entier 1-4 contraint en base ; libellés de l'échelle de l'étude affichés | Cohérence avec les échelles de l'étape 3a. |
 | Complétude | Liste de contrôle calculée par une fonction pure, non bloquante | EBIOS RM est itératif : on guide sans bloquer. |
-| Lien socle ↔ conformité (EF-20 CA3) | Reporté | Le module conformité n'existe pas encore. |
+| Lien socle ↔ conformité (EF-20 CA3) | Reporté, **puis réalisé à la recette V1** (voir « Recette V1 ») | Le module conformité n'existe pas encore. |
 
 ### Étape 3c — EBIOS RM, ateliers 2 et 3 (2026-12-03)
 
@@ -433,3 +433,26 @@ Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
 | Environnement | Refus si `DEBUG=False` | Des comptes aux mots de passe stockés en clair dans un fichier n'ont pas leur place en production. |
 | Données fictives (CA3) | Domaine réservé `.test` (RFC 2606), noms « Démo », organisation marquée « fictive » | Aucune adresse ne peut atteindre une vraie personne. |
 | Dates | Échéances et date de revue relatives au jour du chargement | Le jeu montre toujours des mesures en retard et à venir, quel que soit le jour. |
+
+### Recette V1 (2026-12-04)
+
+Rapport complet : [`RECETTE_V1.md`](RECETTE_V1.md).
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Socle ↔ conformité (EF-20 CA3) | Clé étrangère facultative `SecurityBaselineItem.assessment` (`PROTECT`) ; l'évaluation est **relue en base, filtrée par organisation**, par le service ; nouvelle liaison vers une évaluation archivée refusée, lien existant conservé ; copiée telle quelle dans une nouvelle version d'étude | Le socle renvoie à la mesure réelle de la conformité au lieu d'une saisie libre ; aucune confiance dans l'objet reçu (organisation ou archivage périmés ou fabriqués). |
+| Affichage | Taux et nombre d'écarts (non conformes + partiellement conformes) calculés en une requête pour toutes les évaluations liées ; jamais d'évaluation d'une autre organisation, même si la base était altérée | Nombre de requêtes fixe ; défense en profondeur. |
+| Tableaux défilants (WCAG 2.1.1) | `app.js` rend atteignables au clavier (`tabindex`, `role="region"`, nom = légende) les seuls conteneurs `.table-wrapper` qui débordent, recalculé au redimensionnement et après htmx | Pas d'arrêt de tabulation inutile sur grand écran ; amélioration progressive, compatible CSP. |
+
+### Étape 8a — module d'audit : rôle Auditeur, campagnes, constats (2026-12-04)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Rôle (EF-70) | Nouveau rôle `AUDITOR` : `org.view`, `study.view`, `audits.manage` ; double authentification **obligatoire** (`ROLES_REQUIRING_MFA = {RSSI, AUDITOR}`) | L'auditeur consulte tout sans pouvoir modifier ce qu'il audite (indépendance) ; ses constats engagent l'organisation, d'où la MFA. |
+| Permissions | `audits.manage` distincte de `audit.view` (journal d'audit) | Deux notions différentes malgré le mot commun : ne pas les confondre dans la matrice. |
+| Application | `apps/audits` : `AuditCampaign` et `AuditFinding` (`PROTECT`), services, sélecteurs, vues fines | Même découpage que les autres modules. |
+| Cycle de vie (EF-71) | `PLANNED` → `IN_PROGRESS` → `CLOSED` ; clôture avec conclusion obligatoire et confirmation ; campagne clôturée **figée** (RM-9), contrainte de base « clôturée = conclusion + date + auteur » | Un rapport d'audit remis ne doit plus bouger. |
+| Constats (EF-72) | Enregistrés seulement pendant la campagne ; numéro séquentiel `C1, C2…` (max + 1 sous verrou de la campagne, unicité en base) ; une non-conformité exige description **et** critère (exigence ou texte libre, RM-10), aussi en contrainte de base | Références stables et uniques même en cas de requêtes simultanées ; une NC sans critère n'est pas opposable. |
+| Critère d'audit | Exigence de **l'évaluation auditée par la campagne**, relue en base ; changement d'évaluation refusé dès qu'un constat en cite une | Pas d'exigence d'une autre évaluation ou organisation (identifiant forgé → 403) ; cohérence des constats. |
+| Responsable (RM-11) | Membre actif de la même organisation ayant `audits.manage`, relu en base ; le responsable actuel reste proposé s'il change de rôle | Pas de désignation d'un membre d'une autre organisation ni d'un rôle non habilité. |
+| Archivage | Campagnes et constats archivés, jamais supprimés ; décomptes par type sur les seuls constats actifs, en une requête | Traçabilité ; nombre de requêtes fixe. |

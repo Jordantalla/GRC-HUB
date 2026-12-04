@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="audits" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'audits:list' org_id=organization.id %}">Audits</a>{% if campaign %} › <a href="{% url 'audits:detail' org_id=organization.id campaign_id=campaign.id %}">{{ campaign.name }}</a>{% endif %}</p>
+    <h1>{{ title }}</h1>
+    <form method="post" class="form" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_errors.html" %}
+        {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

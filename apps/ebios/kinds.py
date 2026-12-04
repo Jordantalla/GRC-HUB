@@ -82,7 +82,7 @@ KINDS: dict[str, ItemKind] = {
             m.SecurityBaselineItem,
             "référentiel",
             False,
-            ("name", "baseline_type", "application_status", "gaps"),
+            ("name", "baseline_type", "application_status", "gaps", "assessment"),
         ),
         # --- Atelier 2 ---
         ItemKind(

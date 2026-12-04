@@ -203,7 +203,7 @@ pure (`evaluate_completeness`). Exemple de point : « chaque valeur métier a au
 
 | Limite | Parade actuelle | À faire |
 |--------|-----------------|---------|
-| Socle de sécurité non relié au module conformité (EF-20 CA3). | Saisie libre des référentiels et écarts. | Relier au module conformité lorsqu'il existera. |
+| ~~Socle de sécurité non relié au module conformité (EF-20 CA3).~~ | Réalisé à la recette V1 : un référentiel peut être relié à une évaluation (taux et écarts affichés). | — |
 | Sur mobile, les tableaux à 5-6 colonnes défilent horizontalement dans leur cadre. | Pas de débordement de la page. | Affichage en cartes sur petit écran (guide UI/UX). |
 | Supprimer un bien support retire ses liens avec les valeurs métier sans avertissement spécifique. | Page de confirmation, trace d'audit. | Lister les liens retirés sur la page de confirmation. |
 

@@ -31,6 +31,7 @@ class Role(models.TextChoices):
     RSSI = "RSSI", "Responsable (RSSI)"
     RISK_MANAGER = "RISK_MANAGER", "Risk manager"
     CONTRIBUTOR = "CONTRIBUTOR", "Contributeur"
+    AUDITOR = "AUDITOR", "Auditeur"  # V2 : module d'audit (EF-70)
     READER = "READER", "Lecteur"
 
 

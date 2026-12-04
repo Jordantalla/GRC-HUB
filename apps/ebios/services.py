@@ -19,6 +19,7 @@ from django.db.models import ProtectedError
 
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
+from apps.compliance.models import Assessment
 from apps.organizations.models import Membership
 from apps.risk_core import services as core
 from apps.risk_core.models import Risk, RiskStudy
@@ -142,7 +143,29 @@ def _check_operational(study: RiskStudy, data: dict, item) -> None:
 
 
 # Règles propres à certains types, appliquées après les contrôles communs.
+def _check_baseline(study: RiskStudy, data: dict, item) -> None:
+    """
+    Évaluation liée au socle (EF-20 CA3) : de la MÊME organisation (anti-IDOR), et non
+    archivée lorsqu'on crée le lien (un lien existant vers une évaluation archivée
+    depuis reste valide, comme pour les mesures).
+    """
+    assessment = data.get("assessment")
+    if assessment is None:
+        return
+    # Relecture en base, filtrée par organisation : on ne se fie ni à l'organisation ni à
+    # l'état d'archivage portés par l'objet reçu (il peut être périmé ou fabriqué).
+    assessment = Assessment.objects.filter(
+        pk=assessment.pk, organization_id=study.organization_id
+    ).first()
+    if assessment is None:
+        raise PermissionDenied("Évaluation appartenant à une autre organisation.")
+    already_linked = item is not None and item.assessment_id == assessment.pk
+    if assessment.is_archived and not already_linked:
+        raise StudyError("Cette évaluation est archivée : choisissez une évaluation active.")
+
+
 _RULES = {
+    SecurityBaselineItem: _check_baseline,
     FearedEvent: lambda study, data, item: _check_feared_event(data),
     RiskOriginPair: _check_pair,
     Stakeholder: _check_stakeholder,

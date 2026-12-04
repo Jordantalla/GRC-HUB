@@ -58,7 +58,7 @@ différents dans deux organisations).
 | Responsable (RSSI) | Pilote l'organisation : gère les membres, valide les études, **accepte les risques résiduels**, signe la SoA. |
 | Risk manager | Crée et conduit les études de risques, propose les traitements, évalue la conformité. |
 | Contributeur | Propriétaire d'actions : met à jour l'avancement des mesures qui lui sont assignées. |
-| Auditeur (V2) | Conduit des audits, enregistre preuves et constats ; lecture seule sur le reste. |
+| Auditeur (V2) | Conduit des audits, enregistre preuves et constats ; lecture seule sur le reste. Double authentification obligatoire (accès aux preuves). |
 | Lecteur | Consultation seule (direction, observateur). |
 
 ### Matrice de permissions (V1)
@@ -128,7 +128,7 @@ ateliers (la méthode est itérative).
 **EF-20 — Atelier 1 : cadrage et socle de sécurité**
 - CA1 : saisie des missions, **valeurs métier** (avec responsable) et **biens supports** (avec responsable), et liaison valeurs métier ↔ biens supports.
 - CA2 : saisie des **événements redoutés** par valeur métier, avec impacts et gravité.
-- CA3 : socle de sécurité : liste des référentiels applicables et de leurs écarts (lien avec le module conformité : à réaliser avec ce module).
+- CA3 : socle de sécurité : liste des référentiels applicables et de leurs écarts (lien avec le module conformité : à réaliser avec ce module). *(Mise en œuvre, recette V1 : un référentiel peut être relié à une évaluation de conformité, dont le taux et le nombre d'écarts s'affichent dans l'atelier 1.)*
 
 **EF-21 — Atelier 2 : sources de risque**
 - CA1 : saisie de sources de risque (SR) et d'objectifs visés (OV).
@@ -259,7 +259,61 @@ ateliers (la méthode est itérative).
 - Fonctionnalités d'IA générative.
 - Facturation, multi-instance SaaS.
 
-## 9. Questions ouvertes
+## 9. Exigences fonctionnelles — V2 : module d'audit
+
+> Rédigées au lancement de la V2 (2026-12-04), d'après les pratiques de l'ISO 19011 (lignes
+> directrices pour l'audit) et de l'ISO/IEC 27001 §9.2 (audit interne) et §10.2
+> (non-conformité et action corrective). Ce sont des **choix de conception à confirmer**.
+> Découpage : **8a** campagnes et constats ; **8b** preuves (fichiers) ; **8c** suivi des
+> non-conformités et actions correctives.
+
+**EF-70 — Rôle Auditeur** *(8a)*
+- CA1 : un RSSI peut attribuer le rôle Auditeur à un membre.
+- CA2 : l'auditeur gère les campagnes, constats et preuves ; il consulte le reste en lecture seule (études, plan de traitement, conformité) et ne modifie rien d'autre.
+- CA3 : la double authentification est obligatoire pour l'auditeur, comme pour le RSSI.
+
+**EF-71 — Campagnes d'audit** *(8a)*
+- CA1 : une campagne a un nom (unique dans l'organisation), un type (interne, externe), un périmètre, des objectifs, des dates prévues (fin ≥ début), un auditeur responsable (membre habilité à gérer les audits) et, facultativement, l'évaluation de conformité auditée.
+- CA2 : statuts : planifiée → en cours → clôturée ; la clôture exige une conclusion.
+- CA3 : une campagne clôturée est figée : ses constats ne peuvent plus être créés ni modifiés (le suivi des non-conformités continue, EF-73).
+- CA4 : la liste des campagnes est consultable par tous les membres ; chaque action est tracée au journal d'audit.
+
+**EF-72 — Constats** *(8a)*
+- CA1 : un constat appartient à une campagne ; il a un numéro (C1, C2...), un type (conformité, non-conformité majeure, non-conformité mineure, observation, piste d'amélioration), un intitulé, une description et un critère d'audit : une exigence de l'évaluation auditée **ou** un critère saisi librement.
+- CA2 : une non-conformité exige une description et un critère.
+- CA3 : les constats d'une campagne sont filtrables par type ; la campagne affiche le nombre de constats par type.
+
+**EF-73 — Preuves** *(8b)*
+- CA1 : l'auditeur joint des fichiers à une campagne ou à un constat (PDF, images, textes, documents bureautiques), 10 Mo au plus.
+- CA2 : le type réel du fichier est contrôlé (contenu, pas seulement l'extension) ; le fichier est stocké hors des fichiers publics, sous un nom aléatoire, avec son empreinte SHA-256.
+- CA3 : le téléchargement passe par l'application et vérifie l'autorisation à chaque fois (RSSI, auditeur, risk manager).
+- CA4 : une preuve n'est jamais modifiée ; elle peut être retirée (archivée), jamais effacée depuis l'interface.
+
+**EF-74 — Non-conformités et actions correctives** *(8c)*
+- CA1 : une non-conformité est suivie : ouverte → action corrective définie → close.
+- CA2 : la cause et une ou plusieurs mesures du plan de traitement y sont associées (création en un clic, comme EF-41 CA3).
+- CA3 : seul un auditeur ou le RSSI clôt une non-conformité, après vérification de l'efficacité, avec un commentaire.
+- CA4 : le tableau de bord affiche les non-conformités ouvertes.
+
+### Permissions du module d'audit
+
+| Action | RSSI | Risk manager | Contributeur | Auditeur | Lecteur |
+|--------|:----:|:------------:|:------------:|:--------:|:-------:|
+| Consulter campagnes et constats | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Gérer campagnes, constats et preuves | ✅ | — | — | ✅ | — |
+| Télécharger les preuves | ✅ | ✅ | — | ✅ | — |
+| Clore une non-conformité | ✅ | — | — | ✅ | — |
+| Consulter études, plan, conformité | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+### Règles métier (V2)
+
+| ID | Règle |
+|----|-------|
+| RM-9 | Une campagne clôturée est figée (constats et preuves) ; seul le suivi des non-conformités continue. |
+| RM-10 | Une non-conformité (majeure ou mineure) exige une description et un critère d'audit. |
+| RM-11 | L'auditeur responsable d'une campagne doit être un membre actif habilité à gérer les audits. |
+
+## 10. Questions ouvertes
 
 1. Échéance de la première version présentable.
 2. NIS2 : texte européen seul, ou également la transposition française ?

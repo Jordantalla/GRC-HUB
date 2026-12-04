@@ -1,0 +1,160 @@
+"""
+Module d'audit (V2, EF-70 à EF-74).
+
+Vocabulaire (ISO 19011, lignes directrices pour l'audit) :
+- CAMPAGNE : un audit planifié (périmètre, objectifs, dates, auditeur responsable) ;
+- CONSTAT : ce que l'auditeur relève en comparant la réalité à un CRITÈRE d'audit (une
+  exigence de référentiel, une règle interne...) ;
+- NON-CONFORMITÉ : constat de non-respect d'une exigence, majeure ou mineure.
+
+Le module ne remplace pas l'évaluation de conformité : l'évaluation est l'auto-diagnostic
+de l'organisation ; l'audit en est la vérification indépendante, preuves à l'appui.
+"""
+
+from django.conf import settings
+from django.db import models
+from django.db.models import F, Q
+
+from apps.organizations.models import OrganizationScopedModel
+
+
+class AuditType(models.TextChoices):
+    INTERNAL = "INTERNAL", "Audit interne"
+    EXTERNAL = "EXTERNAL", "Audit externe"
+
+
+class CampaignStatus(models.TextChoices):
+    PLANNED = "PLANNED", "Planifiée"
+    IN_PROGRESS = "IN_PROGRESS", "En cours"
+    CLOSED = "CLOSED", "Clôturée"
+
+
+class FindingType(models.TextChoices):
+    # Ordre d'affichage : du plus grave au plus favorable.
+    MAJOR_NC = "MAJOR_NC", "Non-conformité majeure"
+    MINOR_NC = "MINOR_NC", "Non-conformité mineure"
+    OBSERVATION = "OBSERVATION", "Observation"
+    IMPROVEMENT = "IMPROVEMENT", "Piste d'amélioration"
+    CONFORMITY = "CONFORMITY", "Conformité"
+
+
+NC_TYPES = (FindingType.MAJOR_NC, FindingType.MINOR_NC)
+
+
+class AuditCampaign(OrganizationScopedModel):
+    """Une campagne d'audit (EF-71)."""
+
+    name = models.CharField("nom", max_length=200)
+    audit_type = models.CharField("type", max_length=20, choices=AuditType.choices)
+    scope = models.TextField("périmètre")
+    objectives = models.TextField("objectifs", blank=True)
+    # Facultatif : l'évaluation de conformité auditée (ses exigences servent de critères).
+    assessment = models.ForeignKey(
+        "compliance.Assessment",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="audit_campaigns",
+        verbose_name="évaluation de conformité auditée",
+    )
+    lead_auditor = models.ForeignKey(
+        "organizations.Membership",
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name="auditeur responsable",
+    )
+    planned_start = models.DateField("début prévu")
+    planned_end = models.DateField("fin prévue")
+    status = models.CharField(
+        "statut", max_length=20, choices=CampaignStatus.choices, default=CampaignStatus.PLANNED
+    )
+    conclusion = models.TextField("conclusion", blank=True)
+    closed_at = models.DateTimeField("clôturée le", null=True, blank=True)
+    closed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="clôturée par",
+    )
+
+    class Meta:
+        verbose_name = "campagne d'audit"
+        verbose_name_plural = "campagnes d'audit"
+        ordering = ["-planned_start", "name"]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "name"], name="campaign_name_unique"),
+            models.CheckConstraint(
+                condition=Q(planned_end__gte=F("planned_start")), name="campaign_dates_ordered"
+            ),
+            models.CheckConstraint(
+                condition=Q(audit_type__in=AuditType.values), name="campaign_type_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=CampaignStatus.values), name="campaign_status_valid"
+            ),
+            # Une campagne clôturée a TOUJOURS une conclusion et une date de clôture.
+            models.CheckConstraint(
+                condition=~Q(status=CampaignStatus.CLOSED)
+                | (~Q(conclusion="") & Q(closed_at__isnull=False)),
+                name="campaign_closed_complete",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+    @property
+    def is_closed(self) -> bool:
+        return self.status == CampaignStatus.CLOSED
+
+
+class AuditFinding(OrganizationScopedModel):
+    """Un constat d'audit (EF-72)."""
+
+    campaign = models.ForeignKey(
+        AuditCampaign, on_delete=models.PROTECT, related_name="findings", verbose_name="campagne"
+    )
+    number = models.PositiveIntegerField("numéro")
+    finding_type = models.CharField("type de constat", max_length=20, choices=FindingType.choices)
+    title = models.CharField("intitulé", max_length=200)
+    description = models.TextField("description", blank=True)
+    # Critère d'audit : une exigence de l'évaluation auditée OU un texte libre.
+    requirement = models.ForeignKey(
+        "compliance.RequirementAssessment",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="audit_findings",
+        verbose_name="exigence (critère d'audit)",
+    )
+    criterion = models.TextField("autre critère d'audit", blank=True)
+
+    class Meta:
+        verbose_name = "constat d'audit"
+        verbose_name_plural = "constats d'audit"
+        ordering = ["campaign", "number"]
+        constraints = [
+            models.UniqueConstraint(fields=["campaign", "number"], name="finding_number_unique"),
+            models.CheckConstraint(
+                condition=Q(finding_type__in=FindingType.values), name="finding_type_valid"
+            ),
+            # RM-10 : une non-conformité a une description et un critère.
+            models.CheckConstraint(
+                condition=~Q(finding_type__in=NC_TYPES)
+                | (~Q(description="") & (Q(requirement__isnull=False) | ~Q(criterion=""))),
+                name="finding_nc_documented",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.reference} — {self.title}"
+
+    @property
+    def reference(self) -> str:
+        return f"C{self.number}"
+
+    @property
+    def is_nonconformity(self) -> bool:
+        return self.finding_type in NC_TYPES

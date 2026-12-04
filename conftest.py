@@ -11,6 +11,7 @@ from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
 from django.core.cache import cache
 
 from apps.organizations.models import Role
+from apps.organizations.permissions import ROLES_REQUIRING_MFA
 from tests.factories import MembershipFactory, OrganizationFactory
 
 
@@ -32,11 +33,12 @@ def enable_totp(user):
 def org_a(db):
     """
     Organisation A avec un membre de chaque rôle.
-    Le RSSI a activé la double authentification (obligatoire pour son rôle).
+    Le RSSI et l'auditeur ont activé la double authentification (obligatoire pour leur rôle).
     """
     org = OrganizationFactory(name="Organisation A")
     members = {role: MembershipFactory(organization=org, role=role) for role in Role.values}
-    enable_totp(members[Role.RSSI].user)
+    for role in ROLES_REQUIRING_MFA:
+        enable_totp(members[role].user)
     return org, members
 
 

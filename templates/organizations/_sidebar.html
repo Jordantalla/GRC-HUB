@@ -20,6 +20,8 @@
         {% endif %}
         <li><a href="{% url 'compliance:list' org_id=organization.id %}"
                {% if active == "compliance" %}aria-current="page"{% endif %}>Conformité</a></li>
+        <li><a href="{% url 'audits:list' org_id=organization.id %}"
+               {% if active == "audits" %}aria-current="page"{% endif %}>Audits</a></li>
         {% if can.org_manage_members %}
             <li><a href="{% url 'organizations:members' org_id=organization.id %}"
                    {% if active == "members" %}aria-current="page"{% endif %}>Membres</a></li>

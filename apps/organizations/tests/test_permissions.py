@@ -9,15 +9,15 @@ le test échoue. (On ne teste pas le code avec lui-même.)
 import pytest
 
 from apps.organizations.models import Role
-from apps.organizations.permissions import Perm, role_has_permission
+from apps.organizations.permissions import ROLES_REQUIRING_MFA, Perm, role_has_permission
 
-R, M, C, L = Role.RSSI, Role.RISK_MANAGER, Role.CONTRIBUTOR, Role.READER
+R, M, C, A, L = Role.RSSI, Role.RISK_MANAGER, Role.CONTRIBUTOR, Role.AUDITOR, Role.READER
 
 # permission -> rôles autorisés (copie de la matrice des exigences)
 EXPECTED = {
-    Perm.ORG_VIEW: {R, M, C, L},
+    Perm.ORG_VIEW: {R, M, C, A, L},
     Perm.ORG_MANAGE_MEMBERS: {R},
-    Perm.STUDY_VIEW: {R, M, C, L},
+    Perm.STUDY_VIEW: {R, M, C, A, L},
     Perm.STUDY_EDIT: {R, M},
     Perm.STUDY_VALIDATE: {R},
     Perm.TREATMENT_EDIT: {R, M},
@@ -27,6 +27,7 @@ EXPECTED = {
     Perm.SOA_VALIDATE: {R},
     Perm.DELIVERABLE_EXPORT: {R, M, L},
     Perm.AUDIT_VIEW: {R},
+    Perm.AUDITS_MANAGE: {R, A},
 }
 
 
@@ -48,3 +49,8 @@ def test_un_role_inconnu_n_a_aucune_permission():
 def test_seul_le_rssi_peut_accepter_un_risque():
     autorises = {role for role in Role.values if role_has_permission(role, Perm.RISK_ACCEPT)}
     assert autorises == {Role.RSSI}
+
+
+def test_double_authentification_obligatoire_pour_rssi_et_auditeur():
+    """EF-01 CA2 et EF-70 CA3."""
+    assert ROLES_REQUIRING_MFA == {Role.RSSI, Role.AUDITOR}

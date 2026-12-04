@@ -25,7 +25,9 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 5b | Déclaration d'applicabilité (SoA) : applicabilité, justification, mise en œuvre ; validation par le RSSI en versions figées (ajout seul, empreinte SHA-256) | ✅ Fait |
 | 6 | Tableau de bord : matrices des risques initiaux et résiduels côte à côte, répartition par niveau, plan de traitement (statuts, retards), taux de conformité et SoA ; valeurs en texte pour chaque graphique | ✅ Fait |
 | 7 | Jeu de démonstration : organisation fictive complète (étude EBIOS RM validée, plan de traitement, acceptation, ISO 27001 avec SoA validée, NIS2 en cours) et un compte par rôle, identifiants générés localement | ✅ Fait |
-| … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 | |
+| Recette V1 | Vérification de chaque exigence ([`docs/RECETTE_V1.md`](docs/RECETTE_V1.md)) ; correctifs : socle de sécurité relié aux évaluations de conformité (EF-20 CA3), tableaux défilants accessibles au clavier | ✅ Fait (2 écarts en attente de décision) |
+| 8a | V2 — module d'audit : rôle Auditeur (double authentification obligatoire), campagnes d'audit (planifiée, en cours, clôturée et figée), constats numérotés (non-conformités majeures et mineures, observations, pistes de progrès, conformités) reliés aux exigences de l'évaluation auditée | ✅ Fait |
+| … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 et §9 | |
 
 ## Documentation
 
@@ -34,6 +36,7 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) | Exigences, rôles, critères d'acceptation |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Choix techniques, modèle de données |
 | [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | Analyse STRIDE de l'application |
+| [`docs/RECETTE_V1.md`](docs/RECETTE_V1.md) | Recette de la V1 : traçabilité des exigences, écarts |
 | [`docs/apprentissage/`](docs/apprentissage/) | Guides pédagogiques, étape par étape |
 
 ## Installation (Windows, PowerShell)

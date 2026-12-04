@@ -26,6 +26,7 @@ ACCOUNTS = (
     (Role.RSSI, "rssi", "Camille Démo"),
     (Role.RISK_MANAGER, "risques", "Dominique Démo"),
     (Role.CONTRIBUTOR, "contributeur", "Sacha Démo"),
+    (Role.AUDITOR, "auditeur", "Alex Démo"),
     (Role.READER, "lecteur", "Lou Démo"),
 )
 
@@ -151,6 +152,12 @@ BASELINE = (
         "gaps": "Continuité d'activité et sauvegardes à renforcer.",
     },
     {
+        "name": "Directive NIS2 (article 21)",
+        "baseline_type": "REGULATION",
+        "application_status": "PARTIAL",
+        "gaps": "Gestion des incidents et continuité à formaliser.",
+    },
+    {
         "name": "Règlement général sur la protection des données (RGPD)",
         "baseline_type": "REGULATION",
         "application_status": "PARTIAL",
@@ -163,6 +170,12 @@ BASELINE = (
         "gaps": "",
     },
 )
+
+# Socle relié au module Conformité (EF-20 CA3) : nom du référentiel -> évaluation.
+BASELINE_LINKS = {
+    "ISO/IEC 27001:2022": "iso",
+    "Directive NIS2 (article 21)": "nis2",
+}
 
 RISK_ORIGIN_PAIRS = {
     "cybercrime": {
@@ -521,3 +534,67 @@ NIS2_ITEMS = {
         "measures": ["mfa"],
     },
 }
+
+# --------------------------------------------------------------------------- #
+# Audits (V2, EF-71 et EF-72)                                                 #
+# --------------------------------------------------------------------------- #
+# Dates relatives au jour du chargement, comme pour les mesures.
+
+AUDIT_CAMPAIGNS = (
+    {
+        "name": "Audit interne ISO 27001 (démonstration)",
+        "audit_type": "INTERNAL",
+        "scope": "Système d'information clinique : dossier patient, sauvegardes, accès.",
+        "objectives": "Vérifier la mise en œuvre des mesures de l'annexe A déclarées conformes.",
+        "assessment": "iso",
+        "start_in_days": -30,
+        "end_in_days": -20,
+        "findings": (
+            {
+                "finding_type": "MAJOR_NC",
+                "title": "Sauvegardes accessibles depuis la production",
+                "description": "Les sauvegardes du dossier patient sont montées en permanence "
+                "sur le serveur de production : un rançongiciel les chiffrerait aussi.",
+                "requirement": "A.8.13",
+            },
+            {
+                "finding_type": "MINOR_NC",
+                "title": "Revue des droits d'accès non tracée",
+                "description": "La revue annuelle a eu lieu mais aucun compte rendu n'existe.",
+                "requirement": "A.5.18",
+            },
+            {
+                "finding_type": "OBSERVATION",
+                "title": "Sensibilisation inégale selon les services",
+                "description": "Les équipes de nuit n'ont pas suivi la session de 2026.",
+                "requirement": "A.6.3",
+            },
+            {
+                "finding_type": "IMPROVEMENT",
+                "title": "Automatiser l'analyse des journaux d'export",
+                "description": "Alerter sur les exports massifs réduirait le délai de détection.",
+                "criterion": "Bonne pratique (pas d'exigence formelle).",
+            },
+            {
+                "finding_type": "CONFORMITY",
+                "title": "Authentification multifacteur effective",
+                "description": "Vérifiée sur 5 comptes d'administration de l'infogéreur.",
+                "requirement": "A.8.5",
+            },
+        ),
+        "conclusion": "Le système de management est en place mais une non-conformité majeure "
+        "(sauvegardes) compromet la résilience face aux rançongiciels. Action corrective "
+        "attendue sous 3 mois.",
+    },
+    {
+        "name": "Audit du prestataire d'infogérance (démonstration)",
+        "audit_type": "EXTERNAL",
+        "scope": "Prestations d'administration à distance : bastion, comptes, journalisation.",
+        "objectives": "Vérifier le respect des clauses de sécurité du contrat.",
+        "assessment": None,
+        "start_in_days": 45,
+        "end_in_days": 50,
+        "findings": (),
+        "conclusion": "",
+    },
+)

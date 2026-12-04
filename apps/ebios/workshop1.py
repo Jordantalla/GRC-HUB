@@ -4,6 +4,9 @@ Lecture de l'atelier 1 : contenu filtré par étude et état de complétude.
 
 from dataclasses import dataclass
 
+from apps.compliance import rates
+from apps.compliance import selectors as compliance_selectors
+from apps.compliance.models import ComplianceStatus
 from apps.risk_core.models import RiskStudy
 
 from .models import BusinessValue, FearedEvent, Mission, SecurityBaselineItem, SupportingAsset
@@ -44,6 +47,33 @@ def evaluate_completeness(
     ]
 
 
+GAP_STATUSES = (ComplianceStatus.NON_COMPLIANT, ComplianceStatus.PARTIAL)
+
+
+def _baseline(study: RiskStudy) -> list[SecurityBaselineItem]:
+    """
+    Socle de sécurité, avec le taux et le nombre d'écarts de l'évaluation liée
+    (EF-20 CA3), calculés en une requête pour toutes les évaluations.
+    """
+    items = list(
+        SecurityBaselineItem.objects.filter(study=study).select_related("assessment__framework")
+    )
+    # Défense en profondeur : on n'affiche jamais une évaluation d'une autre organisation.
+    linked = {
+        item.assessment_id: item.assessment
+        for item in items
+        if item.assessment and item.assessment.organization_id == study.organization_id
+    }
+    summaries = compliance_selectors.summaries(list(linked.values()))
+    for item in items:
+        summary = summaries.get(item.assessment_id)
+        item.compliance = summary
+        if summary is not None:
+            item.rate_text = rates.format_rate(summary.rate)
+            item.gap_count = sum(summary.counts.get(status, 0) for status in GAP_STATUSES)
+    return items
+
+
 def workshop1_content(study: RiskStudy) -> dict:
     """
     Tout le contenu de l'atelier 1 d'une étude, en un nombre de requêtes FIXE
@@ -64,7 +94,7 @@ def workshop1_content(study: RiskStudy) -> dict:
         "feared_events": list(
             FearedEvent.objects.filter(study=study).select_related("business_value")
         ),
-        "baseline": list(SecurityBaselineItem.objects.filter(study=study)),
+        "baseline": _baseline(study),
     }
     content["checks"] = evaluate_completeness(
         missions=len(content["missions"]),

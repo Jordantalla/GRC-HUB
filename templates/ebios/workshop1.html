@@ -91,12 +91,16 @@
     {% if baseline %}
         <div class="table-wrapper"><table>
             <caption class="visually-hidden">Référentiels du socle de sécurité</caption>
-            <thead><tr><th scope="col">Référentiel</th><th scope="col">Type</th><th scope="col">État d'application</th><th scope="col">Écarts</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">Référentiel</th><th scope="col">Type</th><th scope="col">État d'application</th><th scope="col">Écarts</th><th scope="col">Évaluation de conformité</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody>{% for item in baseline %}<tr>
                 <td>{{ item.name }}</td>
                 <td>{{ item.get_baseline_type_display }}</td>
                 <td>{% if item.application_status == "APPLIED" %}<span class="badge badge-ok">{% elif item.application_status == "PARTIAL" %}<span class="badge badge-warning">{% else %}<span class="badge badge-danger">{% endif %}{{ item.get_application_status_display }}</span></td>
                 <td class="prewrap">{{ item.gaps|default:"—" }}</td>
+                <td>{% if item.compliance %}<a href="{% url 'compliance:detail' org_id=organization.id assessment_id=item.assessment_id %}">{{ item.assessment.name }}</a>{% if item.assessment.is_archived %} <span class="muted">(archivée)</span>{% endif %}
+                    <br><span class="small">Taux : {{ item.rate_text }} — {{ item.compliance.assessed }} / {{ item.compliance.total }} évaluées</span>
+                    <br><span class="small">{% if item.gap_count %}{{ item.gap_count }} exigence{{ item.gap_count|pluralize }} en écart{% else %}Aucun écart constaté{% endif %}</span>
+                {% else %}<span class="muted">Non reliée</span>{% endif %}</td>
                 <td>{% include "ebios/_row_actions.html" with slug="socle" %}</td>
             </tr>{% endfor %}</tbody>
         </table></div>
