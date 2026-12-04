@@ -469,3 +469,16 @@ Rapport complet : [`RECETTE_V1.md`](RECETTE_V1.md).
 | Affichage | La liste des preuves (noms de fichiers compris) n'est montrée qu'aux rôles qui peuvent les télécharger ; les autres voient leur nombre | Minimisation : les noms de fichiers peuvent être sensibles. |
 | RM-9 | Dépôt et retrait refusés sur une campagne clôturée ou archivée ; dépôt possible dès la planification (plan d'audit) | Un rapport remis est figé. |
 
+### Étape 8c — suivi des non-conformités et actions correctives (2026-12-04)
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Modèle (EF-74) | Champs de suivi sur `AuditFinding` (`nc_status`, `root_cause`, `measures` vers `treatment.SecurityMeasure`, vérification, date et auteur de clôture) plutôt qu'un modèle séparé ; contraintes de base : une NC est toujours suivie, un autre constat jamais ; action définie ⇒ cause connue ; close ⇒ vérification, date et auteur | Relation 1-1 stricte avec le constat : un second modèle n'apporterait qu'une jointure. Les contraintes rendent les états incohérents impossibles. |
+| Migration | Les non-conformités existantes passent à « Ouverte » (`RunPython`) **avant** l'ajout des contraintes | Base existante conforme aux nouvelles règles. |
+| Cycle de vie | Ouverte → action corrective définie (cause + au moins une mesure) → close ; requalification d'une NC refusée dès que son traitement a commencé | Pas de suivi effacé par un changement de type. |
+| Séparation des tâches | Cause et actions : `treatment.edit` (RSSI, risk manager) ; clôture : `audits.manage` (auditeur, RSSI) | L'auditeur ne vérifie pas des actions qu'il aurait lui-même choisies (indépendance, ISO 19011). |
+| RM-12 | Clôture seulement si au moins une mesure est terminée et aucune encore à faire ou en cours ; vérification de l'efficacité obligatoire, avec confirmation ; les raisons qui bloquent sont affichées | On ne clôt pas une NC sur une promesse d'action. |
+| RM-9 | Le suivi continue après la clôture de la campagne ; l'archivage de la campagne ou du constat le suspend | Conforme à l'ISO/IEC 27001 §10.2 : le rapport est figé, le traitement des écarts continue. |
+| Mesure en un clic | Réutilise `treatment.services.create_measure` (mêmes règles et même trace) ; responsable = l'auteur, échéance à 90 jours | Même pattern que EF-41 CA3 ; aucune règle du plan de traitement contournée. |
+| Restitution | Liste des NC de l'organisation (filtre par suivi), page de suivi en trois étapes (cause, actions, vérification), section du tableau de bord (comptes par statut, plus anciennes) en un nombre de requêtes fixe | EF-74 CA4. |
+

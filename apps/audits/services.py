@@ -20,6 +20,8 @@ from apps.audit_log.services import record_event
 from apps.compliance.models import Assessment, RequirementAssessment
 from apps.organizations.models import Membership, Organization
 from apps.organizations.permissions import Perm, require_permission, role_has_permission
+from apps.treatment import services as treatment_services
+from apps.treatment.models import MeasureStatus, MeasureType, SecurityMeasure
 
 from . import evidence as evidence_files
 from .models import (
@@ -30,6 +32,7 @@ from .models import (
     AuditType,
     CampaignStatus,
     FindingType,
+    NcStatus,
 )
 
 logger = logging.getLogger(__name__)
@@ -373,6 +376,7 @@ def create_finding(*, actor: Membership, campaign: AuditCampaign, data: dict) ->
     number = (campaign.findings.aggregate(top=Max("number"))["top"] or 0) + 1
     finding = AuditFinding.objects.create(
         **merged,
+        nc_status=NcStatus.OPEN if merged["finding_type"] in NC_TYPES else "",
         campaign=campaign,
         number=number,
         organization_id=actor.organization_id,
@@ -399,8 +403,20 @@ def update_finding(*, actor: Membership, finding: AuditFinding, data: dict) -> A
     changed = _changed(finding, merged, FINDING_FIELDS)
     if not changed:
         return finding
+    becomes_nc = merged["finding_type"] in NC_TYPES
+    if finding.is_nonconformity and not becomes_nc:
+        # Requalifier une NC dont le traitement a commencé effacerait ce suivi.
+        if finding.nc_status != NcStatus.OPEN or finding.measures.exists():
+            raise AuditError(
+                "Le traitement de cette non-conformité a commencé (cause ou mesures) : "
+                "elle ne peut plus être requalifiée."
+            )
     for field in changed:
         setattr(finding, field, merged[field])
+    if becomes_nc and not finding.nc_status:
+        finding.nc_status = NcStatus.OPEN
+    elif not becomes_nc:
+        finding.nc_status = ""
     finding.updated_by = actor.user
     finding.save()
     _audit(
@@ -582,3 +598,171 @@ def open_evidence(*, actor: Membership, evidence: AuditEvidence):
         _evidence_changes(evidence),
     )
     return evidence, evidence_files.storage().open(evidence.storage_name, "rb")
+
+
+# --------------------------------------------------------------------------- #
+# Suivi des non-conformités (EF-74, ISO/IEC 27001 §10.2)                      #
+# --------------------------------------------------------------------------- #
+#
+# Séparation des tâches : l'organisation auditée (RSSI, risk manager : permission
+# treatment.edit) analyse la cause et choisit les actions correctives ; l'auditeur
+# (audits.manage) vérifie leur efficacité et clôt. Le suivi continue après la clôture
+# de la campagne (RM-9) : seules les campagnes et constats archivés l'arrêtent.
+
+CORRECTIVE_FIELDS = ("root_cause", "measures")
+NC_CLOSE_FIELDS = ("comment",)
+DEFAULT_MEASURE_DELAY = datetime.timedelta(days=90)
+
+
+def _lock_nonconformity(actor: Membership, finding: AuditFinding) -> AuditFinding:
+    campaign, finding = _lock_finding(actor, finding)
+    if campaign.is_archived:
+        raise AuditError("Cette campagne est archivée : le suivi est suspendu.")
+    if finding.is_archived:
+        raise AuditError("Ce constat est archivé : le suivi est suspendu.")
+    if not finding.is_nonconformity:
+        raise AuditError("Seule une non-conformité fait l'objet d'un suivi.")
+    if finding.nc_status == NcStatus.CLOSED:
+        raise AuditError("Cette non-conformité est close.")
+    return finding
+
+
+def _check_corrective_measures(actor: Membership, measures, current_ids) -> list:
+    measures = list(measures or [])
+    ids = {m.pk for m in measures}
+    found = list(SecurityMeasure.objects.filter(pk__in=ids, organization_id=actor.organization_id))
+    if len(found) != len(ids):
+        raise PermissionDenied  # mesure d'une autre organisation : identifiant forgé
+    if any(m.is_archived and m.pk not in current_ids for m in found):
+        raise AuditError("Une mesure archivée ne peut pas être choisie comme action corrective.")
+    return found
+
+
+@transaction.atomic
+def define_corrective_action(*, actor: Membership, finding: AuditFinding, data: dict):
+    """Cause et actions correctives (mesures du plan de traitement) : EF-74 CA2."""
+    require_permission(actor, Perm.TREATMENT_EDIT)
+    finding = _lock_nonconformity(actor, finding)
+    data = _whitelist(data, CORRECTIVE_FIELDS)
+    current = list(finding.measures.all())
+    root_cause = data.get("root_cause", finding.root_cause) or ""
+    if not root_cause:
+        raise AuditError("Analysez la cause de la non-conformité.")
+    measures = _check_corrective_measures(
+        actor, data.get("measures", current), {m.pk for m in current}
+    )
+    if not measures:
+        raise AuditError("Choisissez au moins une mesure du plan de traitement.")
+    before = finding.nc_status
+    finding.root_cause = root_cause
+    finding.nc_status = NcStatus.ACTION_DEFINED
+    finding.updated_by = actor.user
+    finding.save(update_fields=["root_cause", "nc_status", "updated_by", "updated_at"])
+    finding.measures.set(measures)
+    _audit(
+        AuditAction.NC_ACTION_DEFINED,
+        actor,
+        finding,
+        "non-conformité",
+        {
+            "constat": finding.reference,
+            "statut": f"{NcStatus(before).label} → {finding.get_nc_status_display()}",
+            "mesures": sorted(m.reference for m in measures),
+        },
+    )
+    return finding
+
+
+@transaction.atomic
+def create_measure_for_nonconformity(*, actor: Membership, finding: AuditFinding):
+    """
+    Crée en un clic une mesure pour la non-conformité et l'y associe (EF-74 CA2, comme
+    EF-41 CA3). Valeurs proposées, à compléter ensuite : intitulé du constat, responsable
+    = l'auteur, échéance à 90 jours, type « Protection ».
+    """
+    require_permission(actor, Perm.TREATMENT_EDIT)
+    finding = _lock_nonconformity(actor, finding)
+    campaign = finding.campaign
+    try:
+        measure = treatment_services.create_measure(
+            actor=actor,
+            data={
+                "title": f"{finding.reference} — {finding.title}"[:200],
+                "description": (
+                    f"Action corrective de la non-conformité {finding.reference} "
+                    f"(campagne « {campaign} »)."
+                ),
+                "measure_type": MeasureType.PROTECTION,
+                "owner": actor,
+                "due_date": timezone.localdate() + DEFAULT_MEASURE_DELAY,
+            },
+        )
+    except treatment_services.MeasureError as error:
+        raise AuditError(str(error)) from error
+    finding.measures.add(measure)
+    finding.updated_by = actor.user
+    finding.save(update_fields=["updated_by", "updated_at"])
+    _audit(
+        AuditAction.NC_MEASURE_CREATED,
+        actor,
+        finding,
+        "non-conformité",
+        {"constat": finding.reference, "mesures": [measure.reference]},
+    )
+    return measure
+
+
+def closure_blockers(finding: AuditFinding) -> list[str]:
+    """
+    RM-12 : une non-conformité se clôt quand ses actions correctives sont réalisées :
+    au moins une mesure terminée, aucune encore à faire ou en cours (mesures archivées
+    ignorées). Renvoie les raisons qui empêchent la clôture (liste vide : possible).
+    """
+    if finding.nc_status != NcStatus.ACTION_DEFINED:
+        return ["Définissez d'abord la cause et les actions correctives."]
+    measures = [m for m in finding.measures.all() if not m.is_archived]
+    pending = [m for m in measures if m.status in (MeasureStatus.TODO, MeasureStatus.IN_PROGRESS)]
+    reasons = []
+    if pending:
+        refs = ", ".join(sorted(m.reference for m in pending))
+        reasons.append(f"Actions correctives non terminées : {refs}.")
+    elif not any(m.status == MeasureStatus.DONE for m in measures):
+        reasons.append("Aucune action corrective n'est terminée (abandonnées ou archivées).")
+    return reasons
+
+
+@transaction.atomic
+def close_nonconformity(*, actor: Membership, finding: AuditFinding, data: dict):
+    """Clôture après vérification de l'efficacité (EF-74 CA3) : auditeur ou RSSI."""
+    require_permission(actor, Perm.AUDITS_MANAGE)
+    finding = _lock_nonconformity(actor, finding)
+    data = _whitelist(data, NC_CLOSE_FIELDS)
+    comment = data.get("comment") or ""
+    if not comment:
+        raise AuditError("Décrivez la vérification de l'efficacité des actions correctives.")
+    blockers = closure_blockers(finding)
+    if blockers:
+        raise AuditError(" ".join(blockers))
+    finding.nc_status = NcStatus.CLOSED
+    finding.nc_closure_comment = comment
+    finding.nc_closed_at = timezone.now()
+    finding.nc_closed_by = actor.user
+    finding.updated_by = actor.user
+    finding.save(
+        update_fields=[
+            "nc_status",
+            "nc_closure_comment",
+            "nc_closed_at",
+            "nc_closed_by",
+            "updated_by",
+            "updated_at",
+        ]
+    )
+    _audit(
+        AuditAction.NC_CLOSED,
+        actor,
+        finding,
+        "non-conformité",
+        {"constat": finding.reference, "statut": finding.get_nc_status_display()},
+    )
+    return finding

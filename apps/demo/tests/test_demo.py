@@ -14,7 +14,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.audit_log.models import AuditEvent
 from apps.audit_log.services import verify_chain
-from apps.audits.models import AuditCampaign, CampaignStatus, FindingType
+from apps.audits.models import NC_TYPES, AuditCampaign, CampaignStatus, FindingType, NcStatus
 from apps.compliance import selectors as compliance_selectors
 from apps.compliance import soa
 from apps.compliance.models import Assessment, ComplianceStatus
@@ -64,7 +64,11 @@ def test_plan_de_traitement_varie(demo):
     assert {m.status for m in measures} == set(MeasureStatus.values)
     overdue = [m for m in measures if m.status in OPEN_STATUSES and m.due_date < TODAY]
     assert overdue, "au moins une mesure en retard pour illustrer le suivi"
-    assert all(m.risks.exists() for m in measures)
+    # Mesures issues de l'analyse de risques : chacune couvre au moins un risque. Les
+    # actions correctives d'audit (EF-74) répondent à une non-conformité, pas à un risque.
+    risk_measures = [m for m in measures if not m.audit_findings.exists()]
+    assert len(risk_measures) == len(content.MEASURES)
+    assert all(m.risks.exists() for m in risk_measures)
     # Le contributeur a lui-même mis à jour SA mesure (EF-30 CA3).
     key = content.CONTRIBUTOR_UPDATE["measure"]
     measure = measures.get(title=content.MEASURES[key]["title"])
@@ -91,6 +95,17 @@ def test_campagnes_d_audit_menees_par_l_auditeur(demo):
     assert closed.closed_by.email == f"auditeur@{content.EMAIL_DOMAIN}"
     types = set(closed.findings.values_list("finding_type", flat=True))
     assert types == set(FindingType.values)  # un exemple de chaque type de constat
+    # Suivi des non-conformités (EF-74) : une en cours d'action, une close par l'auditeur.
+    statuses = dict(
+        closed.findings.filter(finding_type__in=NC_TYPES).values_list("finding_type", "nc_status")
+    )
+    assert statuses == {
+        FindingType.MAJOR_NC: NcStatus.ACTION_DEFINED,
+        FindingType.MINOR_NC: NcStatus.CLOSED,
+    }
+    minor = closed.findings.get(finding_type=FindingType.MINOR_NC)
+    assert minor.nc_closed_by.email == f"auditeur@{content.EMAIL_DOMAIN}"
+    assert minor.measures.get().created_by.email == f"risques@{content.EMAIL_DOMAIN}"
 
 
 def test_acceptation_formelle_par_le_rssi(demo):

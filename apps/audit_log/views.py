@@ -33,7 +33,10 @@ def describe_changes(event: AuditEvent) -> str:
         target = f" (constat {changes['constat']})" if "constat" in changes else ""
         return f"{element}{changes['preuve']} — {changes['fichier']}{target}"
     if "constat" in changes:
-        return element + changes["constat"]
+        details = [changes["statut"]] if "statut" in changes else []
+        if changes.get("mesures"):
+            details.append("mesures : " + ", ".join(changes["mesures"]))
+        return element + changes["constat"] + "".join(f" — {d}" for d in details)
     if "champs" in changes:
         return element + "Modifié : " + ", ".join(changes["champs"])
     if "avancement" in changes:

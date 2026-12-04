@@ -13,7 +13,16 @@ from apps.organizations.access import OrganizationAccessMixin
 from apps.organizations.permissions import Perm
 
 from . import selectors, services
-from .forms import CampaignForm, CloseCampaignForm, EvidenceForm, FindingFilterForm, FindingForm
+from .forms import (
+    CampaignForm,
+    CloseCampaignForm,
+    CloseNonconformityForm,
+    CorrectiveActionForm,
+    EvidenceForm,
+    FindingFilterForm,
+    FindingForm,
+    NonconformityFilterForm,
+)
 from .models import CampaignStatus, FindingType
 
 
@@ -437,3 +446,163 @@ class EvidenceArchiveView(EvidenceMixin, View):
 
 class EvidenceRestoreView(EvidenceArchiveView):
     archived = False
+
+
+# --------------------------------------------------------------------------- #
+# Suivi des non-conformités (EF-74)                                           #
+# --------------------------------------------------------------------------- #
+
+
+class NonconformityListView(OrganizationAccessMixin, TemplateView):
+    required_permission = Perm.ORG_VIEW
+    template_name = "audits/nc_list.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        form = NonconformityFilterForm(self.request.GET or None)
+        status = form.cleaned_data["statut"] if form.is_valid() else ""
+        context.update(
+            filter_form=form,
+            status=status,
+            nonconformities=list(selectors.nonconformities_of(self.organization, status=status)),
+        )
+        return context
+
+
+class NonconformityMixin(FindingMixin):
+    def get_finding(self):
+        finding = super().get_finding()
+        if not finding.is_nonconformity:
+            raise Http404("Ce constat n'est pas une non-conformité.")
+        return finding
+
+    def nc_url(self) -> str:
+        return reverse(
+            "audits:nc_detail",
+            kwargs={
+                "org_id": self.organization.id,
+                "campaign_id": self.get_campaign().id,
+                "finding_id": self.get_finding().id,
+            },
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["finding"] = self.get_finding()
+        return context
+
+
+class NonconformityDetailView(NonconformityMixin, TemplateView):
+    required_permission = Perm.ORG_VIEW
+    template_name = "audits/nc_detail.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        finding = context["finding"]
+        followable = (
+            finding.nc_is_open and not finding.is_archived and not finding.campaign.is_archived
+        )
+        context.update(
+            measures=list(finding.measures.select_related("owner__user").order_by("number")),
+            followable=followable,
+            blockers=services.closure_blockers(finding) if followable else [],
+        )
+        return context
+
+
+class _FollowableMixin(NonconformityMixin):
+    """Formulaires de suivi : inutiles si la non-conformité n'est plus suivie."""
+
+    def get(self, request, *args, **kwargs):
+        finding = self.get_finding()
+        if not finding.nc_is_open or finding.is_archived or finding.campaign.is_archived:
+            messages.error(request, "Cette non-conformité n'est plus en cours de suivi.")
+            return HttpResponseRedirect(self.nc_url())
+        return super().get(request, *args, **kwargs)
+
+
+class CorrectiveActionView(_FollowableMixin, FormView):
+    required_permission = Perm.TREATMENT_EDIT
+    template_name = "audits/form.html"
+    form_class = CorrectiveActionForm
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs.update(organization=self.organization, finding=self.get_finding())
+        return kwargs
+
+    def get_initial(self):
+        finding = self.get_finding()
+        return {"root_cause": finding.root_cause, "measures": list(finding.measures.all())}
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(
+            title=f"Action corrective — {self.get_finding().reference}",
+            cancel_url=self.nc_url(),
+        )
+        return context
+
+    def form_valid(self, form):
+        try:
+            services.define_corrective_action(
+                actor=self.membership,
+                finding=self.get_finding(),
+                data={
+                    "root_cause": form.cleaned_data["root_cause"],
+                    "measures": list(form.cleaned_data["measures"]),
+                },
+            )
+        except services.AuditError as error:
+            form.add_error(None, str(error))
+            return self.form_invalid(form)
+        messages.success(self.request, "L'action corrective est enregistrée.")
+        return HttpResponseRedirect(self.nc_url())
+
+
+class NonconformityMeasureCreateView(NonconformityMixin, View):
+    """Crée en un clic une mesure pour la non-conformité (POST uniquement)."""
+
+    required_permission = Perm.TREATMENT_EDIT
+    http_method_names = ["post"]
+
+    def post(self, request, *args, **kwargs):
+        try:
+            measure = services.create_measure_for_nonconformity(
+                actor=self.membership, finding=self.get_finding()
+            )
+        except services.AuditError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(
+                request,
+                f"La mesure {measure.reference} a été créée et associée : complétez-la "
+                "dans le plan de traitement.",
+            )
+        return HttpResponseRedirect(self.nc_url())
+
+
+class NonconformityCloseView(_FollowableMixin, FormView):
+    required_permission = Perm.AUDITS_MANAGE
+    template_name = "audits/nc_close.html"
+    form_class = CloseNonconformityForm
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(
+            blockers=services.closure_blockers(self.get_finding()), cancel_url=self.nc_url()
+        )
+        return context
+
+    def form_valid(self, form):
+        try:
+            services.close_nonconformity(
+                actor=self.membership,
+                finding=self.get_finding(),
+                data={"comment": form.cleaned_data["comment"]},
+            )
+        except services.AuditError as error:
+            form.add_error(None, str(error))
+            return self.form_invalid(form)
+        messages.success(self.request, "La non-conformité est close.")
+        return HttpResponseRedirect(self.nc_url())

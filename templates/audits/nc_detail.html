@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ finding.reference }} — {{ campaign.name }} — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="audits" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'audits:list' org_id=organization.id %}">Audits</a> › <a href="{% url 'audits:nc_list' org_id=organization.id %}">Non-conformités</a> › {{ finding.reference }}</p>
+    <div class="page-header">
+        <h1>{{ finding.reference }} — {{ finding.title }}</h1>
+        <div>{% include "audits/_nc_status.html" %}</div>
+    </div>
+
+    {% if finding.is_archived or campaign.is_archived %}
+        <div class="alert alert-warning"><p><span class="alert-label">Suivi suspendu :</span> {% if finding.is_archived %}le constat est archivé.{% else %}la campagne est archivée.{% endif %}</p></div>
+    {% endif %}
+
+    <dl class="summary">
+        <div><dt>Type</dt><dd>{% include "audits/_finding_type.html" %}</dd></div>
+        <div><dt>Campagne</dt><dd><a href="{% url 'audits:detail' org_id=organization.id campaign_id=campaign.id %}#constats">{{ campaign.name }}</a></dd></div>
+        <div><dt>Critère d'audit</dt><dd>{% if finding.requirement %}{{ finding.requirement.requirement.ref }} — {{ finding.requirement.requirement.title }}{% if finding.criterion %}<br>{% endif %}{% endif %}{% if finding.criterion %}<span class="prewrap">{{ finding.criterion }}</span>{% endif %}</dd></div>
+    </dl>
+    <h2>Constat</h2>
+    <p class="prewrap">{{ finding.description }}</p>
+
+    {# Étapes du suivi (ISO/IEC 27001 §10.2) : cause → actions → vérification. #}
+    <h2>1. Cause</h2>
+    {% if finding.root_cause %}<p class="prewrap">{{ finding.root_cause }}</p>{% else %}<p class="muted">Pas encore analysée.</p>{% endif %}
+
+    <h2>2. Actions correctives</h2>
+    {% if measures %}
+        <div class="table-wrapper"><table>
+            <caption class="visually-hidden">Actions correctives</caption>
+            <thead><tr><th scope="col">Mesure</th><th scope="col">Responsable</th><th scope="col">Échéance</th><th scope="col">Statut</th></tr></thead>
+            <tbody>{% for measure in measures %}<tr>
+                <th scope="row"><a href="{% url 'treatment:detail' org_id=organization.id measure_id=measure.id %}">{{ measure }}</a>{% if measure.is_archived %} <span class="badge badge-muted">Archivée</span>{% endif %}</th>
+                <td>{{ measure.owner.user }}</td>
+                <td class="nowrap">{{ measure.due_date|date:"d/m/Y" }}</td>
+                <td>{% if measure.status == "DONE" %}<span class="badge badge-ok">{{ measure.get_status_display }}</span>{% elif measure.status == "ABANDONED" %}<span class="badge badge-muted">{{ measure.get_status_display }}</span>{% else %}<span class="badge badge-warning">{{ measure.get_status_display }}</span>{% endif %}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    {% else %}
+        <p class="muted">Aucune action corrective.</p>
+    {% endif %}
+    {% if followable and can.treatment_edit %}
+        <div class="form-actions actions-bar">
+            <a class="btn btn-primary" href="{% url 'audits:nc_action' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}">{% if finding.nc_status == "OPEN" %}Définir l'action corrective{% else %}Modifier l'action corrective{% endif %}</a>
+            <form method="post" action="{% url 'audits:nc_create_measure' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="btn">Créer une mesure dans le plan</button>
+            </form>
+        </div>
+    {% endif %}
+
+    <h2>3. Vérification de l'efficacité</h2>
+    {% if finding.nc_status == "CLOSED" %}
+        <p class="prewrap">{{ finding.nc_closure_comment }}</p>
+        <p class="small muted">Close par {{ finding.nc_closed_by.get_full_name|default:finding.nc_closed_by.email }} le {{ finding.nc_closed_at|date:"d/m/Y à H:i" }}.</p>
+    {% elif followable %}
+        {% if blockers %}
+            <p class="muted">Clôture possible lorsque :</p>
+            <ul>{% for reason in blockers %}<li>{{ reason }}</li>{% endfor %}</ul>
+        {% elif can.audits_manage %}
+            <p><a class="btn btn-primary" href="{% url 'audits:nc_close' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}">Vérifier et clore…</a></p>
+        {% else %}
+            <p class="muted">Les actions correctives sont réalisées : un auditeur ou le RSSI peut vérifier leur efficacité et clore la non-conformité.</p>
+        {% endif %}
+    {% endif %}
+{% endblock %}

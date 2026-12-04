@@ -5,6 +5,7 @@ import uuid
 from django.utils import timezone
 from django.views.generic import TemplateView
 
+from apps.audits import selectors as audit_selectors
 from apps.organizations.access import OrganizationAccessMixin
 from apps.organizations.permissions import Perm
 
@@ -34,5 +35,6 @@ class DashboardView(OrganizationAccessMixin, TemplateView):
             risks=selectors.risk_section(study) if study else None,
             assessments=selectors.compliance_section(self.organization),
             treatment=selectors.treatment_section(self.organization, timezone.localdate()),
+            nonconformities=audit_selectors.nonconformity_summary(self.organization),
         )
         return context

@@ -41,6 +41,17 @@ class FindingType(models.TextChoices):
 NC_TYPES = (FindingType.MAJOR_NC, FindingType.MINOR_NC)
 
 
+class NcStatus(models.TextChoices):
+    """Suivi d'une non-conformité (EF-74, ISO/IEC 27001 §10.2)."""
+
+    OPEN = "OPEN", "Ouverte"
+    ACTION_DEFINED = "ACTION_DEFINED", "Action corrective définie"
+    CLOSED = "CLOSED", "Close"
+
+
+NC_OPEN_STATUSES = (NcStatus.OPEN, NcStatus.ACTION_DEFINED)
+
+
 class AuditCampaign(OrganizationScopedModel):
     """Une campagne d'audit (EF-71)."""
 
@@ -131,6 +142,28 @@ class AuditFinding(OrganizationScopedModel):
     )
     criterion = models.TextField("autre critère d'audit", blank=True)
 
+    # Suivi des non-conformités (EF-74) : vide pour les autres types de constat.
+    nc_status = models.CharField(
+        "suivi de la non-conformité", max_length=20, choices=NcStatus.choices, blank=True
+    )
+    root_cause = models.TextField("cause", blank=True)
+    measures = models.ManyToManyField(
+        "treatment.SecurityMeasure",
+        related_name="audit_findings",
+        blank=True,
+        verbose_name="actions correctives",
+    )
+    nc_closure_comment = models.TextField("vérification de l'efficacité", blank=True)
+    nc_closed_at = models.DateTimeField("close le", null=True, blank=True)
+    nc_closed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="close par",
+    )
+
     class Meta:
         verbose_name = "constat d'audit"
         verbose_name_plural = "constats d'audit"
@@ -146,6 +179,27 @@ class AuditFinding(OrganizationScopedModel):
                 | (~Q(description="") & (Q(requirement__isnull=False) | ~Q(criterion=""))),
                 name="finding_nc_documented",
             ),
+            # Une non-conformité est suivie ; un autre constat ne l'est pas.
+            models.CheckConstraint(
+                condition=(Q(finding_type__in=NC_TYPES) & Q(nc_status__in=NcStatus.values))
+                | (~Q(finding_type__in=NC_TYPES) & Q(nc_status="")),
+                name="finding_nc_status_valid",
+            ),
+            # Action définie ou close : la cause est connue.
+            models.CheckConstraint(
+                condition=Q(nc_status=NcStatus.OPEN) | Q(nc_status="") | ~Q(root_cause=""),
+                name="finding_nc_cause_known",
+            ),
+            # Close : vérification de l'efficacité, date et auteur renseignés.
+            models.CheckConstraint(
+                condition=~Q(nc_status=NcStatus.CLOSED)
+                | (
+                    ~Q(nc_closure_comment="")
+                    & Q(nc_closed_at__isnull=False)
+                    & Q(nc_closed_by__isnull=False)
+                ),
+                name="finding_nc_closed_complete",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -158,6 +212,10 @@ class AuditFinding(OrganizationScopedModel):
     @property
     def is_nonconformity(self) -> bool:
         return self.finding_type in NC_TYPES
+
+    @property
+    def nc_is_open(self) -> bool:
+        return self.nc_status in NC_OPEN_STATUSES
 
 
 class EvidenceKind(models.TextChoices):

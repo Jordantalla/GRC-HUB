@@ -556,12 +556,25 @@ AUDIT_CAMPAIGNS = (
                 "description": "Les sauvegardes du dossier patient sont montées en permanence "
                 "sur le serveur de production : un rançongiciel les chiffrerait aussi.",
                 "requirement": "A.8.13",
+                # Suivi (EF-74) : action définie, mesure encore à réaliser.
+                "follow_up": {
+                    "root_cause": "Aucune politique de sauvegarde ne prévoit de copie isolée ; "
+                    "le montage permanent date de la migration du serveur.",
+                    "done": False,
+                },
             },
             {
                 "finding_type": "MINOR_NC",
                 "title": "Revue des droits d'accès non tracée",
                 "description": "La revue annuelle a eu lieu mais aucun compte rendu n'existe.",
                 "requirement": "A.5.18",
+                # Suivi (EF-74) : action réalisée, efficacité vérifiée, non-conformité close.
+                "follow_up": {
+                    "root_cause": "Le modèle de compte rendu n'était pas prévu par la procédure.",
+                    "done": True,
+                    "verification": "Compte rendu de la revue de mars consulté : complet et "
+                    "signé par le RSSI.",
+                },
             },
             {
                 "finding_type": "OBSERVATION",

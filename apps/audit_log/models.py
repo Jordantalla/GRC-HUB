@@ -89,6 +89,9 @@ class AuditAction(models.TextChoices):
     EVIDENCE_ARCHIVED = "audits.evidence_archived", "Preuve d'audit retirée"
     EVIDENCE_RESTORED = "audits.evidence_restored", "Preuve d'audit restaurée"
     EVIDENCE_DOWNLOADED = "audits.evidence_downloaded", "Preuve d'audit téléchargée"
+    NC_ACTION_DEFINED = "audits.nc_action_defined", "Action corrective définie"
+    NC_MEASURE_CREATED = "audits.nc_measure_created", "Mesure créée pour une non-conformité"
+    NC_CLOSED = "audits.nc_closed", "Non-conformité close"
 
 
 class AuditEventQuerySet(models.QuerySet):

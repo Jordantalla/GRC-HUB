@@ -1,11 +1,20 @@
 """Lectures du module d'audit : TOUJOURS filtrées par organisation (anti-IDOR)."""
 
-from django.db.models import Count, QuerySet
+from django.db.models import Count, Q, QuerySet
 
 from apps.compliance.models import RequirementAssessment
 from apps.organizations.models import Membership, Organization
+from apps.treatment.models import SecurityMeasure
 
-from .models import AuditCampaign, AuditEvidence, AuditFinding, FindingType
+from .models import (
+    NC_OPEN_STATUSES,
+    NC_TYPES,
+    AuditCampaign,
+    AuditEvidence,
+    AuditFinding,
+    FindingType,
+    NcStatus,
+)
 from .services import can_lead
 
 
@@ -103,3 +112,51 @@ def get_evidence(campaign: AuditCampaign, evidence_id) -> AuditEvidence | None:
 
 def evidence_finding_choices(campaign: AuditCampaign) -> QuerySet:
     return AuditFinding.objects.filter(campaign=campaign, is_archived=False).order_by("number")
+
+
+# --------------------------------------------------------------------------- #
+# Non-conformités (EF-74)                                                     #
+# --------------------------------------------------------------------------- #
+
+
+def nonconformities_of(organization: Organization, *, status: str = "") -> QuerySet:
+    """
+    Non-conformités suivies de l'organisation (constats et campagnes non archivés).
+    status : "" = non closes, une valeur de NcStatus, ou "ALL".
+    """
+    findings = AuditFinding.objects.filter(
+        organization=organization,
+        finding_type__in=NC_TYPES,
+        is_archived=False,
+        campaign__is_archived=False,
+    )
+    if status == "":
+        findings = findings.filter(nc_status__in=NC_OPEN_STATUSES)
+    elif status in NcStatus.values:
+        findings = findings.filter(nc_status=status)
+    return (
+        findings.select_related("campaign")
+        .annotate(measure_count=Count("measures", filter=Q(measures__is_archived=False)))
+        .order_by("campaign__planned_start", "campaign__name", "number")
+    )
+
+
+def nonconformity_summary(organization: Organization, shown: int = 5) -> dict:
+    """Tableau de bord (EF-74 CA4) : non-conformités non closes, par statut."""
+    open_ncs = nonconformities_of(organization)
+    counts = dict(open_ncs.values_list("nc_status").annotate(total=Count("pk")).order_by())
+    return {
+        "by_status": [(s, NcStatus(s).label, counts.get(s, 0)) for s in NC_OPEN_STATUSES],
+        "total": sum(counts.values()),
+        "oldest": list(open_ncs[:shown]),
+    }
+
+
+def corrective_measure_choices(organization: Organization, finding: AuditFinding) -> QuerySet:
+    """Mesures actives de l'organisation, plus celles déjà associées (même archivées)."""
+    current = list(finding.measures.values_list("pk", flat=True))
+    return (
+        SecurityMeasure.objects.filter(organization=organization)
+        .filter(Q(is_archived=False) | Q(pk__in=current))
+        .order_by("number")
+    )

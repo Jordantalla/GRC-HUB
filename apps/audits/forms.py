@@ -9,10 +9,11 @@ from django.db.models import Q
 
 from apps.compliance.models import Assessment, RequirementAssessment
 from apps.organizations.models import Membership, Organization
+from apps.treatment.models import SecurityMeasure
 
 from . import selectors
 from .evidence import ACCEPTED_EXTENSIONS
-from .models import AuditCampaign, AuditFinding, AuditType, FindingType
+from .models import AuditCampaign, AuditFinding, AuditType, FindingType, NcStatus
 
 TEXTAREA = forms.Textarea(attrs={"rows": 3})
 DATE = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
@@ -168,3 +169,53 @@ class EvidenceForm(forms.Form):
     def __init__(self, *args, campaign: AuditCampaign, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["finding"].queryset = selectors.evidence_finding_choices(campaign)
+
+
+class _MeasureChoice(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, obj: SecurityMeasure) -> str:
+        label = f"{obj.reference} — {obj.title} ({obj.get_status_display().lower()})"
+        return f"{label} — archivée" if obj.is_archived else label
+
+
+class CorrectiveActionForm(forms.Form):
+    root_cause = forms.CharField(
+        label="Cause de la non-conformité",
+        max_length=8000,
+        widget=forms.Textarea(attrs={"rows": 4}),
+        help_text="Pourquoi l'écart s'est produit : traiter la cause évite qu'il se reproduise.",
+    )
+    measures = _MeasureChoice(
+        label="Actions correctives",
+        queryset=SecurityMeasure.objects.none(),
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Mesures du plan de traitement qui corrigent la cause.",
+    )
+
+    def __init__(self, *args, organization: Organization, finding: AuditFinding, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["measures"].queryset = selectors.corrective_measure_choices(
+            organization, finding
+        )
+
+
+class CloseNonconformityForm(forms.Form):
+    comment = forms.CharField(
+        label="Vérification de l'efficacité",
+        max_length=8000,
+        widget=forms.Textarea(attrs={"rows": 5}),
+        help_text=(
+            "Ce qui a été vérifié et comment : l'écart a disparu et ne se reproduit pas. "
+            "Après clôture, le suivi ne peut plus être modifié."
+        ),
+    )
+    confirm = forms.BooleanField(
+        label="Je confirme avoir vérifié l'efficacité des actions correctives.",
+    )
+
+
+class NonconformityFilterForm(forms.Form):
+    statut = forms.ChoiceField(
+        label="Suivi",
+        required=False,
+        choices=[("", "Non closes"), *NcStatus.choices, ("ALL", "Toutes")],
+    )

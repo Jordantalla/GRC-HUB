@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Non-conformités — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="audits" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'audits:list' org_id=organization.id %}">Audits</a> › Non-conformités</p>
+    <h1>Suivi des non-conformités</h1>
+    <p class="muted">Non-conformités relevées lors des audits : cause, actions correctives et vérification de leur efficacité.</p>
+
+    <form method="get" class="filters">
+        {% for field in filter_form %}{% include "includes/field.html" %}{% endfor %}
+        <div class="filters-actions"><button type="submit" class="btn">Filtrer</button></div>
+    </form>
+
+    {% if nonconformities %}
+        <div class="table-wrapper"><table>
+            <caption>Non-conformités ({{ nonconformities|length }})</caption>
+            <thead><tr><th scope="col">Réf.</th><th scope="col">Non-conformité</th><th scope="col">Campagne</th><th scope="col">Type</th><th scope="col">Suivi</th><th scope="col">Actions correctives</th></tr></thead>
+            <tbody>{% for finding in nonconformities %}<tr>
+                <th scope="row" class="nowrap">{{ finding.reference }}</th>
+                <td><a href="{% url 'audits:nc_detail' org_id=organization.id campaign_id=finding.campaign_id finding_id=finding.id %}">{{ finding.title }}</a></td>
+                <td>{{ finding.campaign.name }}</td>
+                <td>{% include "audits/_finding_type.html" %}</td>
+                <td>{% include "audits/_nc_status.html" %}</td>
+                <td>{{ finding.measure_count }}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    {% else %}
+        <div class="empty-state empty-state-small"><p class="muted">{% if status %}Aucune non-conformité ne correspond.{% else %}Aucune non-conformité en cours de suivi.{% endif %}</p></div>
+    {% endif %}
+{% endblock %}

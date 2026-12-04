@@ -1,0 +1,2 @@
+{# Suivi d'une non-conformité : couleur ET texte (WCAG 1.4.1). #}
+{% if finding.nc_status == "CLOSED" %}<span class="badge badge-ok">{{ finding.get_nc_status_display }}</span>{% elif finding.nc_status == "ACTION_DEFINED" %}<span class="badge badge-warning">{{ finding.get_nc_status_display }}</span>{% elif finding.nc_status == "OPEN" %}<span class="badge badge-danger">{{ finding.get_nc_status_display }}</span>{% endif %}

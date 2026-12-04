@@ -26,6 +26,7 @@ from apps.organizations.models import Membership, Organization, Role
 from apps.risk_core import services as study_services
 from apps.risk_core.models import RiskStudy
 from apps.treatment import services as treatment_services
+from apps.treatment.models import MeasureStatus
 
 from . import content
 from .credentials import Credential, generate_password
@@ -294,13 +295,37 @@ def _audits(members, assessments: dict, today: datetime.date) -> None:
         if not spec["findings"]:
             continue  # campagne seulement planifiée
         campaign = audit_services.start_campaign(actor=auditor, campaign=campaign)
+        follow_ups = []
         for finding in spec["findings"]:
             data = dict(finding)
+            follow_up = data.pop("follow_up", None)
             if "requirement" in data:
                 data["requirement"] = _requirement(assessment, data["requirement"])
-            audit_services.create_finding(actor=auditor, campaign=campaign, data=data)
+            created = audit_services.create_finding(actor=auditor, campaign=campaign, data=data)
+            if follow_up:
+                follow_ups.append((created, follow_up))
         audit_services.close_campaign(
             actor=auditor, campaign=campaign, data={"conclusion": spec["conclusion"]}
+        )
+        for finding, follow_up in follow_ups:  # le suivi continue après la clôture (RM-9)
+            _follow_up(members, finding, follow_up)
+
+
+def _follow_up(members, finding, spec: dict) -> None:
+    """Risk manager : cause et mesure ; auditeur : vérification et clôture si réalisée."""
+    manager, auditor = members[Role.RISK_MANAGER], members[Role.AUDITOR]
+    measure = audit_services.create_measure_for_nonconformity(actor=manager, finding=finding)
+    audit_services.define_corrective_action(
+        actor=manager,
+        finding=finding,
+        data={"root_cause": spec["root_cause"], "measures": [measure]},
+    )
+    if spec["done"]:
+        treatment_services.update_progress(
+            actor=manager, measure=measure, data={"status": MeasureStatus.DONE}
+        )
+        audit_services.close_nonconformity(
+            actor=auditor, finding=finding, data={"comment": spec["verification"]}
         )
 
 

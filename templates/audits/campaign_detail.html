@@ -85,7 +85,7 @@
             <thead><tr><th scope="col">Réf.</th><th scope="col">Type</th><th scope="col">Constat</th><th scope="col">Critère d'audit</th>{% if can.audits_manage and findings_open %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
             <tbody>{% for finding in findings %}<tr>
                 <th scope="row" class="nowrap">{{ finding.reference }}</th>
-                <td>{% include "audits/_finding_type.html" %}</td>
+                <td>{% include "audits/_finding_type.html" %}{% if finding.nc_status %}<br><a href="{% url 'audits:nc_detail' org_id=organization.id campaign_id=campaign.id finding_id=finding.id %}" class="small">Suivi : {{ finding.get_nc_status_display|lower }}<span class="visually-hidden"> ({{ finding.reference }})</span></a>{% endif %}</td>
                 <td><strong>{{ finding.title }}</strong>{% if finding.description %}<br><span class="prewrap small">{{ finding.description }}</span>{% endif %}</td>
                 <td>{% if finding.requirement %}{{ finding.requirement.requirement.ref }} — {{ finding.requirement.requirement.title }}{% if finding.criterion %}<br>{% endif %}{% endif %}{% if finding.criterion %}<span class="prewrap">{{ finding.criterion }}</span>{% elif not finding.requirement %}<span class="muted">—</span>{% endif %}</td>
                 {% if can.audits_manage and findings_open %}<td class="actions-stack">

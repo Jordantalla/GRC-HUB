@@ -302,6 +302,7 @@ ateliers (la méthode est itérative).
 | Consulter campagnes et constats | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Gérer campagnes, constats et preuves | ✅ | — | — | ✅ | — |
 | Télécharger les preuves | ✅ | ✅ | — | ✅ | — |
+| Définir la cause et les actions correctives d'une non-conformité | ✅ | ✅ | — | — | — |
 | Clore une non-conformité | ✅ | — | — | ✅ | — |
 | Consulter études, plan, conformité | ✅ | ✅ | ✅ | ✅ | ✅ |
 
@@ -312,6 +313,7 @@ ateliers (la méthode est itérative).
 | RM-9 | Une campagne clôturée est figée (constats et preuves) ; seul le suivi des non-conformités continue. |
 | RM-10 | Une non-conformité (majeure ou mineure) exige une description et un critère d'audit. |
 | RM-11 | L'auditeur responsable d'une campagne doit être un membre actif habilité à gérer les audits. |
+| RM-12 | Une non-conformité ne se clôt que si ses actions correctives sont réalisées : au moins une mesure terminée et aucune encore à faire ou en cours (mesures archivées ignorées). |
 
 ## 10. Questions ouvertes
 

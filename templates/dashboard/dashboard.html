@@ -88,4 +88,26 @@
             </table></div>
         {% endif %}
     </section>
+
+    {# ------------------------------------------------------------------ #}
+    <section aria-labelledby="titre-audits" class="dashboard-section">
+        <h2 id="titre-audits">Non-conformités d'audit</h2>
+        {% if not nonconformities.total %}
+            <p><span class="badge badge-ok">Aucune non-conformité en cours de suivi</span> <a href="{% url 'audits:list' org_id=organization.id %}">Ouvrir les audits</a></p>
+        {% else %}
+            <div class="table-wrapper"><table class="dashboard-table">
+                <caption>Non-conformités non closes ({{ nonconformities.total }})</caption>
+                <thead><tr><th scope="col">Suivi</th><th scope="col">Non-conformités</th></tr></thead>
+                <tbody>{% for value, label, count in nonconformities.by_status %}<tr>
+                    <th scope="row"><a href="{% url 'audits:nc_list' org_id=organization.id %}?statut={{ value }}">{{ label }}</a></th>
+                    <td>{{ count }}</td>
+                </tr>{% endfor %}</tbody>
+            </table></div>
+            <h3>Les plus anciennes</h3>
+            <ul>{% for finding in nonconformities.oldest %}
+                <li><a href="{% url 'audits:nc_detail' org_id=organization.id campaign_id=finding.campaign_id finding_id=finding.id %}">{{ finding.reference }} — {{ finding.title }}</a> <span class="small muted">({{ finding.campaign.name }})</span> {% include "audits/_nc_status.html" %}</li>
+            {% endfor %}</ul>
+            {% if nonconformities.total > nonconformities.oldest|length %}<p><a href="{% url 'audits:nc_list' org_id=organization.id %}">Voir les {{ nonconformities.total }} non-conformités</a></p>{% endif %}
+        {% endif %}
+    </section>
 {% endblock %}

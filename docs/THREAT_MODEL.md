@@ -121,6 +121,7 @@ mesures. Les mesures renvoient aux exigences `ENF-SEC-*` de `REQUIREMENTS.md`.
 | E2 | Un membre se promeut lui-même RSSI | 2 | 4 | Un utilisateur ne peut pas modifier son propre rôle ; le dernier RSSI d'une organisation ne peut pas être retiré. |
 | E3 | Exécution de code via une dépendance compromise (A5) | 1 | 4 | Dépendances minimales et épinglées, `pip-audit`, aucune ressource JS chargée depuis un CDN, revue des mises à jour. htmx : fichier local, empreinte SRI vérifiée par le navigateur et par un test automatisé. |
 | E4 | Injection SQL | 1 | 4 | ORM exclusivement ; aucune requête SQL brute construite par concaténation. |
+| E5 | Un même acteur choisit les actions correctives d'une non-conformité puis la déclare close (conflit d'intérêts) | 2 | 3 | Étape 8c : définition par `treatment.edit` (RSSI, risk manager), clôture par `audits.manage` (auditeur, RSSI) ; clôture conditionnée à la réalisation des mesures (RM-12) et tracée. Le RSSI cumule les deux droits par construction (risque accepté, chaque action est journalisée). |
 
 ## 6. Synthèse des risques prioritaires
 
