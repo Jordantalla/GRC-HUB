@@ -78,6 +78,7 @@ différents dans deux organisations).
 | Valider la SoA | ✅ | — | — | — |
 | Exporter les livrables | ✅ | ✅ | — | ✅ |
 | Exporter le rapport d'une campagne d'audit (V3, EF-81 ; l'auditeur aussi) | ✅ | ✅ | — | ✅ |
+| Enregistrer la revue périodique d'une étude (V3, EF-90) | ✅ | — | — | — |
 | Consulter le journal d'audit de l'organisation | ✅ | — | — | — |
 
 Principe : **refus par défaut** ; toute action non listée est interdite.
@@ -366,6 +367,29 @@ ateliers (la méthode est itérative).
 - CA1 : le plan exporté contient toutes les mesures non archivées de l'organisation (sans les filtres de la page) : type, responsable, échéance et retard, statut (justification d'un abandon), avancement, coût estimé, risques couverts (un risque retiré du registre est signalé).
 - CA2 : en tête, la date de situation, le nombre de mesures ouvertes et en retard, le coût estimé total et la répartition par statut.
 - CA3 : permission « exporter les livrables » (RSSI, risk manager, lecteur) ; mêmes garanties qu'EF-80 CA4 et CA5.
+
+## 9 ter. Exigences fonctionnelles — V3 : pilotage du risque
+
+> Rédigées à l'étape 15 (2026-12-04), d'après l'ISO 31000 §6.6 (suivi et revue),
+> l'ISO/IEC 27005 §10 (surveillance et revue des risques) et l'ISO/IEC 27001 §8.2
+> (appréciation des risques « à intervalles planifiés »). Ce sont des **choix de
+> conception à confirmer**.
+
+**EF-90 — Revue périodique des études de risques** *(V3, étape 15)*
+- CA1 : une étude **de référence** se revoit : validée, non archivée, et sans version suivante validée. Une étude en brouillon ou en cours n'a pas besoin de revue (elle est en travail) ; une version remplacée non plus.
+- CA2 : une revue enregistre la date de la revue (pas dans le futur, pas avant la validation de l'étude), les participants, les évolutions du contexte constatées (menaces, actifs, vulnérabilités, organisation), une conclusion (« étude toujours pertinente » ou « mise à jour nécessaire »), une synthèse des décisions (obligatoire) et la date de la prochaine revue (après la date de la revue, au plus 3 ans plus tard ; 12 mois proposés par défaut).
+- CA3 : la revue conserve un **instantané** de la situation au moment de la revue : nombre de risques par niveau, risques au-dessus du seuil d'acceptation, acceptations à réexaminer.
+- CA4 : une revue est **définitive** (ajout seul, dans le code et dans la base) : elle ne se modifie ni ne se supprime ; une erreur se corrige par une nouvelle revue.
+- CA5 : échéance : la prochaine revue prévue par la dernière revue ; sans revue, 12 mois après la validation de l'étude. État : à jour, à prévoir (échéance dans les 30 jours), en retard.
+- CA6 : la page de revue rappelle les acceptations de risque à réexaminer de l'étude (date de revue atteinte ou évaluation modifiée, EF-31).
+- CA7 : « mise à jour nécessaire » ne modifie pas l'étude : la création d'une nouvelle version reste une action distincte, proposée sur la fiche de l'étude.
+- CA8 : seul le RSSI enregistre une revue (elle reconduit ou remet en cause une étude qu'il a validée) ; tous les membres consultent l'historique ; chaque revue est tracée au journal d'audit.
+- CA9 : le tableau de bord affiche l'échéancier des revues des études de référence, revues en retard en premier.
+
+| ID | Règle |
+|----|-------|
+| RM-13 | Seule une étude de référence (validée, non archivée, sans version suivante validée) peut être revue. |
+| RM-14 | Une revue est en ajout seul ; la prochaine revue est postérieure à la revue et au plus 3 ans après. |
 
 ## 10. Questions ouvertes
 

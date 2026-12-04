@@ -1,0 +1,10 @@
+{# Acceptations de risque à réexaminer (EF-90 CA6). #}
+<h2>Acceptations à réexaminer</h2>
+{% if to_review %}
+    <p>Ces acceptations formelles sont à reconsidérer pendant la revue.</p>
+    <ul>{% for risk in to_review %}
+        <li><a href="{% url 'treatment:acceptance_detail' org_id=organization.id risk_id=risk.id %}">{{ risk }}</a> — <span class="badge badge-warning">{{ risk.acceptance_state_label }}</span>{% if risk.latest_acceptance %} <span class="small muted">(revue prévue le {{ risk.latest_acceptance.review_date|date:"d/m/Y" }})</span>{% endif %}</li>
+    {% endfor %}</ul>
+{% else %}
+    <p class="muted">Aucune acceptation de risque à réexaminer dans cette étude.</p>
+{% endif %}

@@ -60,7 +60,8 @@ D:\Projet\
 │   ├── compliance/           # référentiels, exigences, évaluations, SoA
 │   ├── dashboard/            # indicateurs et graphiques
 │   ├── mehari/               # scénarios MEHARI (exposition, impact, mesures)
-│   ├── exports/              # livrables PDF et Word (registre, SoA)
+│   ├── exports/              # livrables PDF et Word (registre, SoA, rapport d'audit, plan)
+│   ├── reviews/              # revues périodiques des études (pilotage ISO 31000 / 27005)
 │   ├── demo/                 # jeu de démonstration fictif (commande load_demo)
 │   ├── audit_log/            # journal d'événements de sécurité
 │   ├── audits/               # campagnes d'audit, constats, preuves, non-conformités
@@ -594,4 +595,22 @@ Exigences : EF-81, EF-82. Guide : `docs/apprentissage/24-rapport-audit-plan.md`.
 | Plan de traitement | Mesures non archivées, triées par échéance, sans les filtres de la page ; retard calculé par `treatment.rules.days_overdue` | Même règle de retard que l'écran : pas de seconde implémentation (DRY). |
 | Réutilisation | Mixins `CampaignMixin` et `OrganizationAccessMixin`, moteur de rendu de l'étape 13, même `_DeliverableMixin` (trace, en-têtes) | Aucun nouveau mécanisme de sécurité : les garanties de l'étape 13 s'appliquent d'office. |
 | Test du PDF | L'utilitaire de test déséchappe `\(` et `\)` | Dans un PDF, les parenthèses du texte sont échappées ; sans cela, un texte comme « (v1) » était introuvable. |
-| Test instable corrigé | Utilitaire `pdf_text` : plus de `?` avant `endstream`, décompression par `zlib.decompressobj` | Un flux compressé finissant par l'octet `` perdait ce dernier octet : décompression en échec, environ un rendu sur huit selon l'heure et les noms. Défaut latent depuis l'étape 13, reproduit puis vérifié sur environ 2 000 rendus (0 échec). |
+| Test instable corrigé | Utilitaire `pdf_text` : plus de `
+?` avant `endstream`, décompression par `zlib.decompressobj` | Un flux compressé finissant par l'octet `
+` perdait ce dernier octet : décompression en échec, environ un rendu sur huit selon l'heure et les noms. Défaut latent depuis l'étape 13, reproduit puis vérifié sur environ 2 000 rendus (0 échec). |
+
+### Étape 15 — revue périodique des études (2026-12-04)
+
+Exigence : EF-90 (RM-13, RM-14). Guide : `docs/apprentissage/25-revue-periodique.md`.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Module | Nouvelle application `reviews` (pilotage) qui dépend de `risk_core` et `treatment` ; le noyau n'importe pas `reviews` | Même règle que pour les méthodes (ADR-002) : le noyau reste indépendant ; la fiche d'étude ne référence que le nom d'URL `reviews:list`. |
+| Échéance | Aucune donnée ajoutée à l'étude : l'échéance se déduit de la dernière revue (sa « prochaine revue ») ou, à défaut, de la validation + 12 mois | Une étude validée est figée (RM-8) : y stocker une fréquence aurait exigé une exception à cette règle. |
+| Étude de référence | Validée, non archivée, sans version suivante **validée** | Pendant la préparation d'une v2, la v1 reste celle qui s'applique : elle doit continuer à être revue. |
+| Ajout seul | Code Python (save, delete, update et delete en masse) + déclencheurs SQL sur SQLite, PostgreSQL et Oracle (migration `reviews.0002`) | Même garantie que les acceptations et la SoA : la revue est une preuve de conformité (ISO/IEC 27001 §8.2). Message SQL sans apostrophe : elle fermait la chaîne SQL (défaut vu à la première migration). |
+| Instantané | Nombre de risques par niveau, au-dessus du seuil (évaluation résiduelle, sinon initiale, comme l'acceptation), acceptations à réexaminer | La revue reste lisible même si le registre évolue ensuite. |
+| Droits | Nouvelle permission `study.review`, RSSI seul ; consultation `study.view` | La revue reconduit ou remet en cause une étude validée par le RSSI : même niveau que la validation. Choix à confirmer. |
+| Conclusion « mise à jour nécessaire » | N'ouvre pas de nouvelle version automatiquement | Créer une version reste un acte distinct (droits `study.edit`), pour ne pas mêler décision et action. |
+| Tableau de bord | Échéancier en une requête (sous-requêtes sur la dernière revue), revues en retard en premier | Nombre de requêtes fixe, quel que soit le nombre d'études. |
+| Démonstration | Pas de revue préenregistrée | L'étude de démonstration est validée le jour du chargement : une revue datée du même jour n'aurait pas de sens. |

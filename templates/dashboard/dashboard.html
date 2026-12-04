@@ -90,6 +90,25 @@
     </section>
 
     {# ------------------------------------------------------------------ #}
+    <section aria-labelledby="titre-revues" class="dashboard-section">
+        <h2 id="titre-revues">Revues des études</h2>
+        {% if reviews %}
+            <div class="table-wrapper"><table class="dashboard-table">
+                <caption>Échéancier des revues périodiques (études validées en vigueur), la plus urgente en premier</caption>
+                <thead><tr><th scope="col">Étude</th><th scope="col">Dernière revue</th><th scope="col">Échéance</th><th scope="col">État</th></tr></thead>
+                <tbody>{% for row in reviews %}<tr>
+                    <th scope="row"><a href="{% url 'reviews:list' org_id=organization.id study_id=row.study.id %}">{{ row.study }}</a></th>
+                    <td>{% if row.last_review %}{{ row.last_review|date:"d/m/Y" }}{% else %}<span class="muted">Aucune</span>{% endif %}</td>
+                    <td class="nowrap">{{ row.due|date:"d/m/Y" }}</td>
+                    <td>{% include "reviews/_review_state.html" %}</td>
+                </tr>{% endfor %}</tbody>
+            </table></div>
+        {% else %}
+            <p class="muted">Aucune étude validée : les revues périodiques commencent après la validation d'une étude.</p>
+        {% endif %}
+    </section>
+
+    {# ------------------------------------------------------------------ #}
     <section aria-labelledby="titre-audits" class="dashboard-section">
         <h2 id="titre-audits">Non-conformités d'audit</h2>
         {% if not nonconformities.total %}

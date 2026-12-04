@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Revue de {{ study }} — {{ organization.name }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a> ›
+       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> ›
+       <a href="{{ cancel_url }}">Revues périodiques</a> › Nouvelle revue</p>
+    <h1>Revue de {{ study }}</h1>
+    <dl class="summary">
+        <div><dt>Validée le</dt><dd>{{ study.validated_at|date:"d/m/Y" }}</dd></div>
+        <div><dt>Dernière revue</dt><dd>{% if schedule.last_review %}{{ schedule.last_review|date:"d/m/Y" }}{% else %}Aucune{% endif %}</dd></div>
+        <div><dt>Échéance</dt><dd>{{ schedule.due|date:"d/m/Y" }} {% include "reviews/_review_state.html" with row=schedule %}</dd></div>
+    </dl>
+    <div class="alert alert-info"><p><span class="alert-label">Acte formel :</span> la revue est enregistrée à votre nom avec la situation actuelle du registre. Elle ne pourra être ni modifiée ni supprimée. Conclure « mise à jour nécessaire » ne modifie pas l'étude : créez ensuite une nouvelle version depuis sa fiche.</p></div>
+    {% include "reviews/_acceptances_to_review.html" %}
+
+    <h2>Compte rendu</h2>
+    <form method="post" class="form" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_errors.html" %}
+        {% include "includes/field.html" with field=form.review_date %}
+        {% include "includes/field.html" with field=form.participants %}
+        {% include "includes/field.html" with field=form.context_changes %}
+        {% include "includes/field.html" with field=form.conclusion %}
+        {% include "includes/field.html" with field=form.summary %}
+        {% include "includes/field.html" with field=form.next_review_date %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer la revue</button>
+            <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

@@ -22,6 +22,9 @@
         {% if study.previous_version %}
             <div><dt>Version précédente</dt><dd><a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.previous_version.id %}">v{{ study.previous_version.version }}</a></dd></div>
         {% endif %}
+        {% if study.status == StudyStatus.VALIDATED %}
+            <div><dt>Revues périodiques</dt><dd><a href="{% url 'reviews:list' org_id=organization.id study_id=study.id %}">Échéance et historique</a></dd></div>
+        {% endif %}
         {% if next_version %}
             <div><dt>Version suivante</dt><dd><a href="{% url 'risk_core:detail' org_id=organization.id study_id=next_version.id %}">v{{ next_version.version }}</a></dd></div>
         {% endif %}

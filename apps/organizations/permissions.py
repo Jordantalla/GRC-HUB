@@ -25,6 +25,7 @@ class Perm(StrEnum):
     STUDY_VIEW = "study.view"
     STUDY_EDIT = "study.edit"
     STUDY_VALIDATE = "study.validate"
+    STUDY_REVIEW = "study.review"  # revue périodique (EF-90) : RSSI seul
     TREATMENT_EDIT = "treatment.edit"
     ACTION_UPDATE_ASSIGNED = "action.update_assigned"
     RISK_ACCEPT = "risk.accept"

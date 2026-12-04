@@ -20,6 +20,7 @@ EXPECTED = {
     Perm.STUDY_VIEW: {R, M, C, A, L},
     Perm.STUDY_EDIT: {R, M},
     Perm.STUDY_VALIDATE: {R},
+    Perm.STUDY_REVIEW: {R},  # EF-90 CA8
     Perm.TREATMENT_EDIT: {R, M},
     Perm.ACTION_UPDATE_ASSIGNED: {R, M, C},
     Perm.RISK_ACCEPT: {R},

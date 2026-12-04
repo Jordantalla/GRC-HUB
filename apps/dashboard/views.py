@@ -8,6 +8,7 @@ from django.views.generic import TemplateView
 from apps.audits import selectors as audit_selectors
 from apps.organizations.access import OrganizationAccessMixin
 from apps.organizations.permissions import Perm
+from apps.reviews import selectors as review_selectors
 
 from . import selectors
 
@@ -36,5 +37,6 @@ class DashboardView(OrganizationAccessMixin, TemplateView):
             assessments=selectors.compliance_section(self.organization),
             treatment=selectors.treatment_section(self.organization, timezone.localdate()),
             nonconformities=audit_selectors.nonconformity_summary(self.organization),
+            reviews=review_selectors.schedule(self.organization, timezone.localdate()),
         )
         return context

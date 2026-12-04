@@ -412,3 +412,9 @@ tbody tr:last-child td { border-bottom: none; }
 .header-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
 /* Boutons d'export placés sous le titre (page de campagne) : espacés du bandeau qui suit. */
 .page-header + .header-actions { margin-bottom: var(--space-4); }
+
+/* ---------- Revues périodiques ---------- */
+.review { margin-bottom: var(--space-4); }
+.review-facts { margin: 0 0 var(--space-2); }
+.review-facts dt { font-weight: 600; margin-top: var(--space-2); }
+.review-facts dd { margin: 0; }
