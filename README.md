@@ -1,10 +1,10 @@
-# Plateforme GRC (nom à définir)
+# Plateforme GRC-HUB
 
 Application web de **gestion des risques et de la conformité** en cybersécurité :
 analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, conformité
 **ISO/IEC 27001 / 27002**, **NIS2**, cadre **ISO 31000 / ISO/IEC 27005**.
 
-> Projet de portfolio — Master 2 Management de la cybersécurité.
+> Projet de portfolio Master 2 Management de la cybersécurité.
 > Toutes les données de démonstration sont **fictives**.
 
 ## État d'avancement
