@@ -3,7 +3,15 @@
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="compliance" %}{% endblock %}
 {% block content %}
     <p class="breadcrumb"><a href="{% url 'compliance:list' org_id=organization.id %}">Conformité</a> › <a href="{{ soa_url }}">Déclaration d'applicabilité</a> › v{{ version.number }}</p>
-    <h1>Déclaration d'applicabilité — version {{ version.number }}</h1>
+    <div class="page-header">
+        <h1>Déclaration d'applicabilité — version {{ version.number }}</h1>
+        {% if can.deliverable_export and intact %}
+            <p class="header-actions">
+                <a class="btn" href="{% url 'exports:soa_version' org_id=organization.id assessment_id=assessment.id number=version.number fmt='pdf' %}" download>Exporter en PDF<span class="visually-hidden"> la version {{ version.number }}</span></a>
+                <a class="btn" href="{% url 'exports:soa_version' org_id=organization.id assessment_id=assessment.id number=version.number fmt='word' %}" download>Exporter en Word<span class="visually-hidden"> la version {{ version.number }}</span></a>
+            </p>
+        {% endif %}
+    </div>
     <p class="muted">{{ assessment.framework.name }} — évaluation « {{ assessment }} ». Contenu figé à la validation.</p>
     <dl class="summary">
         <div><dt>Validée le</dt><dd>{{ version.validated_at|date:"d/m/Y à H:i" }}</dd></div>

@@ -7,7 +7,7 @@
         <h1>Déclaration d'applicabilité</h1>
         {% if can.soa_validate and not assessment.is_archived and not blockers and state != "VALID" %}<a class="btn btn-primary" href="{% url 'compliance:soa_validate' org_id=organization.id assessment_id=assessment.id %}">Valider la SoA</a>{% endif %}
     </div>
-    <p class="muted">{{ assessment.framework.name }} — évaluation « {{ assessment }} ». Contenu de travail : il évolue avec l'évaluation ; seules les versions validées sont figées.</p>
+    <p class="muted">{{ assessment.framework.name }} — évaluation « {{ assessment }} ». Contenu de travail : il évolue avec l'évaluation ; seules les versions validées sont figées et exportables (PDF, Word) depuis leur page.</p>
     <details class="help-box"><summary>Qu'est-ce qu'une déclaration d'applicabilité ?</summary>
         <p>Document exigé par l'ISO/IEC 27001 (§6.1.3 d) : pour chaque mesure de l'annexe A, il indique si elle est retenue, pourquoi (risque, obligation légale ou contractuelle, bonne pratique) ou pourquoi elle est exclue, et si elle est mise en œuvre. L'applicabilité et la mise en œuvre sont déduites du statut de chaque exigence ; la justification se saisit sur chaque exigence.</p>
     </details>

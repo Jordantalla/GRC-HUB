@@ -4,7 +4,16 @@
 {% block content %}
     <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">Études de risques</a> ›
        <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> › Registre des risques</p>
-    <h1>Registre des risques</h1>
+    <div class="page-header">
+        <h1>Registre des risques</h1>
+        {% if can.deliverable_export %}
+            {# Le livrable reprend TOUT le registre, sans les filtres de la page. #}
+            <p class="header-actions">
+                <a class="btn" href="{% url 'exports:risk_register' org_id=organization.id study_id=study.id fmt='pdf' %}" download>Exporter en PDF<span class="visually-hidden"> le registre complet</span></a>
+                <a class="btn" href="{% url 'exports:risk_register' org_id=organization.id study_id=study.id fmt='word' %}" download>Exporter en Word<span class="visually-hidden"> le registre complet</span></a>
+            </p>
+        {% endif %}
+    </div>
     <p class="muted">Seuil d'acceptation de l'étude : {% include "risk_core/_risk_level.html" with level=threshold %}. Les risques au-dessus de ce seuil sont signalés « Au-dessus du seuil ».</p>
 
     {% if total %}

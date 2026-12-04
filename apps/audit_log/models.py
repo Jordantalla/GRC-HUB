@@ -63,6 +63,8 @@ class AuditAction(models.TextChoices):
     MEHARI_SCENARIO_CREATED = "mehari.scenario_created", "Scénario MEHARI créé"
     MEHARI_SCENARIO_UPDATED = "mehari.scenario_updated", "Scénario MEHARI modifié"
     MEHARI_SCENARIO_DELETED = "mehari.scenario_deleted", "Scénario MEHARI supprimé"
+    # --- Livrables ---
+    DELIVERABLE_EXPORTED = "deliverable.exported", "Livrable exporté"
     # --- Registre des risques ---
     RISK_REGISTER_UPDATED = "risk.register_updated", "Registre des risques mis à jour"
     RISK_UPDATED = "risk.updated", "Risque modifié"

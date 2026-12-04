@@ -9,3 +9,5 @@ argon2-cffi==25.1.0         # hachage des mots de passe avec Argon2
 django-environ==0.14.0      # lecture de la configuration depuis les variables d'environnement / .env
 cryptography==51.0.0        # chiffrement des secrets TOTP en base (Fernet)
 oracledb==26.2.0            # pilote Oracle officiel (mode « thin » : aucun client Oracle à installer)
+fpdf2==2.9.0                # export PDF des livrables (Python pur, licence LGPL-3.0)
+python-docx==1.2.0          # export Word (.docx) des livrables (licence MIT)

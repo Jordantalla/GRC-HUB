@@ -40,6 +40,8 @@ confirmer ; repli sur Python 3.13/3.14 dans un environnement virtuel si nécessa
 | Configuration | `django-environ` | Secrets et paramètres par variables d'environnement. | — |
 | Tests | `pytest`, `pytest-django`, `factory-boy` | Standard de l'écosystème. | `unittest` seul : plus verbeux. |
 | Qualité / sécurité | `ruff`, `bandit`, `pip-audit` | Analyse de code, analyse statique de sécurité, vulnérabilités des dépendances. | — |
+| Export PDF | `fpdf2` (LGPL-3.0, utilisée sans modification) | Python pur (dépendances : Pillow, fontTools) ; paquets précompilés pour Python 3.15 ; tableaux avec en-têtes répétés. Voir §12 étape 13. | WeasyPrint : exige les bibliothèques GTK/Pango sous Windows ; ReportLab : API plus lourde. |
+| Export Word | `python-docx` (MIT) | Référence pour produire des .docx modifiables (dépendance : lxml). | Gabarit .docx + publipostage : plus fragile. |
 
 Chaque dépendance ajoutée devra être justifiée ici.
 
@@ -58,6 +60,7 @@ D:\Projet\
 │   ├── compliance/           # référentiels, exigences, évaluations, SoA
 │   ├── dashboard/            # indicateurs et graphiques
 │   ├── mehari/               # scénarios MEHARI (exposition, impact, mesures)
+│   ├── exports/              # livrables PDF et Word (registre, SoA)
 │   ├── demo/                 # jeu de démonstration fictif (commande load_demo)
 │   ├── audit_log/            # journal d'événements de sécurité
 │   ├── audits/               # campagnes d'audit, constats, preuves, non-conformités
@@ -562,3 +565,19 @@ Exigence : EF-25. Guide : `docs/apprentissage/22-mehari.md`.
 | Indépendance | `mehari` dépend de `risk_core`, jamais l'inverse ; copie des scénarios par `register_version_copier` | ADR-002 vérifiée : MEHARI s'ajoute sans que le noyau l'importe. |
 | Saisie | Exposition et impact sans valeur par défaut ; mesure efficace à décrire | Éviter une sous-cotation silencieuse ; une réduction doit être vérifiable par un auditeur. |
 | Démonstration | Seconde étude, MEHARI, en cours, 4 scénarios fictifs | L'étude EBIOS RM validée reste l'étude principale du tableau de bord. |
+
+### Étape 13 — livrables PDF et Word (2026-12-04)
+
+Exigence : EF-80. Guide : `docs/apprentissage/23-livrables-pdf-word.md`.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Architecture | `exports/document.py` (document neutre : titre, informations, titres, paragraphes, tableaux) ; `pdf.py` et `word.py` (rendu) ; `deliverables.py` (registre, SoA) | Un livrable s'écrit une fois pour deux formats ; il se teste sans ouvrir de fichier ; un nouveau format ne touche pas aux livrables. |
+| Bibliothèques | `fpdf2` 2.9.0 et `python-docx` 1.2.0, épinglées ; `pip-audit` sans vulnérabilité connue | Python pur ou paquets précompilés : aucune dépendance système (pas de GTK). |
+| Polices | Polices PDF standard en Windows-1252 ; ≥, ≤, → translittérés ; caractère hors codage remplacé | Couvre le français (accents, « », —, œ, €) sans embarquer de fichier de police ; un texte saisi ne peut pas faire échouer l'export. |
+| Caractères de contrôle | Retirés de tout texte (`document.clean`) | Un caractère de contrôle copié-collé rendrait le .docx invalide (XML). |
+| Accès | Mixins existants (`StudyMixin`, `SoAMixin`) + `Perm.DELIVERABLE_EXPORT` (permission prévue dès la V1) | Mêmes règles d'accès que les pages ; aucune nouvelle requête par identifiant (anti-IDOR). |
+| Ordre d'héritage | `_DeliverableMixin` sans classe de base, `View` en dernier ; test du MRO | Si le mixin héritait de `View`, `View.dispatch` passait avant le contrôle d'accès : défaut détecté par les tests pendant le développement. |
+| SoA | Seules les versions validées s'exportent ; empreinte recalculée, export refusé si elle diffère | On ne diffuse pas un document qui ne correspond plus à ce qui a été signé. |
+| Traçabilité et cache | Événement `deliverable.exported` dans la même transaction que la production du fichier ; `Cache-Control: private, no-store`, CSP `sandbox` | Pas de fichier sans trace (exfiltration visible au journal) ; aucune copie dans un cache partagé. |
+| Hors périmètre | Rapport de campagne d'audit, plan de traitement | Le rapport d'audit pose une question de droits (l'auditeur n'a pas la permission d'export) : à décider. |

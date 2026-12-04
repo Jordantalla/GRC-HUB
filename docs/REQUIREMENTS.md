@@ -345,6 +345,15 @@ ateliers (la méthode est itérative).
 | RM-11 | L'auditeur responsable d'une campagne doit être un membre actif habilité à gérer les audits. |
 | RM-12 | Une non-conformité ne se clôt que si ses actions correctives sont réalisées : au moins une mesure terminée et aucune encore à faire ou en cours (mesures archivées ignorées). |
 
+## 9 bis. Exigences fonctionnelles — V3 : livrables
+
+**EF-80 — Export des livrables (PDF et Word)** *(V3, étape 13)*
+- CA1 : le registre des risques d'une étude s'exporte en PDF et en Word (registre complet, sans les filtres de la page) : informations de l'étude (méthode, statut, validation, seuil, périmètre), synthèse par niveau, puis chaque risque (gravité, vraisemblance, niveau, traitement et justification, propriétaire, résiduel et justification). Une étude non validée porte la mention « document de travail ».
+- CA2 : une version **validée** de la SoA s'exporte en PDF et en Word, avec la date, l'auteur, le commentaire de validation et l'empreinte SHA-256. L'empreinte est recalculée à chaque export : un contenu altéré n'est pas exporté. Seule l'annexe A y figure ; aucun texte de la norme (RM-PI-1).
+- CA3 : l'export est réservé aux rôles ayant la permission « exporter les livrables » (RSSI, risk manager, lecteur) ; données de l'organisation courante seulement.
+- CA4 : chaque export est tracé au journal d'audit (livrable, format, auteur) ; le fichier est produit en mémoire, téléchargé sans mise en cache.
+- CA5 : chaque page indique l'organisation, la date et l'auteur de l'export, et sa numérotation (« page n / total »).
+
 ## 10. Questions ouvertes
 
 1. Échéance de la première version présentable.
