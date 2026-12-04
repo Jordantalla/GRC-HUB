@@ -20,13 +20,13 @@
                     <div class="filters-actions"><button type="submit" class="btn">{% translate "Afficher" %}</button></div>
                 </form>
             {% endif %}
-            <p>{% translate "Étude :" %} <a href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">{{ study }}</a> {% blocktranslate with total=risks.total total2=risks.total|pluralize threshold=risks.threshold %}— {{ total }} risque{{ total2 }} au registre ; seuil d'acceptation : {{ threshold }}.{% endblocktranslate %}</p>
+            <p>{% translate "Étude :" %} <a href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">{{ study }}</a> {% blocktranslate with threshold=risks.threshold count total=risks.total %}— {{ total }} risque au registre ; seuil d'acceptation : {{ threshold }}.{% plural %}— {{ total }} risques au registre ; seuil d'acceptation : {{ threshold }}.{% endblocktranslate %}</p>
             {% if risks.total %}
                 <div class="risk-maps risk-maps-compact">
                     {% include "risk_core/_risk_map.html" with rows=risks.initial_map caption=_("Risques initiaux (avant traitement)") %}
                     {% include "risk_core/_risk_map.html" with rows=risks.residual_map caption=_("Risques résiduels (après traitement)") %}
                 </div>
-                {% if risks.not_reassessed %}<p class="small muted">{% blocktranslate with not_reassessed=risks.not_reassessed not_reassessed2=risks.not_reassessed|pluralize %}* Risque sans évaluation résiduelle : placé à son niveau initial ({{ not_reassessed }} risque{{ not_reassessed2 }}).{% endblocktranslate %}</p>{% endif %}
+                {% if risks.not_reassessed %}<p class="small muted">{% blocktranslate count not_reassessed=risks.not_reassessed %}* Risque sans évaluation résiduelle : placé à son niveau initial ({{ not_reassessed }} risque).{% plural %}* Risque sans évaluation résiduelle : placé à son niveau initial ({{ not_reassessed }} risques).{% endblocktranslate %}</p>{% endif %}
 
                 <div class="table-wrapper"><table class="dashboard-table">
                     <caption>{% translate "Nombre de risques par niveau, avant et après traitement" %}</caption>
@@ -61,7 +61,7 @@
             <h3>{% translate "Mesures en retard" %}</h3>
             {% if treatment.overdue %}
                 <ul>{% for measure in treatment.overdue %}
-                    <li><a href="{% url 'treatment:detail' org_id=organization.id measure_id=measure.id %}">{{ measure }}</a> — {{ measure.owner.user.get_full_name }} <span class="badge badge-danger">{% blocktranslate with overdue_days=measure.overdue_days overdue_days2=measure.overdue_days|pluralize %}En retard de {{ overdue_days }} jour{{ overdue_days2 }}{% endblocktranslate %}</span></li>
+                    <li><a href="{% url 'treatment:detail' org_id=organization.id measure_id=measure.id %}">{{ measure }}</a> — {{ measure.owner.user.get_full_name }} <span class="badge badge-danger">{% blocktranslate count overdue_days=measure.overdue_days %}En retard de {{ overdue_days }} jour{% plural %}En retard de {{ overdue_days }} jours{% endblocktranslate %}</span></li>
                 {% endfor %}</ul>
                 {% if treatment.overdue_count > treatment.overdue|length %}<p><a href="{% url 'treatment:plan' org_id=organization.id %}?overdue=on">{% blocktranslate with overdue_count=treatment.overdue_count %}Voir les {{ overdue_count }} mesures en retard{% endblocktranslate %}</a></p>{% endif %}
             {% else %}

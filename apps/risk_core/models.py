@@ -144,7 +144,7 @@ class RatingScaleSet(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"Échelles — {self.study}"
+        return _("Échelles — %(study)s") % {"study": self.study}
 
     def risk_level(self, gravity: int, likelihood: int) -> RiskLevel:
         return scales.risk_level(self.matrix, gravity, likelihood)

@@ -31,7 +31,7 @@
                 {% if filtered %}<a class="btn btn-ghost" href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">{% translate "Réinitialiser" %}</a>{% endif %}
             </div>
         </form>
-        <p role="status">{% blocktranslate with risks=risks|length risks2=risks|length|pluralize total=total %}{{ risks }} risque{{ risks2 }} affiché{{ risks2 }} sur {{ total }}.{% endblocktranslate %}</p>
+        <p role="status">{% blocktranslate with total=total count risks=risks|length %}{{ risks }} risque affiché sur {{ total }}.{% plural %}{{ risks }} risques affichés sur {{ total }}.{% endblocktranslate %}</p>
     {% endif %}
 
     {% if risks %}
@@ -62,6 +62,10 @@
 
     <p class="form-actions">
         <a class="btn" href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{% translate "← Retour à l'étude" %}</a>
+        {% if study.method == "MEHARI" %}
+        <a class="btn" href="{% url 'mehari:scenarios' org_id=organization.id study_id=study.id %}">{% translate "Scénarios MEHARI" %}</a>
+        {% else %}
         <a class="btn" href="{% url 'ebios:workshop5' org_id=organization.id study_id=study.id %}">{% translate "Atelier 5 — Traitement" %}</a>
+        {% endif %}
     </p>
 {% endblock %}

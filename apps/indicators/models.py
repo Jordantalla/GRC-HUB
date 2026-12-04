@@ -56,7 +56,7 @@ class IndicatorSnapshot(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"Relevé de {self.period:%m/%Y}"
+        return _("Relevé de %(period)s") % {"period": f"{self.period:%m/%Y}"}
 
     def save(self, *args, **kwargs):
         if not self._state.adding:

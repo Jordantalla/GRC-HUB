@@ -162,7 +162,8 @@ class AuditEvent(models.Model):
         indexes = [models.Index(fields=["organization", "-sequence"])]
 
     def __str__(self) -> str:
-        return f"#{self.sequence} {self.get_action_display()} — {self.actor_email or 'système'}"
+        actor = self.actor_email or _("système")
+        return f"#{self.sequence} {self.get_action_display()} — {actor}"
 
     # --- Immuabilité au niveau du code ---
     def save(self, *args, **kwargs):

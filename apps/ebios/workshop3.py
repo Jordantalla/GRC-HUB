@@ -7,6 +7,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from apps.risk_core.models import RiskStudy
 
@@ -77,6 +78,17 @@ def assess(stakeholder: Stakeholder, danger, control) -> Assessment:
 
 RADAR_MARGIN = 75
 
+# Libellés courts des secteurs du radar : le libellé complet de la catégorie déborderait de
+# la figure. Ils sont traduits, contrairement à un découpage du texte français.
+SECTOR_LABELS = {
+    StakeholderCategory.CLIENT: gettext_lazy("Client"),
+    StakeholderCategory.PARTNER: gettext_lazy("Partenaire"),
+    StakeholderCategory.PROVIDER: gettext_lazy("Prestataire"),
+    StakeholderCategory.SUBSIDIARY: gettext_lazy("Entité interne"),
+    StakeholderCategory.AUTHORITY: gettext_lazy("Autorité"),
+    StakeholderCategory.OTHER: gettext_lazy("Autre"),
+}
+
 
 def build_radar(stakeholders: list[Stakeholder], danger, control) -> dict:
     """
@@ -106,7 +118,7 @@ def build_radar(stakeholders: list[Stakeholder], danger, control) -> dict:
     labels = []
     for sector, category in enumerate(categories):
         x, y, anchor = threat.sector_label_position(sector, sectors)
-        labels.append({"x": x, "y": y, "anchor": anchor, "text": category.label.split(" ou ")[0]})
+        labels.append({"x": x, "y": y, "anchor": anchor, "text": str(SECTOR_LABELS[category])})
     return {
         "center": threat.RADAR_CENTER,
         "outer": threat.RADAR_RADIUS,

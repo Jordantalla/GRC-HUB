@@ -146,6 +146,6 @@
             <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucune preuve jointe." %}</p></div>
         {% endif %}
     {% else %}
-        <p class="muted">{% blocktranslate with evidence_total=evidence_total evidence_total2=evidence_total|pluralize %}{{ evidence_total }} preuve{{ evidence_total2 }} jointe{{ evidence_total2 }}. Leur consultation est réservée au RSSI, aux auditeurs et aux risk managers.{% endblocktranslate %}</p>
+        <p class="muted">{% blocktranslate count evidence_total=evidence_total %}{{ evidence_total }} preuve jointe. Leur consultation est réservée au RSSI, aux auditeurs et aux risk managers.{% plural %}{{ evidence_total }} preuves jointes. Leur consultation est réservée au RSSI, aux auditeurs et aux risk managers.{% endblocktranslate %}</p>
     {% endif %}
 {% endblock %}

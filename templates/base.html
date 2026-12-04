@@ -25,7 +25,7 @@
     <a class="skip-link" href="#contenu">{% translate "Aller au contenu principal" %}</a>
 
     <header class="topbar">
-        <a class="brand" href="{% url 'home' %}">{% translate "Plateforme" %} <strong>GRC</strong></a>
+        <a class="brand" href="{% url 'home' %}">{% blocktranslate trimmed %}Plateforme <strong>GRC</strong>{% endblocktranslate %}</a>
         <div class="topbar-end">
         {# Sélecteur de langue : POST + jeton CSRF ; propose l'autre langue, nommée dans sa langue (lang). #}
         <form method="post" action="{% url 'set_language' %}" class="inline-form lang-switch">

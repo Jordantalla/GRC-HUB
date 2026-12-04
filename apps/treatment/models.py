@@ -172,7 +172,10 @@ class RiskAcceptance(models.Model):
         indexes = [models.Index(fields=["risk", "-accepted_at"])]
 
     def __str__(self) -> str:
-        return f"Acceptation de {self.risk.reference} du {self.accepted_at:%d/%m/%Y}"
+        return _("Acceptation de %(ref)s du %(date)s") % {
+            "ref": self.risk.reference,
+            "date": f"{self.accepted_at:%d/%m/%Y}",
+        }
 
     def save(self, *args, **kwargs):
         if not self._state.adding:

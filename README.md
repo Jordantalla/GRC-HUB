@@ -38,6 +38,7 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 14 | Livrables (V3, suite) : rapport de campagne d'audit (permission dédiée, ouverte à l'auditeur ; preuves listées selon les droits) et plan de traitement des risques, en PDF et en Word | ✅ Fait |
 | 15 | Pilotage (V3) : revue périodique des études de référence (ISO/IEC 27001 §8.2, ISO/IEC 27005 §10) : compte rendu en ajout seul avec instantané du registre, échéance et état (à jour, à prévoir, en retard), acceptations à réexaminer, échéancier au tableau de bord | ✅ Fait |
 | 16 | Indicateurs de pilotage (V3, ISO/IEC 27001 §9.1) : dix indicateurs (risques, traitement, conformité, audits, revues) avec leur formule, relevé mensuel figé (bouton ou commande `capture_indicators`), évolution qualifiée depuis le dernier relevé | ✅ Fait |
+| 17 | Interface en anglais (V3) : textes marqués pour la traduction (17b), catalogue anglais complet et compilé, pluriels et nombres selon la langue, sélecteur de langue et préférence enregistrée dans le compte ; journal d'audit et preuves conservés en français (langue de référence) | ✅ Fait (17d, livrables PDF et Word en anglais, à venir) |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 et §9 | |
 
 ## Documentation
@@ -135,6 +136,19 @@ bandit -c pyproject.toml -r apps config   # analyse de sécurité du code
 pip-audit -r requirements.txt    # vulnérabilités connues des dépendances
 python manage.py verify_audit_log # intégrité du journal d'audit
 ```
+
+### Traductions
+
+Le catalogue anglais compilé (`locale/en/LC_MESSAGES/django.mo`) est versionné :
+l'interface fonctionne en anglais sans outil supplémentaire. Pour **modifier** les
+traductions, installez GNU gettext (`winget install --id mlocati.GetText -e`), puis :
+
+```powershell
+python manage.py makemessages -l en --ignore=.venv --ignore=node_modules --ignore=docs --ignore=*/tests/* --ignore=tests/* --no-obsolete --add-location=file
+python manage.py compilemessages --ignore=.venv
+```
+
+Démarche détaillée : [`docs/apprentissage/27-traduction-interface.md`](docs/apprentissage/27-traduction-interface.md).
 
 ## Sécurité — points clés
 

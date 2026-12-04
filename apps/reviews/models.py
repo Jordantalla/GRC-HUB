@@ -75,7 +75,10 @@ class StudyReview(models.Model):
         indexes = [models.Index(fields=["study", "-review_date"])]
 
     def __str__(self) -> str:
-        return f"Revue du {self.review_date:%d/%m/%Y} — {self.study}"
+        return _("Revue du %(date)s — %(study)s") % {
+            "date": f"{self.review_date:%d/%m/%Y}",
+            "study": self.study,
+        }
 
     def save(self, *args, **kwargs):
         if not self._state.adding:

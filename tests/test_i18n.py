@@ -1,16 +1,23 @@
 """
-Traduction de l'interface (étape 17b) : textes marqués, langue de référence des preuves.
+Traduction de l'interface (étapes 17b et 17c) : textes marqués, catalogue anglais,
+langue de référence des preuves.
 
-Les catalogues anglais (.po/.mo) n'existent pas encore : chaque test injecte un
-mini-catalogue en mémoire. Si le texte n'était pas marqué pour la traduction, ou si une
-preuve dépendait de la langue de l'utilisateur, le test échouerait.
+Les premiers tests injectent un mini-catalogue en mémoire (fixture `english`) : ils
+vérifient le MARQUAGE des textes, indépendamment du contenu du catalogue. Les tests de
+l'étape 17c utilisent le vrai catalogue compilé (locale/en/LC_MESSAGES/django.mo).
 """
 
+import re
+from decimal import Decimal
+from fractions import Fraction
+from pathlib import Path
+
 import pytest
+from django.conf import settings
 from django.test import Client
 from django.urls import reverse
 from django.utils import translation
-from django.utils.translation import trans_real
+from django.utils.translation import gettext, ngettext, trans_real
 
 from apps.audit_log.models import AuditAction, AuditEvent
 from apps.organizations import services as org_services
@@ -99,3 +106,63 @@ def test_message_de_succes_traduit(english, org_a):
     form["next_review_date"] = values["next_review_date"].isoformat()
     page = client.post(url, form, follow=True).content.decode()
     assert "Review of" in page and "Next review on" in page
+
+
+# --- Étape 17c : catalogue anglais réel -------------------------------------------- #
+
+PO_FILE = Path(settings.BASE_DIR) / "locale" / "en" / "LC_MESSAGES" / "django.po"
+
+
+def test_catalogue_anglais_compile_et_charge():
+    """Le .mo est présent et chargé : sans lui, l'anglais retomberait sur le français."""
+    with translation.override("en"):
+        assert gettext("Plan de traitement") == "Treatment plan"
+        assert gettext("Déclaration d'applicabilité") == "Statement of applicability"
+
+
+def test_pluriels_anglais():
+    singular, plural = "%(shown)s exigence affichée.", "%(shown)s exigences affichées."
+    with translation.override("en"):
+        assert ngettext(singular, plural, 1) % {"shown": 1} == "1 requirement shown."
+        assert ngettext(singular, plural, 3) % {"shown": 3} == "3 requirements shown."
+    with translation.override("fr"):
+        assert ngettext(singular, plural, 3) % {"shown": 3} == "3 exigences affichées."
+
+
+def test_meme_mot_deux_sens_selon_le_contexte():
+    """« Conformité » : le module (Compliance) n'est pas le type de constat (Conformity)."""
+    from apps.audits.models import FindingType
+
+    with translation.override("en"):
+        assert gettext("Conformité") == "Compliance"
+        assert str(FindingType.CONFORMITY.label) == "Conformity"
+
+
+def test_nombres_au_format_de_la_langue():
+    from apps.compliance.rates import format_rate
+    from apps.ebios.threat import format_level
+    from apps.i18n import percent_text
+
+    with translation.override("fr"):
+        assert format_rate(Fraction(5, 8)) == "62,5 %"
+        assert format_level(Fraction(9, 4)) == "2,25"
+    with translation.override("en"):
+        assert format_rate(Fraction(5, 8)) == "62.5%"
+        assert format_level(Fraction(9, 4)) == "2.25"
+        assert percent_text(Decimal(100)) == "100%"
+
+
+def test_catalogue_complet_et_sans_traduction_floue():
+    """Chaque texte marqué a une traduction anglaise (relancer makemessages puis traduire)."""
+    text = PO_FILE.read_text(encoding="utf-8")
+    entries = text.split("\n\n")[1:]  # la première entrée est l'en-tête
+    untranslated = [
+        entry.splitlines()[-2:]
+        for entry in entries
+        if re.search(r'^msgstr(\[\d\])? ""$', entry, re.M)
+        and not re.search(r'^msgstr(\[\d\])? ""\n"', entry, re.M)
+    ]
+    fuzzy = [entry for entry in entries if "#, fuzzy" in entry]
+    assert len(entries) > 1500
+    assert not untranslated, untranslated[:5]
+    assert not fuzzy, fuzzy[:3]

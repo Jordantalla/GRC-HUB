@@ -21,7 +21,7 @@
                 {% if filtered %}<a class="btn btn-ghost" href="{% url 'treatment:acceptances' org_id=organization.id %}">{% translate "Réinitialiser" %}</a>{% endif %}
             </div>
         </form>
-        <p role="status">{% blocktranslate with risks=risks|length risks2=risks|length|pluralize total=total %}{{ risks }} risque{{ risks2 }} affiché{{ risks2 }} sur {{ total }}.{% endblocktranslate %}</p>
+        <p role="status">{% blocktranslate with total=total count risks=risks|length %}{{ risks }} risque affiché sur {{ total }}.{% plural %}{{ risks }} risques affichés sur {{ total }}.{% endblocktranslate %}</p>
     {% endif %}
 
     {% if risks %}

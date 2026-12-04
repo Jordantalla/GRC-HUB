@@ -504,7 +504,10 @@ class ThreatThresholds(OrganizationScopedModel):
         ]
 
     def __str__(self) -> str:
-        return f"Seuils : danger ≥ {self.danger}, contrôle ≥ {self.control}"
+        return _("Seuils : danger ≥ %(danger)s, contrôle ≥ %(control)s") % {
+            "danger": self.danger,
+            "control": self.control,
+        }
 
 
 # =========================================================================== #

@@ -36,7 +36,7 @@
                 {% if filtered %}<a class="btn btn-ghost" href="{% url 'treatment:plan' org_id=organization.id %}">{% translate "Réinitialiser" %}</a>{% endif %}
             </div>
         </form>
-        <p role="status">{% blocktranslate with measures=measures|length measures2=measures|length|pluralize %}{{ measures }} mesure{{ measures2 }} affichée{{ measures2 }}{% endblocktranslate %}{% if archived %} {% translate "(archivées)" %}{% endif %}.</p>
+        <p role="status">{% blocktranslate count measures=measures|length %}{{ measures }} mesure affichée{% plural %}{{ measures }} mesures affichées{% endblocktranslate %}{% if archived %} {% translate "(archivées)" %}{% endif %}.</p>
     {% endif %}
 
     {% if measures %}

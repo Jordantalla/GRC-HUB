@@ -100,7 +100,7 @@
                 <td class="prewrap">{{ item.gaps|default:"—" }}</td>
                 <td>{% if item.compliance %}<a href="{% url 'compliance:detail' org_id=organization.id assessment_id=item.assessment_id %}">{{ item.assessment.name }}</a>{% if item.assessment.is_archived %} <span class="muted">{% translate "(archivée)" %}</span>{% endif %}
                     <br><span class="small">{% blocktranslate with rate_text=item.rate_text assessed=item.compliance.assessed total=item.compliance.total %}Taux : {{ rate_text }} — {{ assessed }} / {{ total }} évaluées{% endblocktranslate %}</span>
-                    <br><span class="small">{% if item.gap_count %}{% blocktranslate with gap_count=item.gap_count gap_count2=item.gap_count|pluralize %}{{ gap_count }} exigence{{ gap_count2 }} en écart{% endblocktranslate %}{% else %}{% translate "Aucun écart constaté" %}{% endif %}</span>
+                    <br><span class="small">{% if item.gap_count %}{% blocktranslate count gap_count=item.gap_count %}{{ gap_count }} exigence en écart{% plural %}{{ gap_count }} exigences en écart{% endblocktranslate %}{% else %}{% translate "Aucun écart constaté" %}{% endif %}</span>
                 {% else %}<span class="muted">{% translate "Non reliée" %}</span>{% endif %}</td>
                 <td>{% include "ebios/_row_actions.html" with slug="socle" %}</td>
             </tr>{% endfor %}</tbody>

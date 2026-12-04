@@ -24,7 +24,7 @@
                 <td class="nowrap">{{ campaign.planned_start|date:"d/m/Y" }} → {{ campaign.planned_end|date:"d/m/Y" }}</td>
                 <td>{{ campaign.lead_auditor.user }}</td>
                 <td>{% include "audits/_campaign_status.html" %}</td>
-                <td class="nowrap">{{ campaign.finding_count }}{% if campaign.nc_count %} <span class="small">{% blocktranslate with nc_count=campaign.nc_count nc_count2=campaign.nc_count|pluralize %}(dont {{ nc_count }} non-conformité{{ nc_count2 }}){% endblocktranslate %}</span>{% endif %}</td>
+                <td class="nowrap">{{ campaign.finding_count }}{% if campaign.nc_count %} <span class="small">{% blocktranslate count nc_count=campaign.nc_count %}(dont {{ nc_count }} non-conformité){% plural %}(dont {{ nc_count }} non-conformités){% endblocktranslate %}</span>{% endif %}</td>
             </tr>{% endfor %}</tbody>
         </table></div>
     {% elif archived %}

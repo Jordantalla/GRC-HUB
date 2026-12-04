@@ -33,11 +33,11 @@
                 <div class="filters-actions"><button type="submit" class="btn">{% translate "Comparer" %}</button></div>
             </form>
             {% if compare %}
-                <p role="status">{% blocktranslate with pending_suggestions=pending_suggestions pending_suggestions2=pending_suggestions|pluralize pending_suggestions3=pending_suggestions|pluralize:"peut,peuvent" compare=compare %}{{ pending_suggestions }} exigence{{ pending_suggestions2 }} non évaluée{{ pending_suggestions2 }} {{ pending_suggestions3 }} reprendre le statut suggéré par « {{ compare }} ».{% endblocktranslate %}</p>
+                <p role="status">{% blocktranslate with compare=compare count pending_suggestions=pending_suggestions %}{{ pending_suggestions }} exigence non évaluée peut reprendre le statut suggéré par « {{ compare }} ».{% plural %}{{ pending_suggestions }} exigences non évaluées peuvent reprendre le statut suggéré par « {{ compare }} ».{% endblocktranslate %}</p>
                 {% if can.compliance_edit and not assessment.is_archived and pending_suggestions %}
                     <form method="post" action="{% url 'compliance:apply_suggestions' org_id=organization.id assessment_id=assessment.id %}" class="inline-form">
                         {% csrf_token %}<input type="hidden" name="source" value="{{ compare.id }}">
-                        <button type="submit" class="btn btn-primary">{% blocktranslate with pending_suggestions=pending_suggestions|pluralize:"la suggestion,les suggestions" pending_suggestions2=pending_suggestions %}Reprendre {{ pending_suggestions }} ({{ pending_suggestions2 }}){% endblocktranslate %}</button>
+                        <button type="submit" class="btn btn-primary">{% blocktranslate count pending_suggestions=pending_suggestions %}Reprendre la suggestion ({{ pending_suggestions }}){% plural %}Reprendre les suggestions ({{ pending_suggestions }}){% endblocktranslate %}</button>
                     </form>
                     <p class="muted small">{% translate "Seules les exigences encore non évaluées sont concernées : une évaluation déjà saisie n'est jamais écrasée. Chaque reprise est tracée au journal d'audit." %}</p>
                 {% endif %}
@@ -69,7 +69,7 @@
             {% if filtered %}<a class="btn btn-ghost" href="{% url 'compliance:detail' org_id=organization.id assessment_id=assessment.id %}{% if compare %}?comparer={{ compare.id }}{% endif %}">{% translate "Réinitialiser" %}</a>{% endif %}
         </div>
     </form>
-    <p role="status">{% blocktranslate with shown=shown shown2=shown|pluralize %}{{ shown }} exigence{{ shown2 }} affichée{{ shown2 }}.{% endblocktranslate %}</p>
+    <p role="status">{% blocktranslate count shown=shown %}{{ shown }} exigence affichée.{% plural %}{{ shown }} exigences affichées.{% endblocktranslate %}</p>
 
     {% for theme in themes %}{% if theme.items %}
         <h3>{{ theme.theme.ref }} — {{ theme.theme.title }} <span class="muted small">({{ theme.rate_text }})</span>{% if theme.theme.mandatory %} <span class="badge">{% translate "Obligatoire" %}</span>{% endif %}</h3>

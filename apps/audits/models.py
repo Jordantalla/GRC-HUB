@@ -15,6 +15,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 
 from apps.organizations.models import OrganizationScopedModel
 
@@ -36,7 +37,7 @@ class FindingType(models.TextChoices):
     MINOR_NC = "MINOR_NC", _("Non-conformité mineure")
     OBSERVATION = "OBSERVATION", _("Observation")
     IMPROVEMENT = "IMPROVEMENT", _("Piste d'amélioration")
-    CONFORMITY = "CONFORMITY", _("Conformité")
+    CONFORMITY = "CONFORMITY", pgettext_lazy("type de constat", "Conformité")
 
 
 NC_TYPES = (FindingType.MAJOR_NC, FindingType.MINOR_NC)

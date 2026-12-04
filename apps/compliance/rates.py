@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
 
+from apps.i18n import percent_text
+
 from .models import ComplianceStatus
 
 WEIGHTS = {
@@ -53,7 +55,7 @@ def summarize(statuses) -> Summary:
 
 
 def format_rate(rate: Fraction | None) -> str:
-    """« 62,5 % » (une décimale, à la française) ; « — » sans exigence applicable."""
+    """« 62,5 % » (fr), « 62.5% » (en), une décimale ; « — » sans exigence applicable."""
     if rate is None:
         return "—"
     percent = rate * 100
@@ -61,7 +63,6 @@ def format_rate(rate: Fraction | None) -> str:
     value = (Decimal(percent.numerator) / Decimal(percent.denominator)).quantize(
         Decimal("0.1"), rounding=ROUND_HALF_UP
     )
-    text = f"{value:f}"
-    if text.endswith(".0"):
-        text = text[:-2]
-    return text.replace(".", ",") + " %"
+    if value == value.to_integral_value():
+        value = value.quantize(Decimal(1))
+    return percent_text(value)

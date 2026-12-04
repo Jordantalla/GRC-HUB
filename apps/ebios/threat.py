@@ -17,6 +17,7 @@ from fractions import Fraction
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from apps.i18n import decimal_text
 from apps.risk_core.scales import LEVEL_COUNT
 
 # Seuils par défaut de la cartographie de menace. VALEURS INDICATIVES, choix de
@@ -132,8 +133,8 @@ def zone(level: Fraction, danger, control) -> str:
 
 
 def format_level(level: Fraction) -> str:
-    """Affichage à 2 décimales, à la française : 2,25."""
-    return f"{float(level):.2f}".replace(".", ",")
+    """Affichage à 2 décimales dans la langue active : « 2,25 » (fr), « 2.25 » (en)."""
+    return decimal_text(Decimal(f"{float(level):.2f}"), 2)
 
 
 # --------------------------------------------------------------------------- #

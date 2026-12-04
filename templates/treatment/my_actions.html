@@ -8,7 +8,7 @@
 
     {% if overdue %}
         <h2>{% translate "En retard" %}</h2>
-        <div class="alert alert-warning" role="status"><p><span class="alert-label">{% translate "Attention :" %}</span> {% blocktranslate with overdue=overdue|length overdue2=overdue|length|pluralize overdue3=overdue|length|pluralize:"a,ont" overdue4=overdue|length|pluralize:"son,leur" %}{{ overdue }} action{{ overdue2 }} {{ overdue3 }} dépassé {{ overdue4 }} échéance.{% endblocktranslate %}</p></div>
+        <div class="alert alert-warning" role="status"><p><span class="alert-label">{% translate "Attention :" %}</span> {% blocktranslate count overdue=overdue|length %}{{ overdue }} action a dépassé son échéance.{% plural %}{{ overdue }} actions ont dépassé leur échéance.{% endblocktranslate %}</p></div>
         {% include "treatment/_measure_table.html" with measures=overdue caption=_("Mes actions en retard") hide_owner=True %}
     {% endif %}
     <h2>{% translate "À réaliser" %}</h2>

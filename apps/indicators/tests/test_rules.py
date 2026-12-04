@@ -46,7 +46,7 @@ def test_ratio_sans_denominateur():
     [
         (OVERDUE, None, "Non disponible"),
         (OVERDUE, 3, "3"),
-        (COMPLETION, 62.5, "62,5 %"),
+        (COMPLETION, 62.5, "62,5 %"),  # espace insécable avant %
         (COMPLETION, None, "Non disponible"),
     ],
 )

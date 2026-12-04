@@ -2,10 +2,13 @@
 
 import datetime
 from dataclasses import dataclass
+from decimal import Decimal
 from fractions import Fraction
 
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
+
+from apps.i18n import decimal_text, percent_text
 
 from .definitions import HIGHER_IS_BETTER, PERCENT, Indicator
 
@@ -30,7 +33,7 @@ def display(indicator: Indicator, value) -> str:
     if value is None:
         return _("Non disponible")
     if indicator.unit == PERCENT:
-        return f"{value:.1f} %".replace(".", ",")
+        return percent_text(Decimal(f"{value:.1f}"), 1)
     return str(value)
 
 
@@ -75,5 +78,6 @@ def format_delta(indicator: Indicator, delta) -> str:
     sign = "+" if delta > 0 else ("−" if delta < 0 else "")
     value = abs(delta)
     if indicator.unit == PERCENT:
-        return f"{sign}{value:.1f} pt".replace(".", ",")
+        points = decimal_text(Decimal(f"{value:.1f}"), 1)
+        return _("%(sign)s%(value)s pt") % {"sign": sign, "value": points}
     return f"{sign}{value}"

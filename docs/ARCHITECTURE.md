@@ -632,3 +632,22 @@ Exigence : EF-91 (RM-15). Guide : `docs/apprentissage/26-indicateurs-pilotage.md
 | Concurrence | Point de sauvegarde autour de la création ; l'unicité refuse un second relevé simultané | Deux clics au même moment ne créent pas deux relevés et ne cassent pas la transaction. |
 | Démonstration | Un relevé réel du mois, par le RSSI, en fin de chargement | Pas d'historique inventé : les relevés suivants s'ajoutent mois après mois. |
 | Évolution | Comparaison au dernier relevé, qualifiée selon le sens souhaité, en texte (« Évolution favorable ») et en couleur | WCAG 1.4.1 : l'information ne passe pas par la seule couleur. |
+
+### Étape 17 — interface en anglais (2026-12-04)
+
+Exigences : ENF-Q-3 (écart E3 des recettes V1 et V2), périmètre V3. Guide :
+`docs/apprentissage/27-traduction-interface.md`.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Choix de la langue | Sélecteur dans l'en-tête ; préférence enregistrée dans le compte (`User.language`), cookie avant connexion | Décision de l'utilisateur : la langue suit la personne, pas le poste. |
+| Périmètre traduit | Interface (gabarits, messages, formulaires, libellés de modèles) ; livrables PDF et Word à l'étape 17d | Décision de l'utilisateur. |
+| Non traduit | Données saisies, contenu de démonstration, intitulés des référentiels | On ne traduit pas ce qu'un humain a écrit ; les intitulés ISO sont des reformulations de l'auteur (RM-PI-1). |
+| Langue des preuves | `apps/i18n.reference_language()` impose le français pour le journal d'audit chaîné, les instantanés de revue et les textes générés en base | Une preuve ne dépend pas de la personne qui agit ; le registre reste cohérent et cherchable. La SoA enregistre des codes : son empreinte ne dépend pas de la langue. |
+| Clés du catalogue | Le français reste la langue source (`msgid`) | Pas de réécriture du code existant ; une traduction manquante retombe sur le français. |
+| Pluriels | `{% blocktranslate count %}` au lieu de `|pluralize` | `pluralize:"peut,peuvent"` mettait des mots français dans le gabarit, intraduisibles. |
+| Homonymes | `pgettext` : « Conformité » module (*Compliance*) ≠ type de constat (*Conformity*) ; accords masculin/féminin EBIOS | Une clé ne peut avoir qu'une traduction. |
+| Nombres | `decimal_text` / `percent_text` (`number_format` de Django) à la place des virgules écrites à la main | « 1,00 » s'affichait en anglais ; l'espace avant « % » devient insécable partout (typographie française). |
+| Catalogue | `.po` et `.mo` versionnés ; anglais britannique (*organisation*, *CISO* pour RSSI, vocabulaire EBIOS RM de l'ANSSI en anglais) | L'application tourne en anglais sans installer gettext ; seul le traducteur en a besoin. |
+| Garde-fou | Test de complétude du `.po` (aucune entrée vide ni floue) ; `msgfmt --check` sur les variables | Un texte ajouté sans traduction est signalé par la suite de tests. |
+| Défauts corrigés au passage | Lien « Atelier 5 » du registre d'une étude MEHARI (page 404, depuis l'étape 12) ; libellés courts du radar (découpage sur « ou » propre au français) ; « N° » et `__str__` de modèles non marqués | Trouvés par l'exploration automatique des 240 pages en anglais. |

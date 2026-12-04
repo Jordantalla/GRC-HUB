@@ -107,6 +107,14 @@ class TestCloisonnement:
         url = reverse("ebios:item_create", kwargs={**kwargs, "kind": "missions"})
         assert client.post(url, {"name": "Mission"}).status_code == 404
 
+    def test_le_registre_mehari_ne_renvoie_pas_vers_l_atelier_5(self, client, org_a, study):
+        """Le registre d'une étude MEHARI renvoie vers ses scénarios, pas vers une page 404."""
+        login(client, org_a, Role.READER)
+        kwargs = {"org_id": study.organization_id, "study_id": study.id}
+        page = client.get(reverse("risk_core:register", kwargs=kwargs)).content.decode()
+        assert reverse("ebios:workshop5", kwargs=kwargs) not in page
+        assert m_url(study) in page
+
 
 class TestDroits:
     @pytest.mark.parametrize("role", [Role.READER, Role.AUDITOR])
