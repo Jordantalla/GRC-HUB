@@ -77,6 +77,7 @@ différents dans deux organisations).
 | Valider une étude de risques (la figer) | ✅ | — | — | — |
 | Valider la SoA | ✅ | — | — | — |
 | Exporter les livrables | ✅ | ✅ | — | ✅ |
+| Exporter le rapport d'une campagne d'audit (V3, EF-81 ; l'auditeur aussi) | ✅ | ✅ | — | ✅ |
 | Consulter le journal d'audit de l'organisation | ✅ | — | — | — |
 
 Principe : **refus par défaut** ; toute action non listée est interdite.
@@ -353,6 +354,18 @@ ateliers (la méthode est itérative).
 - CA3 : l'export est réservé aux rôles ayant la permission « exporter les livrables » (RSSI, risk manager, lecteur) ; données de l'organisation courante seulement.
 - CA4 : chaque export est tracé au journal d'audit (livrable, format, auteur) ; le fichier est produit en mémoire, téléchargé sans mise en cache.
 - CA5 : chaque page indique l'organisation, la date et l'auteur de l'export, et sa numérotation (« page n / total »).
+
+**EF-81 — Rapport de campagne d'audit (PDF et Word)** *(V3, étape 14)*
+- CA1 : le rapport reprend, dans l'ordre de l'ISO 19011 : informations de la campagne (type, statut, dates, auditeur responsable, évaluation auditée), périmètre, objectifs, synthèse par type de constat, conclusion, constats (type, intitulé, critère d'audit, description), suivi des non-conformités (statut, cause, actions correctives avec leur statut actuel, vérification de l'efficacité) et preuves. Les constats archivés n'y figurent pas.
+- CA2 : une campagne non clôturée porte la mention « document de travail ».
+- CA3 : la liste des preuves (intitulé, constat, fichier, date, empreinte SHA-256) n'apparaît que pour les rôles autorisés à les télécharger ; les autres n'en voient que le nombre, comme sur la page de la campagne.
+- CA4 : permission **dédiée** « exporter le rapport d'audit » : RSSI, risk manager, auditeur, lecteur. L'auditeur n'obtient pas pour autant les autres livrables (décision de l'utilisateur, étape 14 : moindre privilège).
+- CA5 : mêmes garanties qu'EF-80 CA4 et CA5 (traçabilité, absence de cache, pagination, cloisonnement).
+
+**EF-82 — Plan de traitement des risques (PDF et Word)** *(V3, étape 14)*
+- CA1 : le plan exporté contient toutes les mesures non archivées de l'organisation (sans les filtres de la page) : type, responsable, échéance et retard, statut (justification d'un abandon), avancement, coût estimé, risques couverts (un risque retiré du registre est signalé).
+- CA2 : en tête, la date de situation, le nombre de mesures ouvertes et en retard, le coût estimé total et la répartition par statut.
+- CA3 : permission « exporter les livrables » (RSSI, risk manager, lecteur) ; mêmes garanties qu'EF-80 CA4 et CA5.
 
 ## 10. Questions ouvertes
 

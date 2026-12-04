@@ -15,12 +15,16 @@ from django.views import View
 
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
+from apps.audits import selectors as audit_selectors
+from apps.audits.views import CampaignMixin
 from apps.compliance import selectors as compliance_selectors
 from apps.compliance import soa
 from apps.compliance.views import SoAMixin
-from apps.organizations.permissions import Perm
+from apps.organizations.access import OrganizationAccessMixin
+from apps.organizations.permissions import Perm, role_has_permission
 from apps.risk_core import selectors as risk_selectors
 from apps.risk_core.views import StudyMixin
+from apps.treatment import selectors as treatment_selectors
 
 from . import deliverables
 from .pdf import render_pdf
@@ -119,3 +123,44 @@ class SoAVersionExportView(_DeliverableMixin, SoAMixin, View):
             generated_at=timezone.localtime(),
         )
         return self.respond(document, version)
+
+
+class AuditReportExportView(_DeliverableMixin, CampaignMixin, View):
+    """Rapport de campagne (EF-81) : permission dédiée, ouverte à l'auditeur."""
+
+    required_permission = Perm.AUDITS_REPORT_EXPORT
+    label = "Rapport d'audit"
+
+    def get(self, request, *args, **kwargs):
+        campaign = self.get_campaign()
+        self.get_format()
+        # Liste des preuves (noms de fichiers) : seulement pour qui peut les télécharger,
+        # comme sur la page de la campagne. Les autres n'en voient que le nombre.
+        can_see_evidence = role_has_permission(self.membership.role, Perm.AUDITS_EVIDENCE_DOWNLOAD)
+        document = deliverables.audit_report(
+            campaign=campaign,
+            findings=audit_selectors.findings_of(campaign).prefetch_related("measures"),
+            evidence=list(audit_selectors.evidence_of(campaign)) if can_see_evidence else None,
+            evidence_total=audit_selectors.evidence_count(campaign),
+            generated_by=self.author(),
+            generated_at=timezone.localtime(),
+        )
+        return self.respond(document, campaign)
+
+
+class TreatmentPlanExportView(_DeliverableMixin, OrganizationAccessMixin, View):
+    """Plan de traitement complet (EF-82) : mesures non archivées, sans les filtres."""
+
+    label = "Plan de traitement"
+
+    def get(self, request, *args, **kwargs):
+        self.get_format()
+        today = timezone.localdate()
+        document = deliverables.treatment_plan(
+            organization=self.organization,
+            measures=treatment_selectors.measures_of(self.organization, today=today),
+            today=today,
+            generated_by=self.author(),
+            generated_at=timezone.localtime(),
+        )
+        return self.respond(document, self.organization)

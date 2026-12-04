@@ -4,7 +4,14 @@
 {% block content %}
     <div class="page-header">
         <h1>Plan de traitement</h1>
-        {% if can.treatment_edit %}<a class="btn btn-primary" href="{% url 'treatment:create' org_id=organization.id %}">Nouvelle mesure</a>{% endif %}
+        <p class="header-actions">
+            {% if can.deliverable_export %}
+                {# Le livrable reprend tout le plan (mesures non archivées), sans les filtres. #}
+                <a class="btn" href="{% url 'exports:treatment_plan' org_id=organization.id fmt='pdf' %}" download>Exporter en PDF<span class="visually-hidden"> le plan de traitement complet</span></a>
+                <a class="btn" href="{% url 'exports:treatment_plan' org_id=organization.id fmt='word' %}" download>Exporter en Word<span class="visually-hidden"> le plan de traitement complet</span></a>
+            {% endif %}
+            {% if can.treatment_edit %}<a class="btn btn-primary" href="{% url 'treatment:create' org_id=organization.id %}">Nouvelle mesure</a>{% endif %}
+        </p>
     </div>
     <p class="muted">Mesures de sécurité de l'organisation, reliées aux risques qu'elles réduisent.</p>
 

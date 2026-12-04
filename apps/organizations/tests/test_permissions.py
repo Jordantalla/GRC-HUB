@@ -29,6 +29,7 @@ EXPECTED = {
     Perm.AUDIT_VIEW: {R, A},  # R3 : l'auditeur consulte les traces
     Perm.AUDITS_MANAGE: {R, A},
     Perm.AUDITS_EVIDENCE_DOWNLOAD: {R, M, A},
+    Perm.AUDITS_REPORT_EXPORT: {R, M, A, L},  # EF-81 : pas le contributeur
 }
 
 

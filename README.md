@@ -35,6 +35,7 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 11 | Correspondances NIS2 ↔ ISO/IEC 27001 : 45 liens indicatifs, comparaison d'une évaluation NIS2 avec une évaluation ISO 27001, statut suggéré par exigence, reprise en un clic des seules exigences non évaluées (tracée), correspondances visibles dans le catalogue | ✅ Fait |
 | 12 | MEHARI : méthode choisie à la création de l'étude ; scénarios cotés par exposition naturelle et impact intrinsèque, réduits par les mesures de dissuasion, prévention, confinement, palliation et récupération ; registre commun tenu à jour à chaque enregistrement ; étude de démonstration (sans contenu de la base CLUSIF) | ✅ Fait |
 | 13 | Livrables (V3) : export PDF et Word du registre des risques et des versions validées de la SoA (empreinte vérifiée), réservé aux rôles autorisés, tracé au journal d'audit | ✅ Fait |
+| 14 | Livrables (V3, suite) : rapport de campagne d'audit (permission dédiée, ouverte à l'auditeur ; preuves listées selon les droits) et plan de traitement des risques, en PDF et en Word | ✅ Fait |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 et §9 | |
 
 ## Documentation

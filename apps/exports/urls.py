@@ -17,4 +17,14 @@ urlpatterns = [
         views.SoAVersionExportView.as_view(),
         name="soa_version",
     ),
+    path(
+        "audits/<uuid:campaign_id>/rapport/<slug:fmt>/",
+        views.AuditReportExportView.as_view(),
+        name="audit_report",
+    ),
+    path(
+        "plan-de-traitement/<slug:fmt>/",
+        views.TreatmentPlanExportView.as_view(),
+        name="treatment_plan",
+    ),
 ]

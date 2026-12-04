@@ -7,6 +7,12 @@
         <h1>{{ campaign.name }}</h1>
         <div>{% include "audits/_campaign_status.html" %}</div>
     </div>
+    {% if can.audits_report_export %}
+        <p class="header-actions">
+            <a class="btn" href="{% url 'exports:audit_report' org_id=organization.id campaign_id=campaign.id fmt='pdf' %}" download>Exporter le rapport en PDF</a>
+            <a class="btn" href="{% url 'exports:audit_report' org_id=organization.id campaign_id=campaign.id fmt='word' %}" download>Exporter le rapport en Word</a>
+        </p>
+    {% endif %}
 
     {# Bandeaux : expliquent POURQUOI certaines actions ne sont plus proposées. #}
     {% if campaign.is_archived %}

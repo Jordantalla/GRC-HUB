@@ -34,6 +34,9 @@ class Perm(StrEnum):
     AUDIT_VIEW = "audit.view"  # journal d'audit (traçabilité), à ne pas confondre avec :
     AUDITS_MANAGE = "audits.manage"  # module d'audit : campagnes, constats, preuves
     AUDITS_EVIDENCE_DOWNLOAD = "audits.evidence_download"  # télécharger les preuves (EF-73)
+    # Rapport de campagne (EF-81) : permission DÉDIÉE, pour que l'auditeur exporte son
+    # rapport sans recevoir les autres livrables (moindre privilège).
+    AUDITS_REPORT_EXPORT = "audits.report_export"
 
 
 # frozenset = ensemble non modifiable : personne ne peut ajouter une
@@ -50,6 +53,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[Perm]] = {
             Perm.COMPLIANCE_EDIT,
             Perm.DELIVERABLE_EXPORT,
             Perm.AUDITS_EVIDENCE_DOWNLOAD,
+            Perm.AUDITS_REPORT_EXPORT,
         }
     ),
     Role.CONTRIBUTOR: frozenset(
@@ -68,6 +72,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[Perm]] = {
             Perm.AUDIT_VIEW,
             Perm.AUDITS_MANAGE,
             Perm.AUDITS_EVIDENCE_DOWNLOAD,
+            Perm.AUDITS_REPORT_EXPORT,
         }
     ),
     Role.READER: frozenset(
@@ -75,6 +80,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[Perm]] = {
             Perm.ORG_VIEW,
             Perm.STUDY_VIEW,
             Perm.DELIVERABLE_EXPORT,
+            Perm.AUDITS_REPORT_EXPORT,
         }
     ),
 }

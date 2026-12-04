@@ -580,4 +580,18 @@ Exigence : EF-80. Guide : `docs/apprentissage/23-livrables-pdf-word.md`.
 | Ordre d'héritage | `_DeliverableMixin` sans classe de base, `View` en dernier ; test du MRO | Si le mixin héritait de `View`, `View.dispatch` passait avant le contrôle d'accès : défaut détecté par les tests pendant le développement. |
 | SoA | Seules les versions validées s'exportent ; empreinte recalculée, export refusé si elle diffère | On ne diffuse pas un document qui ne correspond plus à ce qui a été signé. |
 | Traçabilité et cache | Événement `deliverable.exported` dans la même transaction que la production du fichier ; `Cache-Control: private, no-store`, CSP `sandbox` | Pas de fichier sans trace (exfiltration visible au journal) ; aucune copie dans un cache partagé. |
-| Hors périmètre | Rapport de campagne d'audit, plan de traitement | Le rapport d'audit pose une question de droits (l'auditeur n'a pas la permission d'export) : à décider. |
+| Hors périmètre | Rapport de campagne d'audit, plan de traitement | Le rapport d'audit pose une question de droits (l'auditeur n'a pas la permission d'export) : à décider. → Traités à l'étape 14. |
+
+### Étape 14 — rapport d'audit et plan de traitement (2026-12-04)
+
+Exigences : EF-81, EF-82. Guide : `docs/apprentissage/24-rapport-audit-plan.md`.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Droits de l'auditeur | Nouvelle permission `audits.report_export` (RSSI, risk manager, auditeur, lecteur) ; `deliverable.export` inchangée | Décision de l'utilisateur : l'auditeur exporte son rapport, pas le registre, la SoA ni le plan (moindre privilège). Une permission par livrable sensible plutôt qu'un rôle élargi. |
+| Preuves dans le rapport | Liste (avec empreinte SHA-256) seulement si l'exportateur a `audits.evidence_download` ; sinon le nombre | Le document ne doit pas révéler plus que la page : les noms de fichiers peuvent être sensibles. |
+| Contenu du rapport | Ordre de l'ISO 19011 ; constats archivés exclus ; actions correctives avec leur statut actuel ; « document de travail » tant que la campagne n'est pas clôturée | Le rapport est lu hors de l'application : il doit dire s'il est définitif. |
+| Plan de traitement | Mesures non archivées, triées par échéance, sans les filtres de la page ; retard calculé par `treatment.rules.days_overdue` | Même règle de retard que l'écran : pas de seconde implémentation (DRY). |
+| Réutilisation | Mixins `CampaignMixin` et `OrganizationAccessMixin`, moteur de rendu de l'étape 13, même `_DeliverableMixin` (trace, en-têtes) | Aucun nouveau mécanisme de sécurité : les garanties de l'étape 13 s'appliquent d'office. |
+| Test du PDF | L'utilitaire de test déséchappe `\(` et `\)` | Dans un PDF, les parenthèses du texte sont échappées ; sans cela, un texte comme « (v1) » était introuvable. |
+| Test instable corrigé | Utilitaire `pdf_text` : plus de `?` avant `endstream`, décompression par `zlib.decompressobj` | Un flux compressé finissant par l'octet `` perdait ce dernier octet : décompression en échec, environ un rendu sur huit selon l'heure et les noms. Défaut latent depuis l'étape 13, reproduit puis vérifié sur environ 2 000 rendus (0 échec). |

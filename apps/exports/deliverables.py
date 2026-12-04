@@ -9,11 +9,15 @@ identifiant, ce qui écarte tout risque d'accès à une autre organisation (IDOR
 import datetime
 from collections import Counter
 
+from django.utils import timezone
 from django.utils.text import slugify
 
+from apps.audits.models import NC_TYPES, CampaignStatus, FindingType
 from apps.compliance import soa
 from apps.risk_core.models import RiskStudy, StudyStatus
 from apps.risk_core.scales import RISK_LEVEL_RANK, RiskLevel
+from apps.treatment.models import OPEN_STATUSES, MeasureStatus
+from apps.treatment.rules import days_overdue
 
 from .document import Column, Document, Heading, Paragraph, Table, clean
 
@@ -226,4 +230,306 @@ def soa_version(
             note=True,
         )
     )
+    return document
+
+
+# --------------------------------------------------------------------------- #
+# Rapport d'une campagne d'audit (EF-81)                                      #
+# --------------------------------------------------------------------------- #
+
+
+def _person(user) -> str:
+    return user.get_full_name() or user.email
+
+
+def _criterion(finding) -> str:
+    """Critère d'audit : exigence de l'évaluation auditée (intitulé reformulé) ou texte libre."""
+    if finding.requirement_id:
+        requirement = finding.requirement.requirement
+        return f"{requirement.ref} {clean(requirement.title)}"
+    return clean(finding.criterion) or "—"
+
+
+def _corrective_actions(finding) -> str:
+    lines = []
+    for measure in finding.measures.all():
+        line = f"{measure.reference} {clean(measure.title)} ({measure.get_status_display()})"
+        if measure.is_archived:
+            line += " — archivée"
+        lines.append(line)
+    return "\n".join(lines) or "Aucune"
+
+
+def audit_report(
+    *,
+    campaign,
+    findings,
+    evidence,
+    evidence_total: int,
+    generated_by: str,
+    generated_at: datetime.datetime,
+) -> Document:
+    """
+    Rapport de campagne, dans l'ordre de l'ISO 19011 (objectifs, périmètre, critères,
+    constats, conclusion). `findings` : constats NON archivés, mesures préchargées.
+    `evidence` : liste des preuves, ou None si l'exportateur n'a pas le droit de les
+    télécharger (il ne voit alors que leur nombre, comme sur la page).
+    """
+    findings = list(findings)
+    status = campaign.get_status_display()
+    if campaign.status == CampaignStatus.CLOSED:
+        status += f" le {_date(campaign.closed_at)} par {_person(campaign.closed_by)}"
+    if campaign.is_archived:
+        status += " (campagne archivée)"
+    assessment = campaign.assessment
+    document = Document(
+        title="Rapport d'audit",
+        subtitle=clean(campaign.name),
+        organization=clean(campaign.organization.name),
+        generated_by=generated_by,
+        generated_at=generated_at,
+        filename=_filename("rapport-d-audit", campaign.name),
+        landscape=True,
+        meta=[
+            ("Organisation", clean(campaign.organization.name)),
+            ("Campagne", clean(campaign.name)),
+            ("Type", campaign.get_audit_type_display()),
+            ("Statut", status),
+            (
+                "Dates prévues",
+                f"du {campaign.planned_start:%d/%m/%Y} au {campaign.planned_end:%d/%m/%Y}",
+            ),
+            ("Auditeur responsable", _person(campaign.lead_auditor.user)),
+            (
+                "Évaluation auditée",
+                f"{clean(assessment.name)} ({clean(assessment.framework.name)})"
+                if assessment
+                else "Aucune",
+            ),
+        ],
+    )
+    if campaign.status != CampaignStatus.CLOSED:
+        document.blocks.append(
+            Paragraph(
+                "Document de travail : la campagne n'est pas clôturée, ses constats peuvent "
+                "encore évoluer.",
+                note=True,
+            )
+        )
+    document.blocks += [Heading("Périmètre"), Paragraph(clean(campaign.scope))]
+    if campaign.objectives:
+        document.blocks += [Heading("Objectifs"), Paragraph(clean(campaign.objectives))]
+
+    counts = Counter(f.finding_type for f in findings)
+    document.blocks += [
+        Heading("Synthèse"),
+        Paragraph(
+            f"{len(findings)} constat(s) — "
+            + " ; ".join(f"{label} : {counts[value]}" for value, label in FindingType.choices)
+            + "."
+        ),
+        Heading("Conclusion"),
+        Paragraph(clean(campaign.conclusion))
+        if campaign.conclusion
+        else Paragraph("Conclusion rédigée à la clôture de la campagne.", note=True),
+        Heading("Constats"),
+    ]
+    if not findings:
+        document.blocks.append(Paragraph("Aucun constat enregistré.", note=True))
+    else:
+        document.blocks.append(
+            Table(
+                columns=(
+                    Column("Réf.", 0.6),
+                    Column("Type", 1.6),
+                    Column("Constat", 2.4),
+                    Column("Critère d'audit", 2.4),
+                    Column("Description", 4),
+                ),
+                rows=tuple(
+                    (
+                        f.reference,
+                        f.get_finding_type_display(),
+                        clean(f.title),
+                        _criterion(f),
+                        clean(f.description) or "—",
+                    )
+                    for f in findings
+                ),
+            )
+        )
+
+    nonconformities = [f for f in findings if f.finding_type in NC_TYPES]
+    if nonconformities:
+        rows = []
+        for f in nonconformities:
+            verification = clean(f.nc_closure_comment) or "—"
+            if f.nc_closed_at:
+                verification += f"\nClose le {_date(f.nc_closed_at)} par {_person(f.nc_closed_by)}"
+            rows.append(
+                (
+                    f.reference,
+                    f.get_nc_status_display(),
+                    clean(f.root_cause) or "À analyser",
+                    _corrective_actions(f),
+                    verification,
+                )
+            )
+        document.blocks += [
+            Heading("Suivi des non-conformités"),
+            Table(
+                columns=(
+                    Column("Réf.", 0.6),
+                    Column("Suivi", 1.6),
+                    Column("Cause", 2.6),
+                    Column("Actions correctives", 3),
+                    Column("Vérification de l'efficacité", 3),
+                ),
+                rows=tuple(rows),
+                caption="Actions correctives = mesures du plan de traitement (statut actuel).",
+            ),
+        ]
+
+    document.blocks.append(Heading("Preuves"))
+    if evidence is None:
+        document.blocks.append(
+            Paragraph(
+                f"{evidence_total} preuve(s) jointe(s). Leur liste est réservée aux rôles "
+                "habilités à les télécharger.",
+                note=True,
+            )
+        )
+    elif not evidence:
+        document.blocks.append(Paragraph("Aucune preuve jointe.", note=True))
+    else:
+        document.blocks.append(
+            Table(
+                columns=(
+                    Column("Preuve", 2.6),
+                    Column("Constat", 0.8),
+                    Column("Fichier", 2.2),
+                    Column("Ajoutée le", 1.4),
+                    Column("Empreinte SHA-256", 4),
+                ),
+                rows=tuple(
+                    (
+                        clean(e.title),
+                        e.finding.reference if e.finding_id else "Campagne",
+                        f"{clean(e.original_name)} ({e.get_kind_display()})",
+                        timezone.localtime(e.created_at).strftime("%d/%m/%Y"),
+                        # Coupée en deux : une chaîne de 64 caractères sans espace
+                        # déborderait de la cellule.
+                        f"{e.sha256[:32]}\n{e.sha256[32:]}",
+                    )
+                    for e in evidence
+                ),
+                caption="L'empreinte permet de vérifier que le fichier conservé n'a pas changé.",
+            )
+        )
+    return document
+
+
+# --------------------------------------------------------------------------- #
+# Plan de traitement des risques (EF-82)                                      #
+# --------------------------------------------------------------------------- #
+
+
+def _euros(value) -> str:
+    return f"{value:,.2f} €".replace(",", " ").replace(".", ",")
+
+
+def treatment_plan(
+    *, organization, measures, today: datetime.date, generated_by: str, generated_at
+) -> Document:
+    """Mesures NON archivées de l'organisation, risques couverts préchargés."""
+    measures = list(measures)
+    overdue = sum(1 for m in measures if days_overdue(m.status, m.due_date, today))
+    costs = [m.estimated_cost for m in measures if m.estimated_cost is not None]
+    document = Document(
+        title="Plan de traitement des risques",
+        subtitle=f"Mesures de sécurité au {today:%d/%m/%Y}",
+        organization=clean(organization.name),
+        generated_by=generated_by,
+        generated_at=generated_at,
+        filename=_filename("plan-de-traitement", organization.name, f"{today:%Y-%m-%d}"),
+        landscape=True,
+        meta=[
+            ("Organisation", clean(organization.name)),
+            ("Situation au", f"{today:%d/%m/%Y}"),
+            (
+                "Mesures",
+                f"{len(measures)} dont "
+                f"{sum(1 for m in measures if m.status in OPEN_STATUSES)} ouverte(s) "
+                f"et {overdue} en retard",
+            ),
+            (
+                "Coût estimé",
+                f"{_euros(sum(costs))} ({len(costs)} mesure(s) chiffrée(s))"
+                if costs
+                else "Non chiffré",
+            ),
+        ],
+    )
+    status_counts = Counter(m.status for m in measures)
+    document.blocks += [
+        Heading("Synthèse"),
+        Paragraph(
+            " ; ".join(
+                f"{label} : {status_counts[value]}" for value, label in MeasureStatus.choices
+            )
+            + "."
+        ),
+        Heading("Mesures"),
+    ]
+    if not measures:
+        document.blocks.append(
+            Paragraph("Le plan de traitement ne contient aucune mesure.", note=True)
+        )
+        return document
+
+    rows = []
+    for m in measures:
+        due = f"{m.due_date:%d/%m/%Y}"
+        late = days_overdue(m.status, m.due_date, today)
+        if late:
+            due += f"\nEn retard de {late} j"
+        owner = _person(m.owner.user)
+        if not m.owner.is_active:
+            owner += " (inactif)"
+        risks = "\n".join(
+            f"{r.reference} — {clean(str(r.study))}"
+            + (" — retiré du registre" if r.is_archived else "")
+            for r in m.risks.all()
+        )
+        status = m.get_status_display()
+        if m.status == MeasureStatus.ABANDONED and m.progress_note:
+            status += f"\n{clean(m.progress_note)}"
+        rows.append(
+            (
+                m.reference,
+                f"{clean(m.title)}\n{m.get_measure_type_display()}",
+                owner,
+                due,
+                status,
+                f"{m.progress} %",
+                _euros(m.estimated_cost) if m.estimated_cost is not None else "—",
+                risks or "Aucun",
+            )
+        )
+    document.blocks += [
+        Table(
+            columns=(
+                Column("Réf.", 0.6),
+                Column("Mesure", 3),
+                Column("Responsable", 1.6),
+                Column("Échéance", 1.2),
+                Column("Statut", 1.6),
+                Column("Avancement", 1),
+                Column("Coût estimé", 1.2),
+                Column("Risques couverts", 2.4),
+            ),
+            rows=tuple(rows),
+        ),
+        Paragraph("Les mesures archivées ne figurent pas dans ce document.", note=True),
+    ]
     return document

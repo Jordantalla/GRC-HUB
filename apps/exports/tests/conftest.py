@@ -97,13 +97,19 @@ def soa_version(rssi, assessment):
 def pdf_text(content: bytes) -> str:
     """Texte des flux d'un PDF fpdf2 (compressés en zlib), pour les assertions."""
     chunks = []
-    for raw in re.findall(rb"stream\r?\n(.*?)\r?\nendstream", content, re.S):
+    # Pas de « \r? » avant « endstream » : un flux compressé peut se terminer par l'octet
+    # \r, qui serait alors retiré (décompression en échec, test instable). decompressobj
+    # tolère au contraire un octet de trop en fin de flux.
+    for raw in re.findall(rb"stream\r?\n(.*?)\nendstream", content, re.S):
         try:
-            chunks.append(zlib.decompress(raw).decode("cp1252", errors="replace"))
+            data = zlib.decompressobj().decompress(raw)
+            chunks.append(data.decode("cp1252", errors="replace"))
         except zlib.error:
             continue
     # fpdf2 écrit parfois une ligne en plusieurs fragments « (a) Tj (b) Tj » : on les recolle.
-    return re.sub(r"\) Tj \(", "", "\n".join(chunks))
+    text = re.sub(r"(?<!\\)\) Tj \(", "", "\n".join(chunks))
+    # Dans une chaîne PDF, les parenthèses du texte sont échappées : « \( » et « \) ».
+    return text.replace(r"\(", "(").replace(r"\)", ")").replace("\\\\", "\\")
 
 
 def word_text(content: bytes) -> str:
