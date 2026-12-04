@@ -23,7 +23,7 @@ from apps.compliance.models import Assessment
 from apps.locking import lock_one
 from apps.organizations.models import Membership
 from apps.risk_core import services as core
-from apps.risk_core.models import Risk, RiskStudy
+from apps.risk_core.models import Risk, RiskStudy, StudyMethod
 from apps.risk_core.scales import LEVEL_COUNT
 from apps.risk_core.services import StudyError, lock_editable_study
 
@@ -260,7 +260,7 @@ def get_item(kind: ItemKind, study: RiskStudy, item_id, *, for_update: bool = Fa
 
 @transaction.atomic
 def create_item(*, actor: Membership, study: RiskStudy, kind: ItemKind, data: dict):
-    study = lock_editable_study(actor, study)
+    study = lock_editable_study(actor, study, method=StudyMethod.EBIOS_RM)
     data = _validate(kind, study, data)
     item = kind.model(
         organization=study.organization, study=study, created_by=actor.user, updated_by=actor.user
@@ -276,7 +276,7 @@ def create_item(*, actor: Membership, study: RiskStudy, kind: ItemKind, data: di
 
 @transaction.atomic
 def update_item(*, actor: Membership, study: RiskStudy, kind: ItemKind, item, data: dict):
-    study = lock_editable_study(actor, study)
+    study = lock_editable_study(actor, study, method=StudyMethod.EBIOS_RM)
     item = get_item(kind, study, item.pk, for_update=True)
     if item is None:
         raise PermissionDenied
@@ -308,7 +308,7 @@ def delete_item(*, actor: Membership, study: RiskStudy, kind: ItemKind, item) ->
     rôles autorisés, confirmée, et seulement dans une étude non figée).
     La trace subsiste dans le journal d'audit.
     """
-    study = lock_editable_study(actor, study)
+    study = lock_editable_study(actor, study, method=StudyMethod.EBIOS_RM)
     item = get_item(kind, study, item.pk, for_update=True)
     if item is None:
         raise PermissionDenied
@@ -365,7 +365,7 @@ def _describe_thresholds(danger, control) -> str:
 
 @transaction.atomic
 def update_thresholds(*, actor: Membership, study: RiskStudy, danger, control) -> None:
-    study = lock_editable_study(actor, study)
+    study = lock_editable_study(actor, study, method=StudyMethod.EBIOS_RM)
     try:
         threat.check_thresholds(danger, control)
     except threat.ThreatError as error:
@@ -416,7 +416,7 @@ def sync_register(*, actor: Membership, study: RiskStudy) -> dict:
         scenario_inputs,
     )
 
-    study = lock_editable_study(actor, study)
+    study = lock_editable_study(actor, study, method=StudyMethod.EBIOS_RM)
     scenarios, risks = register_inputs(study)  # étude déjà verrouillée
     plan = plan_register_sync(scenario_inputs(scenarios), risks)
     if not plan.has_changes:

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Supprimer {{ scenario }} — {{ study }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
+{% block content %}
+    {# Suppression définitive : page de confirmation obligatoire (ENF-SEC-8). #}
+    <h1>Supprimer « {{ scenario }} » ?</h1>
+    <p>Cette suppression est <strong>définitive</strong>.{% if scenario.risk %} Le risque {{ scenario.risk.reference }} sera retiré du registre (il sera seulement archivé s'il a déjà fait l'objet d'une acceptation formelle).{% endif %} L'action sera enregistrée à votre nom dans le journal d'audit.</p>
+    <form method="post" class="form-actions">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Supprimer définitivement</button>
+        <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+    </form>
+{% endblock %}

@@ -16,8 +16,8 @@ from apps.organizations.access import OrganizationAccessMixin
 from apps.organizations.permissions import Perm
 
 from . import scales, selectors, services
-from .forms import RegisterFilterForm, RiskForm, ScalesForm, StudyForm
-from .models import Risk, StudyStatus
+from .forms import RegisterFilterForm, RiskForm, ScalesForm, StudyCreateForm, StudyForm
+from .models import Risk, StudyMethod, StudyStatus
 from .scales import RiskLevel
 
 # Ateliers EBIOS RM, affichés comme un parcours guidé (EF-20 à EF-24).
@@ -52,6 +52,19 @@ WORKSHOPS = [
 ]
 
 
+# Parcours MEHARI (même principe : de simples NOMS de route, aucun import).
+MEHARI_STEPS = [
+    (
+        1,
+        "Scénarios de risque",
+        "Exposition naturelle, impact intrinsèque, mesures en place : potentialité et impact.",
+        "mehari:scenarios",
+    ),
+]
+
+METHOD_STEPS = {StudyMethod.EBIOS_RM: WORKSHOPS, StudyMethod.MEHARI: MEHARI_STEPS}
+
+
 def study_url(study, name: str = "detail") -> str:
     return reverse(
         f"risk_core:{name}", kwargs={"org_id": study.organization_id, "study_id": study.id}
@@ -59,12 +72,19 @@ def study_url(study, name: str = "detail") -> str:
 
 
 class StudyMixin(OrganizationAccessMixin):
-    """Récupère l'étude ciblée EN LA CHERCHANT DANS L'ORGANISATION COURANTE (anti-IDOR)."""
+    """
+    Récupère l'étude ciblée EN LA CHERCHANT DANS L'ORGANISATION COURANTE (anti-IDOR).
+
+    study_method : les pages d'une méthode (ateliers EBIOS RM, scénarios MEHARI) le
+    renseignent ; une étude conduite selon une autre méthode donne alors une 404.
+    """
+
+    study_method = None
 
     def get_study(self):
         if not hasattr(self, "_study"):
             study = selectors.get_study(self.organization, self.kwargs["study_id"])
-            if study is None:
+            if study is None or (self.study_method and study.method != self.study_method):
                 raise Http404("Étude introuvable.")
             self._study = study
         return self._study
@@ -112,7 +132,7 @@ class StudyListView(OrganizationAccessMixin, TemplateView):
 class StudyCreateView(OrganizationAccessMixin, FormView):
     required_permission = Perm.STUDY_EDIT
     template_name = "risk_core/study_form.html"
-    form_class = StudyForm
+    form_class = StudyCreateForm
 
     def form_valid(self, form):
         try:
@@ -135,7 +155,7 @@ class StudyDetailView(StudyMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         study = context["study"]
-        context["workshops"] = WORKSHOPS
+        context["workshops"] = METHOD_STEPS[study.method]
         context["matrix_rows"] = study.scales.matrix_rows()
         context["likelihood_numbers"] = range(1, 5)
         context["risk_levels"] = RiskLevel

@@ -50,7 +50,7 @@
                 <p>Aucune étude archivée.</p>
             {% else %}
                 <p><strong>Aucune étude de risques pour le moment.</strong></p>
-                <p class="muted">Une étude EBIOS Risk Manager se conduit en cinq ateliers, du cadrage au traitement du risque.</p>
+                <p class="muted">Une étude se conduit selon EBIOS Risk Manager (cinq ateliers, du cadrage au traitement du risque) ou selon MEHARI (scénarios réduits par les mesures en place).</p>
                 {% if can.study_edit %}
                     <p><a class="btn btn-primary" href="{% url 'risk_core:create' org_id=organization.id %}">Créer la première étude</a></p>
                 {% endif %}

@@ -29,7 +29,14 @@ from apps.organizations.permissions import Perm, require_permission
 
 from . import risks as rules
 from . import scales
-from .models import RatingScaleSet, Risk, RiskStudy, StudyStatus, TreatmentStrategy
+from .models import (
+    RatingScaleSet,
+    Risk,
+    RiskStudy,
+    StudyMethod,
+    StudyStatus,
+    TreatmentStrategy,
+)
 
 
 class StudyError(Exception):
@@ -65,14 +72,17 @@ def _lock(actor: Membership, study: RiskStudy) -> RiskStudy:
     return locked
 
 
-def lock_editable_study(actor: Membership, study: RiskStudy) -> RiskStudy:
+def lock_editable_study(actor: Membership, study: RiskStudy, *, method: str) -> RiskStudy:
     """
-    Pour les méthodes (ateliers EBIOS RM...) : vérifie le droit de modifier, relit
-    et verrouille l'étude, et refuse si elle est figée ou archivée. À appeler dans
-    une transaction, AVANT toute modification du contenu de l'étude.
+    Pour les méthodes (ateliers EBIOS RM, scénarios MEHARI...) : vérifie le droit de
+    modifier, relit et verrouille l'étude, et refuse si elle est figée, archivée, ou
+    conduite selon une AUTRE méthode (un scénario MEHARI n'a rien à faire dans une
+    étude EBIOS RM). À appeler dans une transaction, AVANT toute modification.
     """
     require_permission(actor, Perm.STUDY_EDIT)
     study = _lock(actor, study)
+    if study.method != method:
+        raise PermissionDenied  # les pages filtrent déjà : requête forgée
     _ensure_editable(study)
     return study
 
@@ -135,20 +145,33 @@ def _touch(study: RiskStudy, actor: Membership, fields: list[str]) -> None:
 
 
 @transaction.atomic
-def create_study(*, actor: Membership, name: str, scope: str = "") -> RiskStudy:
-    """Crée une étude (brouillon, version 1) avec les échelles par défaut."""
+def create_study(
+    *, actor: Membership, name: str, scope: str = "", method: str = StudyMethod.EBIOS_RM
+) -> RiskStudy:
+    """
+    Crée une étude (brouillon, version 1) avec les échelles par défaut. La méthode
+    est choisie à la création et ne change plus : le contenu en dépend.
+    """
     require_permission(actor, Perm.STUDY_EDIT)
+    if method not in StudyMethod.values:
+        raise StudyError("Méthode d'analyse inconnue.")
     name = _clean_name(name)
     _ensure_name_available(actor, name, version=1)
     study = RiskStudy.objects.create(
         organization=actor.organization,
         name=name,
         scope=(scope or "").strip(),
+        method=method,
         created_by=actor.user,
         updated_by=actor.user,
     )
     RatingScaleSet.objects.create(study=study, **scales.default_scales())
-    _audit(AuditAction.STUDY_CREATED, actor, study, {"version": 1})
+    _audit(
+        AuditAction.STUDY_CREATED,
+        actor,
+        study,
+        {"version": 1, "methode": study.get_method_display()},
+    )
     return study
 
 
@@ -487,7 +510,9 @@ def withdraw_method_risk(*, actor: Membership, risk: Risk) -> bool:
 @transaction.atomic
 def update_risk(*, actor: Membership, study: RiskStudy, risk: Risk, data: dict) -> Risk:
     """Saisie de l'analyste : vraisemblance retenue, traitement, évaluation résiduelle."""
-    study = lock_editable_study(actor, study)
+    require_permission(actor, Perm.STUDY_EDIT)
+    study = _lock(actor, study)
+    _ensure_editable(study)
     risk = lock_one(Risk.objects.filter(study=study, pk=risk.pk))
     if risk is None:
         raise PermissionDenied

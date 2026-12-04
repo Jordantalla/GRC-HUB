@@ -21,6 +21,7 @@ from apps.compliance.models import Framework, RequirementAssessment
 from apps.ebios import services as ebios_services
 from apps.ebios.kinds import KINDS
 from apps.ebios.models import SecurityBaselineItem, StrategicScenario
+from apps.mehari import services as mehari_services
 from apps.organizations import services as org_services
 from apps.organizations.models import Membership, Organization, Role
 from apps.risk_core import services as study_services
@@ -67,6 +68,7 @@ def build(*, today: datetime.date) -> DemoResult:
     assessments = {"iso": _iso(members, measures), "nis2": _nis2(members, measures)}
     _link_baseline(members[Role.RISK_MANAGER], study, assessments)
     _audits(members, assessments, today)
+    _mehari(members)
     # Validation en dernier : l'étude validée est figée (RM-8).
     study = study_services.validate_study(actor=members[Role.RSSI], study=study)
     return DemoResult(organization=members[Role.RSSI].organization, study=study,
@@ -159,6 +161,16 @@ def _study(members) -> RiskStudy:
         {"strategic_scenario": scenarios, "supporting_assets": assets},
     )
     ebios_services.sync_register(actor=manager, study=study)
+    return study
+
+
+def _mehari(members) -> RiskStudy:
+    """Seconde étude, selon MEHARI, laissée EN COURS (le registre se remplit seul)."""
+    manager = members[Role.RISK_MANAGER]
+    study = study_services.create_study(actor=manager, **content.MEHARI_STUDY)
+    study = study_services.start_study(actor=manager, study=study)
+    for data in content.MEHARI_SCENARIOS:
+        mehari_services.create_scenario(actor=manager, study=study, data=dict(data))
     return study
 
 

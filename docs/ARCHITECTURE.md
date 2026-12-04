@@ -57,6 +57,7 @@ D:\Projet\
 │   ├── treatment/            # mesures, plan de traitement, risques résiduels, acceptations
 │   ├── compliance/           # référentiels, exigences, évaluations, SoA
 │   ├── dashboard/            # indicateurs et graphiques
+│   ├── mehari/               # scénarios MEHARI (exposition, impact, mesures)
 │   ├── demo/                 # jeu de démonstration fictif (commande load_demo)
 │   ├── audit_log/            # journal d'événements de sécurité
 │   ├── audits/               # campagnes d'audit, constats, preuves, non-conformités
@@ -71,7 +72,7 @@ D:\Projet\
 └── README.md
 ```
 
-Le module `mehari/` reste à venir.
+Le module `mehari/` est ajouté à l'étape 12.
 
 ## 4. Organisation du code dans chaque application
 
@@ -137,7 +138,7 @@ erDiagram
 
 | Entité | Champs principaux |
 |--------|-------------------|
-| `RiskStudy` | nom, périmètre, méthode (`EBIOS_RM`, `MEHARI` en V2), statut, version, version précédente (chaîne linéaire), validée par / le ; archivage hérité |
+| `RiskStudy` | nom, périmètre, méthode (`EBIOS_RM` ou `MEHARI`, fixée à la création), statut, version, version précédente (chaîne linéaire), validée par / le ; archivage hérité |
 | `RatingScaleSet` | une par étude : niveaux de gravité et de vraisemblance (libellés, descriptions), matrice de risque 4×4 (JSON validé), seuil d'acceptation |
 | `Mission` | intitulé, description |
 | `BusinessValue` | nom, nature (processus / information), description, responsable, mission (optionnelle) |
@@ -149,11 +150,12 @@ erDiagram
 | `ThreatThresholds` | une par étude (facultative) : seuils des zones de danger et de contrôle ; valeurs par défaut 2,5 et 1 |
 | `StrategicScenario` | intitulé, couple SR/OV **retenu**, événement redouté, chemin d'attaque, parties prenantes empruntées ; gravité **dérivée** (RM-3) |
 | `OperationalScenario` | intitulé, scénario stratégique, mode opératoire, biens supports visés, vraisemblance (V1-V4), justification (obligatoire) |
-| `Risk` | étude, numéro (R1, R2… stable entre versions), intitulé, gravité, vraisemblance calculée (RM-4), vraisemblance retenue + justification, vraisemblance et niveau **stockés** (recalculés), propriétaire, stratégie de traitement + justification, gravité / vraisemblance / niveau résiduels + justification. Le lien vers la méthode est porté par la méthode : `StrategicScenario.risk` (un pour un) |
+| `Risk` | étude, numéro (R1, R2… stable entre versions), intitulé, gravité, vraisemblance calculée (RM-4), vraisemblance retenue + justification, vraisemblance et niveau **stockés** (recalculés), propriétaire, stratégie de traitement + justification, gravité / vraisemblance / niveau résiduels + justification. Le lien vers la méthode est porté par la méthode : `StrategicScenario.risk` ou `mehari.Scenario.risk` (un pour un) |
+| `mehari.Scenario` | étude MEHARI, intitulé (unique dans l'étude), actif, critère (D, I, C), description, exposition naturelle et impact intrinsèque (1–4), efficacité des mesures de dissuasion, prévention, confinement, palliation, récupération (1–4 ou vide), mesures en place, risque (un pour un) ; potentialité et impact **calculés** |
 
-Le modèle `Risk` est **indépendant de la méthode** : en V2, MEHARI alimentera le même registre
-(lien générique vers son objet source), ce qui permet un tableau de bord et un plan de
-traitement communs.
+Le modèle `Risk` est **indépendant de la méthode** : EBIOS RM et MEHARI (étape 12) alimentent
+le même registre, chacun par un lien un pour un porté par son propre objet, ce qui permet un
+tableau de bord et un plan de traitement communs.
 
 ### 5.3 Traitement
 
@@ -249,7 +251,7 @@ Le démarrage en `prod` échoue si un paramètre de sécurité obligatoire manqu
 | N° | Décision | Statut |
 |----|----------|--------|
 | ADR-001 | Monolithe modulaire Django rendu côté serveur (htmx) plutôt que SPA + API | Appliquée |
-| ADR-002 | Registre des risques commun indépendant de la méthode (EBIOS RM / MEHARI) | Proposée |
+| ADR-002 | Registre des risques commun indépendant de la méthode (EBIOS RM / MEHARI) | Appliquée (étape 12) |
 | ADR-003 | Cloisonnement par organisation dans l'URL + sélecteurs filtrés, refus par défaut | Proposée |
 | ADR-004 | Référentiels ISO limités aux identifiants et intitulés reformulés | Proposée |
 | ADR-005 | Identifiants UUID exposés dans les URL | Proposée |
@@ -545,3 +547,18 @@ Exigence : EF-44. Guide : `docs/apprentissage/21-correspondances-referentiels.md
 | Reprise | `apply_suggestions` ne touche que les lignes « non évaluées » et passe par `assess_requirement` (verrou, règles, une trace par exigence) ; commentaire d'origine ajouté | Une saisie humaine n'est jamais écrasée par une déduction automatique ; la provenance reste lisible. |
 | Cloisonnement | L'évaluation de comparaison n'est acceptée que si elle figure dans `comparable_assessments()` (même organisation, active, référentiel cible d'une correspondance) ; sinon 403 au POST, ignorée au GET | Anti-IDOR : un identifiant forgé ne révèle ni n'utilise l'évaluation d'une autre organisation. |
 | Pas de pré-remplissage automatique | La comparaison est choisie par l'utilisateur, la reprise est un acte explicite | Une correspondance n'est qu'une indication : l'évaluateur reste responsable du statut. |
+
+### Étape 12 — MEHARI (2026-12-04)
+
+Exigence : EF-25. Guide : `docs/apprentissage/22-mehari.md`.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Périmètre | Méthode sans base de connaissances : l'utilisateur saisit ses scénarios ; aucun scénario, questionnaire d'audit ni grille du CLUSIF | Licence de la base MEHARI non confirmée (RM-PI-3) ; choix validé par l'utilisateur. |
+| Règle de réduction | Fonctions pures `mehari.rules` : la meilleure mesure d'un axe retire 0, 1 ou 2 niveaux (efficacité 1–2, 3, 4), plancher 1 | Simplification lisible et testable, présentée comme telle dans l'aide ; les grilles officielles pourront la remplacer si la licence le permet. |
+| Registre | Mis à jour **à chaque enregistrement** (création, modification, suppression), via `create_method_risk`, `refresh_method_risk`, `withdraw_method_risk` du noyau | Un scénario MEHARI définit seul son risque : un bouton de synchronisation (comme l'atelier 5 d'EBIOS RM) serait une étape inutile. |
+| Axes | Impact → gravité, potentialité → vraisemblance de la matrice de l'étude | Aucune modification du noyau ; échelles, seuil et matrice restent configurables par étude. |
+| Méthode d'une étude | Choisie à la création, jamais modifiable ; `StudyMixin.study_method` (404) et `lock_editable_study(method=…)` (refus) | Défense en profondeur : une requête forgée ne mélange pas les contenus de deux méthodes. |
+| Indépendance | `mehari` dépend de `risk_core`, jamais l'inverse ; copie des scénarios par `register_version_copier` | ADR-002 vérifiée : MEHARI s'ajoute sans que le noyau l'importe. |
+| Saisie | Exposition et impact sans valeur par défaut ; mesure efficace à décrire | Éviter une sous-cotation silencieuse ; une réduction doit être vérifiable par un auditeur. |
+| Démonstration | Seconde étude, MEHARI, en cours, 4 scénarios fictifs | L'étude EBIOS RM validée reste l'étude principale du tableau de bord. |

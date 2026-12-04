@@ -8,7 +8,7 @@ MÉTIER (étude figée, nom déjà pris...) restent dans services.py.
 from django import forms
 
 from . import scales
-from .models import RatingScaleSet
+from .models import RatingScaleSet, StudyMethod
 from .scales import RiskLevel
 
 
@@ -20,6 +20,22 @@ class StudyForm(forms.Form):
         required=False,
         widget=forms.Textarea(attrs={"rows": 5}),
         help_text="Activités, systèmes et sites couverts par l'étude.",
+    )
+
+
+class StudyCreateForm(StudyForm):
+    """Création : la méthode est choisie une fois pour toutes (le contenu en dépend)."""
+
+    method = forms.ChoiceField(
+        label="Méthode d'analyse",
+        choices=StudyMethod.choices,
+        initial=StudyMethod.EBIOS_RM,
+        widget=forms.RadioSelect,
+        help_text=(
+            "EBIOS Risk Manager : cinq ateliers, des sources de risque aux scénarios. "
+            "MEHARI : des scénarios cotés par leur exposition et leur impact, réduits par "
+            "les mesures en place. La méthode ne pourra plus être changée."
+        ),
     )
 
 

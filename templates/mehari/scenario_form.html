@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{% if scenario %}Modifier {{ scenario }}{% else %}Ajouter un scénario{% endif %} — {{ study }}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> ›
+       <a href="{{ cancel_url }}">Scénarios MEHARI</a></p>
+    <h1>{% if scenario %}Modifier : {{ scenario }}{% else %}Ajouter un scénario{% endif %}</h1>
+    <details class="help-box"><summary>Aide méthodologique</summary><p>{{ help_text }}</p></details>
+
+    <form method="post" class="form" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_errors.html" %}
+        {% for title, fields in form.sections %}
+            <fieldset class="fieldset form-section">
+                <legend>{{ title }}</legend>
+                {% for field in fields %}{% include "includes/field.html" %}{% endfor %}
+            </fieldset>
+        {% endfor %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{% if scenario %}Enregistrer{% else %}Ajouter{% endif %}</button>
+            <a class="btn btn-ghost" href="{{ cancel_url }}">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

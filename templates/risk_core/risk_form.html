@@ -7,7 +7,7 @@
     <h1>{{ risk }}</h1>
     <dl class="summary">
         <div><dt>Gravité (événement redouté)</dt><dd><span class="gravity gravity-{{ risk.gravity }}">G{{ risk.gravity }}</span></dd></div>
-        <div><dt>Vraisemblance calculée</dt><dd>{% if risk.computed_likelihood %}V{{ risk.computed_likelihood }}{% else %}Non évaluée (aucun scénario opérationnel){% endif %}</dd></div>
+        <div><dt>Vraisemblance calculée</dt><dd>{% if risk.computed_likelihood %}V{{ risk.computed_likelihood }}{% else %}Non évaluée{% if study.method == "EBIOS_RM" %} (aucun scénario opérationnel){% endif %}{% endif %}</dd></div>
         <div><dt>Niveau initial</dt><dd>{% include "risk_core/_risk_level.html" with level=risk.level %}</dd></div>
     </dl>
     <details class="help-box"><summary>Aide méthodologique</summary>

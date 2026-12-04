@@ -33,6 +33,7 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 9 | Base de données Oracle (XE 21c) : comptes à privilèges séparés, déclencheurs « ajout seul » et unicités d'allauth portés sous Oracle, verrous et agrégats compatibles ; toute la suite de tests passe sur SQLite et sur Oracle | ✅ Fait |
 | 10 | Clauses 4 à 10 de l'ISO/IEC 27001 (système de management) : 30 exigences obligatoires évaluées avec l'annexe A, jamais « non applicables », hors SoA ; taux séparés « système de management » et « annexe A » ; l'auditeur consulte le journal d'audit (décision R3) | ✅ Fait |
 | 11 | Correspondances NIS2 ↔ ISO/IEC 27001 : 45 liens indicatifs, comparaison d'une évaluation NIS2 avec une évaluation ISO 27001, statut suggéré par exigence, reprise en un clic des seules exigences non évaluées (tracée), correspondances visibles dans le catalogue | ✅ Fait |
+| 12 | MEHARI : méthode choisie à la création de l'étude ; scénarios cotés par exposition naturelle et impact intrinsèque, réduits par les mesures de dissuasion, prévention, confinement, palliation et récupération ; registre commun tenu à jour à chaque enregistrement ; étude de démonstration (sans contenu de la base CLUSIF) | ✅ Fait |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 et §9 | |
 
 ## Documentation

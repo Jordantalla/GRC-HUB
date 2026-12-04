@@ -45,7 +45,9 @@ Projet de portfolio (Master 2 Management de la cybersécurité). Il doit démont
   sous sa responsabilité ; ce contenu n'est jamais versionné dans le dépôt.
 - **RM-PI-3** — Le texte de NIS2 (droit de l'Union) peut être repris. Les licences de diffusion
   du guide EBIOS RM et de la base de connaissances MEHARI seront **vérifiées avant** toute
-  intégration de leurs contenus.
+  intégration de leurs contenus. *(Étape 12 : licence de la base MEHARI non confirmée ; le
+  module ne reprend que les principes de la méthode, sans scénarios, questionnaires ni grilles
+  du CLUSIF.)*
 
 ## 3. Utilisateurs et rôles
 
@@ -151,6 +153,16 @@ ateliers (la méthode est itérative).
 - CA1 : génération de la synthèse des scénarios de risque, positionnés sur la matrice gravité × vraisemblance.
 - CA2 : choix d'une stratégie de traitement par risque : réduire, transférer, éviter, accepter.
 - CA3 : passage direct au plan de traitement (EF-30).
+
+### 5.3 bis MEHARI
+
+**EF-25 — Scénarios de risque MEHARI** *(V2, étape 12)*
+- CA1 : la méthode d'une étude (EBIOS RM ou MEHARI) est choisie à sa création et ne change plus ; les pages et services d'une méthode refusent une étude de l'autre méthode.
+- CA2 : un scénario MEHARI comporte un intitulé, un actif concerné, un critère atteint (disponibilité, intégrité, confidentialité), une **exposition naturelle** et un **impact intrinsèque** (1 à 4), l'efficacité (1 à 4, ou aucune) des mesures de dissuasion, prévention, confinement, palliation et récupération, et la description des mesures en place.
+- CA3 : la **potentialité** (exposition réduite par la meilleure mesure de dissuasion ou de prévention) et l'**impact** (réduit par la meilleure mesure de confinement, palliation ou récupération) sont calculés : une mesure efficace retire un niveau, très efficace deux, jamais sous 1. Cette règle est une simplification de l'auteur : aucune grille de la base de connaissances MEHARI n'est reprise (RM-PI-3).
+- CA4 : une mesure efficace ou très efficace doit être décrite (« mesures en place »).
+- CA5 : chaque scénario alimente le registre commun (un risque par scénario ; impact → axe gravité, potentialité → axe vraisemblance de la matrice de l'étude) à chaque enregistrement ; les décisions saisies au registre (traitement, propriétaire, résiduel) sont conservées ; supprimer un scénario retire son risque, archivé s'il a été accepté formellement.
+- CA6 : créations, modifications et suppressions sont tracées ; une nouvelle version d'étude copie les scénarios et les relie aux risques copiés.
 
 ### 5.4 Traitement des risques
 

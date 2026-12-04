@@ -14,6 +14,7 @@ from django.views import View
 from django.views.generic import FormView, TemplateView
 
 from apps.organizations.permissions import Perm
+from apps.risk_core.models import StudyMethod
 from apps.risk_core.services import StudyError
 from apps.risk_core.views import EditableStudyMixin, StudyMixin
 
@@ -60,13 +61,19 @@ HELP = {
 }
 
 
+class EbiosStudyMixin(StudyMixin):
+    """Pages d'EBIOS RM : une étude MEHARI donne une 404."""
+
+    study_method = StudyMethod.EBIOS_RM
+
+
 def workshop_url(study, number: int) -> str:
     return reverse(
         f"ebios:workshop{number}", kwargs={"org_id": study.organization_id, "study_id": study.id}
     )
 
 
-class _WorkshopView(StudyMixin, TemplateView):
+class _WorkshopView(EbiosStudyMixin, TemplateView):
     """Page de synthèse d'un atelier (consultation : tous les membres)."""
 
     required_permission = Perm.STUDY_VIEW
@@ -124,7 +131,7 @@ class Workshop5View(_WorkshopView):
     content = staticmethod(workshop5_content)
 
 
-class RegisterSyncView(EditableStudyMixin, View):
+class RegisterSyncView(EbiosStudyMixin, EditableStudyMixin, View):
     """POST uniquement : applique le plan de mise à jour affiché sur la page de l'atelier 5."""
 
     http_method_names = ["post"]
@@ -139,7 +146,7 @@ class RegisterSyncView(EditableStudyMixin, View):
         return HttpResponseRedirect(f"{workshop_url(self.get_study(), 5)}#registre")
 
 
-class ThresholdsView(EditableStudyMixin, FormView):
+class ThresholdsView(EbiosStudyMixin, EditableStudyMixin, FormView):
     """Modification des seuils de zone de la cartographie de menace (EF-22 CA2)."""
 
     template_name = "ebios/thresholds.html"
@@ -172,7 +179,7 @@ class ThresholdsView(EditableStudyMixin, FormView):
         return HttpResponseRedirect(self.success_url())
 
 
-class _ItemMixin(EditableStudyMixin):
+class _ItemMixin(EbiosStudyMixin, EditableStudyMixin):
     """Type d'élément lu dans l'URL ; élément cherché DANS l'étude courante (anti-IDOR)."""
 
     def get_kind(self):

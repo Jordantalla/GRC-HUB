@@ -32,6 +32,10 @@ urlpatterns = [
         "org/<uuid:org_id>/etudes/<uuid:study_id>/",
         include("apps.ebios.urls"),
     ),
+    path(
+        "org/<uuid:org_id>/etudes/<uuid:study_id>/mehari/",
+        include("apps.mehari.urls"),
+    ),
     # Adresse non standard : réduit le bruit des robots qui ciblent "/admin/".
     # Ce n'est PAS une mesure de sécurité en soi (sécurité par l'obscurité) :
     # la vraie protection reste l'authentification forte des administrateurs.

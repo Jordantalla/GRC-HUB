@@ -106,14 +106,35 @@ class TestParcours:
     def test_creation(self, client, org_a):
         login(client, org_a, Role.RISK_MANAGER)
         response = client.post(
-            list_url(org_a[0], "create"), {"name": "Nouvelle étude", "scope": "Périmètre"}
+            list_url(org_a[0], "create"),
+            {"name": "Nouvelle étude", "scope": "Périmètre", "method": "EBIOS_RM"},
         )
         study = RiskStudy.objects.get(name="Nouvelle étude")
         assert response.status_code == 302 and response["Location"] == study_url(study)
+        assert study.method == "EBIOS_RM"
+
+    def test_creation_mehari(self, client, org_a):
+        login(client, org_a, Role.RISK_MANAGER)
+        response = client.post(
+            list_url(org_a[0], "create"), {"name": "Étude MEHARI", "method": "MEHARI"}
+        )
+        study = RiskStudy.objects.get(name="Étude MEHARI")
+        assert response.status_code == 302 and study.method == "MEHARI"
+        html = client.get(study_url(study)).content.decode()
+        assert "Parcours MEHARI" in html and "Scénarios de risque" in html
+        assert "Atelier 1" not in html
+
+    def test_methode_obligatoire_et_controlee(self, client, org_a):
+        login(client, org_a, Role.RISK_MANAGER)
+        for data in ({"name": "Sans méthode"}, {"name": "Forgée", "method": "OCTAVE"}):
+            assert client.post(list_url(org_a[0], "create"), data).status_code == 200
+        assert not RiskStudy.objects.filter(name__in=["Sans méthode", "Forgée"]).exists()
 
     def test_erreur_metier_affichee_et_saisie_conservee(self, client, study, org_a):
         login(client, org_a, Role.RISK_MANAGER)
-        response = client.post(list_url(org_a[0], "create"), {"name": "Étude A", "scope": "Gardé"})
+        response = client.post(
+            list_url(org_a[0], "create"), {"name": "Étude A", "scope": "Gardé", "method": "MEHARI"}
+        )
         html = response.content.decode()
         assert response.status_code == 200
         assert "déjà ce nom" in html and "Gardé" in html

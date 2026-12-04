@@ -66,12 +66,12 @@
         {% endif %}
     </div>
 
-    <h2>Parcours EBIOS Risk Manager</h2>
+    <h2>Parcours {{ study.get_method_display }}</h2>
     <ol class="workshops">
         {% for number, title, description, url_name in workshops %}
             {% if url_name %}
                 <li class="card">
-                    <h3 class="card-title"><a href="{% url url_name org_id=organization.id study_id=study.id %}">Atelier {{ number }} — {{ title }}</a></h3>
+                    <h3 class="card-title"><a href="{% url url_name org_id=organization.id study_id=study.id %}">{% if study.method == "EBIOS_RM" %}Atelier {{ number }} — {% endif %}{{ title }}</a></h3>
                     <p>{{ description }}</p>
                 </li>
             {% else %}

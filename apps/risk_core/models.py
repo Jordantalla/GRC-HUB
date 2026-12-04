@@ -28,6 +28,7 @@ from .scales import RiskLevel
 
 class StudyMethod(models.TextChoices):
     EBIOS_RM = "EBIOS_RM", "EBIOS Risk Manager"
+    MEHARI = "MEHARI", "MEHARI"
 
 
 class StudyStatus(models.TextChoices):

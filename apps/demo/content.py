@@ -42,6 +42,70 @@ STUDY = {
     ),
 }
 
+# --------------------------------------------------------------------------- #
+# Étude MEHARI (en cours) : la même clinique, vue par ses scénarios de risque   #
+# --------------------------------------------------------------------------- #
+
+MEHARI_STUDY = {
+    "name": "Services généraux et postes de travail (MEHARI, démonstration)",
+    "scope": "Postes de travail, messagerie, locaux techniques. Données fictives.",
+    "method": "MEHARI",
+}
+
+# Cotations : exposition naturelle et impact intrinsèque (1 à 4), puis efficacité des
+# mesures en place (None : aucune). Rédigé pour la démonstration (aucun contenu CLUSIF).
+_NO_MEASURE = dict.fromkeys(("dissuasion", "prevention", "confinement", "palliation", "recovery"))
+MEHARI_SCENARIOS = (
+    {
+        **_NO_MEASURE,
+        "name": "Vol d'un ordinateur portable de consultation",
+        "asset": "Portables des médecins",
+        "criterion": "CONFIDENTIALITY",
+        "description": "Portable oublié ou volé lors d'une consultation extérieure.",
+        "natural_exposure": 4,
+        "intrinsic_impact": 3,
+        "prevention": 4,
+        "recovery": 3,
+        "existing_measures": "Disques chiffrés, verrouillage automatique, sauvegarde "
+        "quotidienne des documents.",
+    },
+    {
+        **_NO_MEASURE,
+        "name": "Hameçonnage d'un compte de messagerie",
+        "asset": "Messagerie",
+        "criterion": "CONFIDENTIALITY",
+        "description": "Identifiants saisis sur une fausse page de connexion.",
+        "natural_exposure": 4,
+        "intrinsic_impact": 3,
+        "dissuasion": 2,
+        "prevention": 2,
+        "existing_measures": "Sensibilisation annuelle ; double authentification non "
+        "encore généralisée.",
+    },
+    {
+        **_NO_MEASURE,
+        "name": "Panne de climatisation de la salle serveurs",
+        "asset": "Local technique",
+        "criterion": "AVAILABILITY",
+        "description": "",
+        "natural_exposure": 2,
+        "intrinsic_impact": 4,
+        "confinement": 3,
+        "palliation": 3,
+        "existing_measures": "Sonde de température avec alerte, climatiseur de secours.",
+    },
+    {
+        **_NO_MEASURE,
+        "name": "Erreur de saisie dans le planning des blocs",
+        "asset": "Planning opératoire",
+        "criterion": "INTEGRITY",
+        "description": "",
+        "natural_exposure": 3,
+        "intrinsic_impact": 2,
+        "existing_measures": "",
+    },
+)
+
 MISSIONS = {
     "soigner": {"name": "Soigner les patients hospitalisés", "description": ""},
     "consulter": {"name": "Assurer les consultations externes", "description": ""},

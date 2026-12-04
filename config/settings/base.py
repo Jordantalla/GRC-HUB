@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.audit_log",
     "apps.risk_core",
     "apps.ebios",
+    "apps.mehari",
     "apps.treatment",
     "apps.compliance",
     "apps.dashboard",

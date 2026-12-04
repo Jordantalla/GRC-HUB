@@ -47,7 +47,7 @@
     {% elif total %}
         <div class="empty-state empty-state-small"><p class="muted">Aucun risque ne correspond à ces filtres.</p></div>
     {% else %}
-        <div class="empty-state empty-state-small"><p class="muted">Le registre est vide. Il se remplit depuis l'atelier 5 de l'étude (« Mettre à jour le registre »), à partir des scénarios stratégiques et opérationnels.</p></div>
+        <div class="empty-state empty-state-small"><p class="muted">Le registre est vide. {% if study.method == "MEHARI" %}Il se remplit automatiquement à chaque scénario MEHARI enregistré.{% else %}Il se remplit depuis l'atelier 5 de l'étude (« Mettre à jour le registre »), à partir des scénarios stratégiques et opérationnels.{% endif %}</p></div>
     {% endif %}
 
     <p class="form-actions">

@@ -59,6 +59,26 @@ def test_etude_ebios_complete_et_validee(demo):
     assert 0 < len(residual) < len(risks)
 
 
+def test_etude_mehari_en_cours_avec_son_registre(demo):
+    """EF-25 : seconde étude, selon MEHARI ; un risque par scénario, niveaux variés."""
+    from apps.mehari.models import Scenario
+    from apps.risk_core.models import RiskStudy, StudyMethod
+
+    study = RiskStudy.objects.get(organization=demo.organization, method=StudyMethod.MEHARI)
+    assert study.status == StudyStatus.IN_PROGRESS
+    scenarios = Scenario.objects.filter(study=study).select_related("risk")
+    assert len(scenarios) == len(content.MEHARI_SCENARIOS)
+    assert all(s.risk and s.risk.study_id == study.pk for s in scenarios)
+    assert {s.risk.level for s in scenarios} == {"MODERATE", "CRITICAL"}
+    # Les mesures en place réduisent certains scénarios, pas tous.
+    reduced = [
+        s for s in scenarios if s.potentiality < s.natural_exposure or s.impact < s.intrinsic_impact
+    ]
+    assert 0 < len(reduced) < len(scenarios)
+    # L'étude EBIOS RM validée reste l'étude principale de la démonstration.
+    assert demo.study.method == StudyMethod.EBIOS_RM
+
+
 def test_plan_de_traitement_varie(demo):
     measures = SecurityMeasure.objects.filter(organization=demo.organization)
     assert {m.status for m in measures} == set(MeasureStatus.values)
