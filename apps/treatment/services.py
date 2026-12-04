@@ -20,6 +20,7 @@ from django.utils import timezone
 
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
+from apps.locking import lock_one
 from apps.organizations.models import Membership, Organization
 from apps.organizations.permissions import Perm, require_permission, role_has_permission
 from apps.risk_core.models import Risk, RiskStudy
@@ -66,10 +67,8 @@ def _whitelist(data: dict, allowed) -> dict:
 
 
 def _lock_measure(actor: Membership, measure: SecurityMeasure) -> SecurityMeasure:
-    locked = (
-        SecurityMeasure.objects.select_for_update()
-        .filter(pk=measure.pk, organization_id=actor.organization_id)
-        .first()
+    locked = lock_one(
+        SecurityMeasure.objects.filter(pk=measure.pk, organization_id=actor.organization_id)
     )
     if locked is None:
         raise PermissionDenied
@@ -301,11 +300,7 @@ def accept_risk(*, actor: Membership, risk: Risk, data: dict) -> RiskAcceptance:
     require_permission(actor, Perm.RISK_ACCEPT)
     data = _whitelist(data, ACCEPTANCE_FIELDS)
     # Verrou sur le risque : son évaluation ne change pas pendant l'acceptation.
-    risk = (
-        Risk.objects.select_for_update()
-        .filter(pk=risk.pk, organization_id=actor.organization_id)
-        .first()
-    )
+    risk = lock_one(Risk.objects.filter(pk=risk.pk, organization_id=actor.organization_id))
     if risk is None:
         raise PermissionDenied
     study = RiskStudy.objects.select_related("scales").get(pk=risk.study_id)

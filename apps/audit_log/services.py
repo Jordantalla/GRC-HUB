@@ -60,6 +60,25 @@ def compute_hash(event: AuditEvent) -> str:
     return hmac.new(key, _canonical_payload(event), hashlib.sha256).hexdigest()
 
 
+def _lock_last_event() -> AuditEvent | None:
+    """
+    Verrouille le dernier événement de la chaîne : deux écritures simultanées ne
+    peuvent pas s'accrocher au même maillon (sinon la chaîne se dédoublerait).
+
+    On lit le dernier numéro, puis on verrouille CETTE ligne par sa clé (Oracle
+    refuse un verrou combiné à `.first()`). Si un autre écrivain a ajouté un maillon
+    pendant qu'on attendait le verrou, on recommence avec le nouveau dernier.
+    Journal vide : la contrainte d'unicité de `sequence` arbitre les deux premiers.
+    """
+    while True:
+        last_id = AuditEvent.objects.order_by("-sequence").values_list("pk", flat=True).first()
+        if last_id is None:
+            return None
+        last = AuditEvent.objects.select_for_update().get(pk=last_id)
+        if not AuditEvent.objects.filter(sequence__gt=last.sequence).exists():
+            return last
+
+
 @transaction.atomic
 def record_event(
     *,
@@ -77,9 +96,7 @@ def record_event(
     Appelé à l'intérieur de la transaction de l'action métier : si l'écriture du
     journal échoue, l'action est annulée elle aussi (« pas d'action sans trace »).
     """
-    # Verrouille le dernier événement : deux écritures simultanées ne peuvent pas
-    # s'accrocher au même maillon (sinon la chaîne se dédoublerait).
-    last = AuditEvent.objects.select_for_update().order_by("-sequence").first()
+    last = _lock_last_event()
     request_context = get_request_context()
 
     event = AuditEvent(

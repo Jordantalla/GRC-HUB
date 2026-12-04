@@ -23,6 +23,7 @@ from django.utils import timezone
 
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
+from apps.locking import lock_one
 from apps.organizations.models import Membership
 from apps.organizations.permissions import Perm, require_permission
 
@@ -58,11 +59,7 @@ def register_version_copier(copier: VersionCopier) -> None:
 
 def _lock(actor: Membership, study: RiskStudy) -> RiskStudy:
     """Relit et verrouille l'étude, en vérifiant qu'elle appartient à l'organisation de l'acteur."""
-    locked = (
-        RiskStudy.objects.select_for_update()
-        .filter(pk=study.pk, organization_id=actor.organization_id)
-        .first()
-    )
+    locked = lock_one(RiskStudy.objects.filter(pk=study.pk, organization_id=actor.organization_id))
     if locked is None:
         raise PermissionDenied  # ne devrait jamais arriver : les sélecteurs filtrent déjà
     return locked
@@ -491,7 +488,7 @@ def withdraw_method_risk(*, actor: Membership, risk: Risk) -> bool:
 def update_risk(*, actor: Membership, study: RiskStudy, risk: Risk, data: dict) -> Risk:
     """Saisie de l'analyste : vraisemblance retenue, traitement, évaluation résiduelle."""
     study = lock_editable_study(actor, study)
-    risk = Risk.objects.select_for_update().filter(study=study, pk=risk.pk).first()
+    risk = lock_one(Risk.objects.filter(study=study, pk=risk.pk))
     if risk is None:
         raise PermissionDenied
     unexpected = set(data) - set(RISK_EDITABLE_FIELDS)

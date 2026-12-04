@@ -7,6 +7,8 @@ __pycache__/
 .env
 .env.*
 !.env.example
+# Scripts SQL locaux contenant des mots de passe (ex. oracle_comptes.local.sql)
+*.local.sql
 
 # --- Données locales ---
 db.sqlite3

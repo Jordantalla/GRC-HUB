@@ -30,6 +30,7 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 8b | Pièces justificatives d'audit : dépôt contrôlé (type réel du fichier, 10 Mo), stockage privé sous nom aléatoire avec empreinte SHA-256, téléchargement autorisé, vérifié et tracé, retrait sans effacement | ✅ Fait |
 | 8c | Suivi des non-conformités : cause et actions correctives (mesures du plan de traitement, création en un clic) par le RSSI ou le risk manager, clôture par l'auditeur après vérification de l'efficacité, suivi après clôture de la campagne, non-conformités ouvertes au tableau de bord | ✅ Fait |
 | Recette V2 | Vérification du module d'audit ([`docs/RECETTE_V2.md`](docs/RECETTE_V2.md)) ; correctifs : preuves de test manquantes (rôle Auditeur, traçabilité), message de double authentification adapté au rôle, aide sur le suivi des non-conformités | ✅ Fait (1 décision à prendre, R3) |
+| 9 | Base de données Oracle (XE 21c) : comptes à privilèges séparés, déclencheurs « ajout seul » et unicités d'allauth portés sous Oracle, verrous et agrégats compatibles ; toute la suite de tests passe sur SQLite et sur Oracle | ✅ Fait |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 et §9 | |
 
 ## Documentation
@@ -103,10 +104,24 @@ par rôle (domaine réservé `demo-grc.test`).
 - La commande refuse de s'exécuter hors développement (`DEBUG=False`) et si le jeu existe
   déjà.
 
+### Base Oracle (facultatif en développement)
+
+SQLite suffit pour développer. Pour utiliser Oracle (19c ou plus récent, par exemple
+Oracle XE 21c), le guide [`19-oracle.md`](docs/apprentissage/19-oracle.md) détaille chaque étape :
+
+1. Dans `.env`, renseignez `ORACLE_DATABASE_URL` et `TEST_DATABASE_URL` (modèles dans
+   `.env.example`) avec des mots de passe générés.
+2. Dans SQL Developer, connecté en SYSTEM, exécutez
+   [`scripts/oracle/comptes_developpement.sql`](scripts/oracle/comptes_developpement.sql) (F5) :
+   il crée `GRC_APP` (l'application) et `GRC_TEST_ADMIN` (les tests seulement).
+3. Pour que l'application utilise Oracle, copiez la valeur de `ORACLE_DATABASE_URL` dans
+   `DATABASE_URL`, puis `python manage.py migrate` et `python manage.py load_referentials`.
+
 ## Tests et contrôles qualité
 
 ```powershell
-python -m pytest                 # tests automatisés
+python -m pytest                 # tests automatisés (SQLite en mémoire)
+python -m pytest --ds=config.settings.test_oracle   # mêmes tests sur Oracle (voir ci-dessus)
 ruff check .                     # qualité du code
 ruff format --check .            # mise en forme
 bandit -c pyproject.toml -r apps config   # analyse de sécurité du code

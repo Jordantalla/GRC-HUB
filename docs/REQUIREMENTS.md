@@ -226,7 +226,7 @@ ateliers (la méthode est itérative).
 | ENF-Q-2 | Analyse de code (ruff) sans erreur. |
 | ENF-Q-3 | Interface en français, textes préparés pour la traduction (i18n Django). |
 | ENF-Q-4 | Installation locale documentée en moins de 10 commandes. |
-| ENF-Q-5 | Base SQLite en développement ; compatible PostgreSQL. |
+| ENF-Q-5 | Base SQLite en développement ; **Oracle** (19c ou plus récent) comme base de production cible : toute la suite de tests passe sur les deux moteurs. *(Décision du 2026-12-04, étape 9 : Oracle remplace PostgreSQL comme cible vérifiée ; le code PostgreSQL existant est conservé mais non vérifié.)* |
 
 ## 7. Règles métier
 

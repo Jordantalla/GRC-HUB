@@ -7,12 +7,13 @@ règles, trace d'audit dans la même transaction).
 import datetime
 
 from django.core.exceptions import PermissionDenied
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import Max
 from django.utils import timezone
 
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
+from apps.locking import lock_one
 from apps.organizations.models import Membership
 from apps.organizations.permissions import Perm, require_permission
 from apps.treatment import services as treatment_services
@@ -52,10 +53,8 @@ def _whitelist(data: dict, allowed) -> dict:
 
 
 def _lock_assessment(actor: Membership, assessment: Assessment) -> Assessment:
-    locked = (
-        Assessment.objects.select_for_update()
-        .filter(pk=assessment.pk, organization_id=actor.organization_id)
-        .first()
+    locked = lock_one(
+        Assessment.objects.filter(pk=assessment.pk, organization_id=actor.organization_id)
     )
     if locked is None:
         raise PermissionDenied
@@ -168,11 +167,10 @@ def _lock_item(actor: Membership, item: RequirementAssessment) -> RequirementAss
     assessment = _lock_assessment(actor, item.assessment)
     if assessment.is_archived:
         raise ComplianceError("Cette évaluation est archivée : elle ne peut plus être modifiée.")
-    locked = (
-        RequirementAssessment.objects.select_for_update()
-        .select_related("requirement")
-        .filter(pk=item.pk, assessment=assessment)
-        .first()
+    locked = lock_one(
+        RequirementAssessment.objects.select_related("requirement").filter(
+            pk=item.pk, assessment=assessment
+        )
     )
     if locked is None:
         raise PermissionDenied
@@ -314,7 +312,11 @@ def add_missing_items(framework: Framework) -> int:
             for requirement_id in requirement_ids
             if requirement_id not in existing
         ]
-    RequirementAssessment.objects.bulk_create(rows, ignore_conflicts=True)
+    # Les lignes existantes sont déjà écartées ci-dessus ; « ignore_conflicts » ne couvre
+    # qu'une exécution simultanée, et Oracle ne le propose pas.
+    RequirementAssessment.objects.bulk_create(
+        rows, ignore_conflicts=connection.features.supports_ignore_conflicts
+    )
     return len(rows)
 
 

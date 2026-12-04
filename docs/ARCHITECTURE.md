@@ -13,7 +13,7 @@ flowchart LR
     U[Navigateur<br/>HTML + CSS + htmx] -- HTTPS --> W[Django<br/>vues + formulaires]
     W --> S[Couche services<br/>règles métier, calculs]
     S --> M[Modèles Django / ORM]
-    M --> DB[(SQLite en dev<br/>PostgreSQL en prod)]
+    M --> DB[(SQLite en dev<br/>Oracle en prod)]
     W --> F[(Stockage des fichiers<br/>hors racine web)]
     W --> L[(Journal d'audit)]
 ```
@@ -33,7 +33,7 @@ confirmer ; repli sur Python 3.13/3.14 dans un environnement virtuel si nécessa
 | Interface | Gabarits Django + **htmx** (Alpine.js écarté, voir §12 étape 2b) | Interactivité (assistants, formulaires dynamiques) sans application JavaScript séparée ; surface d'attaque réduite ; protections natives de Django conservées. | React/Vue + API : double base de code, gestion des jetons, complexité injustifiée pour une application de gestion. |
 | Style | **CSS à jetons écrite à la main** (`static/css/app.css`) — Tailwind écarté, voir §12 étape 2b | Système de design cohérent via variables CSS ; aucune chaîne de compilation. | Tailwind : outil de compilation supplémentaire ; Bootstrap : rendu plus générique. |
 | Graphiques | **Chart.js** (servi localement) | Matrice des risques, radar EBIOS, taux de conformité ; léger. | ECharts : plus lourd. |
-| Base de données | SQLite (dev) → PostgreSQL (prod) | Démarrage immédiat ; portabilité assurée par l'ORM. | — |
+| Base de données | SQLite (dev) → **Oracle** 19c+ (prod), pilote `oracledb` (mode « thin ») | Démarrage immédiat en SQLite ; Oracle installé sur le poste de l'auteur, donc réellement vérifié (suite de tests complète), et répandu dans les grandes organisations. Voir §12 étape 9. | PostgreSQL : code conservé (déclencheurs) mais jamais exécuté, faute d'installation locale. |
 | Authentification | `django-allauth` (comptes locaux + module MFA TOTP et codes de secours) | Bibliothèque maintenue : réinitialisation de mot de passe, limitation des tentatives, MFA. Pas de cryptographie maison. | `django-otp` seul : davantage de code à écrire. |
 | Hachage | Argon2 (`argon2-cffi`) | Recommandé par Django et l'OWASP. | PBKDF2 (défaut Django) : acceptable mais moins robuste. |
 | Journal d'audit | Journal maison en ajout seul, chaîné par HMAC-SHA256 (module standard `hmac`) | Traçabilité infalsifiable sans dépendance ; voir §12 étape 2a. `django-simple-history` reporté (YAGNI) jusqu'aux objets métier. | `django-auditlog` : pas de chaînage infalsifiable. |
@@ -48,7 +48,7 @@ Chaque dépendance ajoutée devra être justifiée ici.
 ```
 D:\Projet\
 ├── docs/                     # REQUIREMENTS, ARCHITECTURE, THREAT_MODEL, ADR
-├── config/                   # projet Django : settings/{base,dev,prod,test}.py, urls, wsgi/asgi
+├── config/                   # projet Django : settings/{base,dev,prod,test,test_oracle}.py, urls, wsgi/asgi
 ├── apps/
 │   ├── accounts/             # utilisateurs, MFA, profils
 │   ├── organizations/        # organisations, adhésions, rôles, permissions
@@ -58,17 +58,20 @@ D:\Projet\
 │   ├── compliance/           # référentiels, exigences, évaluations, SoA
 │   ├── dashboard/            # indicateurs et graphiques
 │   ├── demo/                 # jeu de démonstration fictif (commande load_demo)
-│   └── audit_log/            # journal d'événements de sécurité
+│   ├── audit_log/            # journal d'événements de sécurité
+│   ├── audits/               # campagnes d'audit, constats, preuves, non-conformités
+│   └── locking.py            # verrouillage d'une ligne compatible avec tous les moteurs
 ├── referentials/             # référentiels versionnés (JSON, intitulés reformulés)
 ├── templates/                # gabarits partagés et composants
 ├── static/                   # CSS à jetons, JS (htmx, puis Chart.js) servis localement
-├── tests/                    # tests transverses (parcours, autorisations)
+├── tests/                    # tests transverses (parcours, autorisations, portabilité)
+├── scripts/oracle/           # création des comptes Oracle de développement (SQL)
 ├── .env.example
 ├── pyproject.toml            # dépendances, configuration ruff/pytest
 └── README.md
 ```
 
-Les modules `mehari/` et `audits/` seront ajoutés en V2.
+Le module `mehari/` reste à venir.
 
 ## 4. Organisation du code dans chaque application
 
@@ -223,7 +226,8 @@ filtrage ; une commande de recalcul permet de corriger toute incohérence.
 |---------------|------------|
 | `dev` | `DEBUG=True`, SQLite, e-mails affichés en console |
 | `test` | base en mémoire, hachage rapide pour accélérer les tests |
-| `prod` | `DEBUG=False`, PostgreSQL, HTTPS obligatoire, cookies `Secure`/`HttpOnly`/`SameSite`, HSTS, `ALLOWED_HOSTS` explicite |
+| `test_oracle` | comme `test`, mais sur Oracle : `pytest --ds=config.settings.test_oracle` (compte `TEST_DATABASE_URL`, base de test créée puis supprimée) |
+| `prod` | `DEBUG=False`, Oracle, HTTPS obligatoire, cookies `Secure`/`HttpOnly`/`SameSite`, HSTS, `ALLOWED_HOSTS` explicite |
 
 Le démarrage en `prod` échoue si un paramètre de sécurité obligatoire manque
 (`SECRET_KEY`, `ALLOWED_HOSTS`, etc.) — défaillance sûre.
@@ -236,6 +240,7 @@ Le démarrage en `prod` échoue si un paramètre de sécurité obligatoire manqu
 | Intégration | Vues : autorisations (accès refusé inter-organisation, rôle insuffisant), parcours de création. |
 | Parcours | Étude EBIOS RM complète sur le jeu de démonstration, génération de la SoA. |
 | Sécurité | `bandit`, `pip-audit`, `manage.py check --deploy` en configuration `prod`. |
+| Portabilité | Suite complète exécutée sur SQLite **et** sur Oracle (`--ds=config.settings.test_oracle`) avant chaque livraison touchant aux modèles ou aux requêtes. |
 | Accessibilité | Vérification manuelle clavier + outil automatisé (axe) sur les écrans principaux. |
 
 ## 11. Décisions d'architecture (ADR)
@@ -274,9 +279,9 @@ Chaque ADR sera détaillée dans `docs/adr/` au moment de sa validation.
 | Sujet | Décision | Raison |
 |-------|----------|--------|
 | Stockage | Table `AuditEvent` unique, ajout seul | Simplicité ; une seule source de vérité pour la traçabilité. |
-| Immuabilité | Modèle + QuerySet + déclencheurs SQL (SQLite et PostgreSQL) | Défense en profondeur ; les déclencheurs PostgreSQL ne sont pas encore testés. |
+| Immuabilité | Modèle + QuerySet + déclencheurs SQL (SQLite, Oracle et PostgreSQL) | Défense en profondeur ; vérifiés sur SQLite et Oracle (étape 9), pas sur PostgreSQL. |
 | Intégrité | Chaînage HMAC-SHA256, clé `AUDIT_LOG_HMAC_KEY` hors base | Un simple hachage serait recalculable par un attaquant ayant accès à la base. |
-| Concurrence | `select_for_update()` sur le dernier maillon + `sequence` unique | Empêche deux événements de s'accrocher au même maillon. |
+| Concurrence | `select_for_update()` sur le dernier maillon + `sequence` unique | Empêche deux événements de s'accrocher au même maillon. *(Étape 9 : verrou posé par la clé, avec reprise si un maillon a été ajouté pendant l'attente.)* |
 | Transaction | Écriture dans la transaction de l'action métier | *Fail closed* : pas d'action sans trace. |
 | Contexte HTTP | Middleware + `contextvars` ; IP issue de `REMOTE_ADDR` | Les services n'ont pas besoin de `request` ; `X-Forwarded-For` est falsifiable. |
 | Suppression des comptes | `on_delete=PROTECT` depuis le journal | Supprimer l'auteur d'une action effacerait la preuve ; on désactive. |
@@ -491,3 +496,21 @@ Rapport complet : [`RECETTE_V2.md`](RECETTE_V2.md).
 | Message de double authentification | Le message nomme le rôle du membre (`get_role_display()`) au lieu de citer le RSSI en dur | Depuis l'ajout de l'auditeur, plusieurs rôles exigent la double authentification. |
 | Contrôle de lecture seule | Parcours de toutes les routes : aucune vue protégée par `org.view` ou `study.view` n'accepte d'écriture | Garantit que l'auditeur (et le lecteur) ne peut rien modifier hors de son périmètre, quel que soit le module. |
 
+### Étape 9 — base de données Oracle (2026-12-04)
+
+Décision : Oracle (XE 21c sur le poste de développement) remplace PostgreSQL comme base de
+production cible (écart E4 de la recette V1). Guide : `docs/apprentissage/19-oracle.md`.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Pilote | `oracledb` 26.2.0, mode « thin » | Pilote officiel ; aucun client Oracle à installer ; roue disponible pour Python 3.15. |
+| Connexion | `DATABASE_URL=oracle://utilisateur:mdp@/hôte:port/service` (« / » après « @ ») | django-environ place alors `hôte:port/service` dans `NAME` (syntaxe EZConnect) ; avec `HOST`/`PORT` renseignés, Django interpréterait `XEPDB1` comme un SID. |
+| Comptes | `GRC_APP` (propriétaire des tables, droits de création limités) et `GRC_TEST_ADMIN` (lanceur de tests seulement) — `scripts/oracle/comptes_developpement.sql` | Moindre privilège : les droits d'administration nécessaires aux tests ne sont jamais ceux de l'application. Mots de passe générés localement dans `.env`. |
+| Déclencheurs « ajout seul » | Version Oracle (`RAISE_APPLICATION_ERROR`, ligne par ligne) dans les trois migrations ; `RunPython(atomic=False)` | Oracle valide implicitement toute commande de structure (DDL) : Django refuse de l'exécuter dans une transaction. |
+| TRUNCATE | Non bloqué par déclencheur sous Oracle | C'est une commande DDL, réservée au propriétaire de la table, et le lanceur de tests de Django l'utilise pour vider les tables. Atténuation : chaînage HMAC + ancre (RR6), compte applicatif distinct du propriétaire en production (RR15). |
+| Verrous | `apps/locking.py` : `lock_one()` verrouille UNE ligne par `get()` | Oracle refuse `FOR UPDATE` avec une limite de lignes (`.first()`). |
+| Agrégats | Sous-requêtes (`Subquery`) au lieu de `annotate(Max/Count)` sur des modèles à longs textes | Oracle stocke `TextField` en `NCLOB`, qu'il ne sait pas regrouper (`GROUP BY`, ORA-00932). |
+| Texte vide | Oracle enregistre `""` comme `NULL` : contrainte `finding_nc_status_valid` complétée par `isnull=False` (migration audits 0004) | `NULL IN (...)` vaut « inconnu », qu'une contrainte CHECK laisse passer. Les autres contraintes testent `= ''`, traduit en `IS NULL` (jamais « inconnu »). |
+| Unicités conditionnelles d'allauth | Index uniques sur expression (`CASE WHEN … THEN … END`), migration accounts 0002 ; avertissement `models.W036` rendu silencieux sous Oracle seulement | Oracle ne crée pas les contraintes `UniqueConstraint(condition=…)`. `tests/test_database_portability.py` échoue si une nouvelle contrainte conditionnelle apparaît. |
+| `bulk_create(ignore_conflicts=…)` | Activé seulement si le moteur le propose | Non pris en charge par Oracle ; les doublons sont déjà écartés avant l'insertion. |
+| Tests « attaquant » du journal | Mode transactionnel sous Oracle, déclencheurs recréés après le test | `DROP TRIGGER` valide la transaction : impossible de l'annuler en fin de test. |

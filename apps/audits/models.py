@@ -180,8 +180,14 @@ class AuditFinding(OrganizationScopedModel):
                 name="finding_nc_documented",
             ),
             # Une non-conformité est suivie ; un autre constat ne l'est pas.
+            # « isnull=False » est explicite : Oracle enregistre le texte vide comme NULL,
+            # et « NULL IN (...) » vaut « inconnu », qu'une contrainte CHECK laisse passer.
             models.CheckConstraint(
-                condition=(Q(finding_type__in=NC_TYPES) & Q(nc_status__in=NcStatus.values))
+                condition=(
+                    Q(finding_type__in=NC_TYPES)
+                    & Q(nc_status__isnull=False)
+                    & Q(nc_status__in=NcStatus.values)
+                )
                 | (~Q(finding_type__in=NC_TYPES) & Q(nc_status="")),
                 name="finding_nc_status_valid",
             ),

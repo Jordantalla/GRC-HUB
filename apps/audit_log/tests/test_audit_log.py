@@ -5,6 +5,8 @@ Ils vérifient les trois propriétés annoncées dans models.py :
 ajout seul, chaînage infalsifiable, et traçabilité effective des actions.
 """
 
+import importlib
+
 import pytest
 from allauth.mfa import signals as mfa_signals
 from allauth.mfa.models import Authenticator
@@ -14,7 +16,7 @@ from django.test import override_settings
 from django.urls import reverse
 
 from apps.audit_log.models import AuditAction, AuditEvent
-from apps.audit_log.services import GENESIS_HASH, record_event, verify_chain
+from apps.audit_log.services import GENESIS_HASH, _lock_last_event, record_event, verify_chain
 from apps.organizations import services as org_services
 from apps.organizations.models import Role
 from tests.factories import TEST_PASSWORD, UserFactory
@@ -26,11 +28,33 @@ def make_events(n=3):
     return [record_event(action=AuditAction.ORG_CREATED, target_repr=f"e{i}") for i in range(n)]
 
 
-def drop_trigger(name):
+# Sous Oracle, DROP TRIGGER est une commande de structure (DDL) qui valide
+# immédiatement la transaction en cours : la suppression ne peut donc pas être
+# annulée en fin de test. Les tests qui l'utilisent passent alors en mode
+# « transactionnel » (tables vidées à la fin) et la fixture recrée les déclencheurs.
+SIMULATES_ATTACK = pytest.mark.django_db(transaction=connection.vendor == "oracle")
+
+
+@pytest.fixture
+def drop_trigger():
     """Simule un attaquant ayant accès à la base qui supprime une protection.
-    (Annulé automatiquement à la fin du test : chaque test tourne dans une transaction.)"""
-    with connection.cursor() as cursor:
-        cursor.execute(f"DROP TRIGGER {name}")
+
+    SQLite : annulé automatiquement avec la transaction du test.
+    Oracle : les déclencheurs sont recréés après le test (voir SIMULATES_ATTACK).
+    """
+    dropped = []
+
+    def _drop(name):
+        with connection.cursor() as cursor:
+            cursor.execute(f"DROP TRIGGER {name}")
+        dropped.append(name)
+
+    yield _drop
+    if dropped and connection.vendor == "oracle":
+        triggers = importlib.import_module("apps.audit_log.migrations.0002_append_only_triggers")
+        with connection.cursor() as cursor:
+            for sql in triggers.ORACLE_CREATE:
+                cursor.execute(sql)
 
 
 # ---------------------------------------------------------------------------
@@ -44,6 +68,29 @@ class TestChain:
         assert second.previous_hash == first.hash
         assert third.previous_hash == second.hash
 
+    def test_verrouille_le_dernier_maillon(self):
+        make_events(3)
+        assert _lock_last_event().sequence == 3
+
+    def test_journal_vide_rien_a_verrouiller(self):
+        assert _lock_last_event() is None
+
+    def test_reprend_si_un_maillon_est_ajoute_pendant_l_attente(self, monkeypatch):
+        """Un autre écrivain ajoute un maillon pendant qu'on attend le verrou :
+        on doit s'accrocher au NOUVEAU dernier, sinon la chaîne se dédoublerait."""
+        make_events(2)
+        real_select_for_update = AuditEvent.objects.select_for_update
+        raced = []
+
+        def concurrent_writer():
+            if not raced:
+                raced.append(True)
+                record_event(action=AuditAction.ORG_CREATED, target_repr="concurrent")
+            return real_select_for_update()
+
+        monkeypatch.setattr(AuditEvent.objects, "select_for_update", concurrent_writer)
+        assert _lock_last_event().sequence == 3
+
     def test_journal_intact(self):
         make_events(5)
         result = verify_chain()
@@ -52,7 +99,8 @@ class TestChain:
     def test_journal_vide(self):
         assert verify_chain().ok
 
-    def test_detection_d_une_modification_directe_en_base(self):
+    @SIMULATES_ATTACK
+    def test_detection_d_une_modification_directe_en_base(self, drop_trigger):
         make_events(3)
         drop_trigger("audit_log_no_update")
         with connection.cursor() as cursor:
@@ -63,7 +111,8 @@ class TestChain:
         assert not result.ok
         assert "n°2" in result.error
 
-    def test_detection_d_une_suppression(self):
+    @SIMULATES_ATTACK
+    def test_detection_d_une_suppression(self, drop_trigger):
         make_events(3)
         drop_trigger("audit_log_no_delete")
         with connection.cursor() as cursor:
@@ -299,7 +348,8 @@ class TestVerifyCommand:
         out = capsys.readouterr().out
         assert f"n°2 — empreinte {events[-1].hash}" in out
 
-    def test_troncature_detectee_grace_a_l_ancre(self):
+    @SIMULATES_ATTACK
+    def test_troncature_detectee_grace_a_l_ancre(self, drop_trigger):
         """
         Supprimer les DERNIERS événements laisse une chaîne cohérente : seule
         l'ancre relevée précédemment (--min-sequence) permet de le détecter.
@@ -312,7 +362,8 @@ class TestVerifyCommand:
         with pytest.raises(CommandError, match="supprimés"):
             call_command("verify_audit_log", min_sequence=3)
 
-    def test_journal_compromis(self):
+    @SIMULATES_ATTACK
+    def test_journal_compromis(self, drop_trigger):
         make_events(2)
         drop_trigger("audit_log_no_update")
         with connection.cursor() as cursor:

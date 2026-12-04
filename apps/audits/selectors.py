@@ -1,6 +1,7 @@
 """Lectures du module d'audit : TOUJOURS filtrées par organisation (anti-IDOR)."""
 
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Count, IntegerField, OuterRef, Q, QuerySet, Subquery
+from django.db.models.functions import Coalesce
 
 from apps.compliance.models import RequirementAssessment
 from apps.organizations.models import Membership, Organization
@@ -119,11 +120,8 @@ def evidence_finding_choices(campaign: AuditCampaign) -> QuerySet:
 # --------------------------------------------------------------------------- #
 
 
-def nonconformities_of(organization: Organization, *, status: str = "") -> QuerySet:
-    """
-    Non-conformités suivies de l'organisation (constats et campagnes non archivés).
-    status : "" = non closes, une valeur de NcStatus, ou "ALL".
-    """
+def _tracked_nonconformities(organization: Organization, status: str) -> QuerySet:
+    """Filtre commun : constats et campagnes non archivés, selon le statut de suivi."""
     findings = AuditFinding.objects.filter(
         organization=organization,
         finding_type__in=NC_TYPES,
@@ -134,9 +132,30 @@ def nonconformities_of(organization: Organization, *, status: str = "") -> Query
         findings = findings.filter(nc_status__in=NC_OPEN_STATUSES)
     elif status in NcStatus.values:
         findings = findings.filter(nc_status=status)
+    return findings
+
+
+def nonconformities_of(organization: Organization, *, status: str = "") -> QuerySet:
+    """
+    Non-conformités suivies de l'organisation (constats et campagnes non archivés).
+    status : "" = non closes, une valeur de NcStatus, ou "ALL".
+
+    Le nombre de mesures est calculé par une SOUS-REQUÊTE : Oracle refuse de regrouper
+    (GROUP BY) des lignes contenant de longs textes (NCLOB), or un constat en contient.
+    """
+    active_measures = (
+        AuditFinding.measures.through.objects.filter(
+            auditfinding_id=OuterRef("pk"), securitymeasure__is_archived=False
+        )
+        .order_by()
+        .values("auditfinding_id")
+        .annotate(total=Count("pk"))
+        .values("total")
+    )
     return (
-        findings.select_related("campaign")
-        .annotate(measure_count=Count("measures", filter=Q(measures__is_archived=False)))
+        _tracked_nonconformities(organization, status)
+        .select_related("campaign")
+        .annotate(measure_count=Coalesce(Subquery(active_measures, output_field=IntegerField()), 0))
         .order_by("campaign__planned_start", "campaign__name", "number")
     )
 
@@ -144,7 +163,12 @@ def nonconformities_of(organization: Organization, *, status: str = "") -> Query
 def nonconformity_summary(organization: Organization, shown: int = 5) -> dict:
     """Tableau de bord (EF-74 CA4) : non-conformités non closes, par statut."""
     open_ncs = nonconformities_of(organization)
-    counts = dict(open_ncs.values_list("nc_status").annotate(total=Count("pk")).order_by())
+    counts = dict(
+        _tracked_nonconformities(organization, "")
+        .values_list("nc_status")
+        .annotate(total=Count("pk"))
+        .order_by()
+    )
     return {
         "by_status": [(s, NcStatus(s).label, counts.get(s, 0)) for s in NC_OPEN_STATUSES],
         "total": sum(counts.values()),

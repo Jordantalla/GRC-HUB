@@ -20,6 +20,7 @@ from django.db.models import ProtectedError
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
 from apps.compliance.models import Assessment
+from apps.locking import lock_one
 from apps.organizations.models import Membership
 from apps.risk_core import services as core
 from apps.risk_core.models import Risk, RiskStudy
@@ -253,7 +254,7 @@ def get_item(kind: ItemKind, study: RiskStudy, item_id, *, for_update: bool = Fa
         study=study, organization_id=study.organization_id, id=item_id
     )
     if for_update:
-        queryset = queryset.select_for_update()
+        return lock_one(queryset)
     return queryset.first()
 
 

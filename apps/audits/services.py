@@ -18,6 +18,7 @@ from django.utils import timezone
 from apps.audit_log.models import AuditAction
 from apps.audit_log.services import record_event
 from apps.compliance.models import Assessment, RequirementAssessment
+from apps.locking import lock_one
 from apps.organizations.models import Membership, Organization
 from apps.organizations.permissions import Perm, require_permission, role_has_permission
 from apps.treatment import services as treatment_services
@@ -81,10 +82,8 @@ def _audit(action: AuditAction, actor: Membership, target, element: str, changes
 
 
 def _lock_campaign(actor: Membership, campaign: AuditCampaign) -> AuditCampaign:
-    locked = (
-        AuditCampaign.objects.select_for_update()
-        .filter(pk=campaign.pk, organization_id=actor.organization_id)
-        .first()
+    locked = lock_one(
+        AuditCampaign.objects.filter(pk=campaign.pk, organization_id=actor.organization_id)
     )
     if locked is None:
         raise PermissionDenied
@@ -348,8 +347,7 @@ def _validate_finding(campaign: AuditCampaign, merged: dict) -> dict:
 def _lock_finding(actor: Membership, finding: AuditFinding):
     """Verrouille la campagne PUIS le constat (même ordre partout : pas d'interblocage)."""
     campaign = _lock_campaign(actor, finding.campaign)
-    locked = AuditFinding.objects.select_for_update().filter(pk=finding.pk, campaign=campaign)
-    locked = locked.first()
+    locked = lock_one(AuditFinding.objects.filter(pk=finding.pk, campaign=campaign))
     if locked is None:
         raise PermissionDenied
     locked.campaign = campaign
@@ -539,11 +537,8 @@ def set_evidence_archived(*, actor: Membership, evidence: AuditEvidence, archive
     require_permission(actor, Perm.AUDITS_MANAGE)
     campaign = _lock_campaign(actor, evidence.campaign)
     _ensure_editable(campaign)
-    locked = (
-        AuditEvidence.objects.select_for_update()
-        .filter(pk=evidence.pk, campaign=campaign)
-        .select_related("finding")
-        .first()
+    locked = lock_one(
+        AuditEvidence.objects.filter(pk=evidence.pk, campaign=campaign).select_related("finding")
     )
     if locked is None:
         raise PermissionDenied

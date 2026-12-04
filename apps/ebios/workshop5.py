@@ -8,7 +8,7 @@ confirmer, et le service applique ce même plan.
 
 from dataclasses import dataclass, field
 
-from django.db.models import Max, Prefetch
+from django.db.models import Max, OuterRef, Prefetch, Subquery
 
 from apps.risk_core import risks as rules
 from apps.risk_core.models import Risk, RiskStudy, TreatmentStrategy
@@ -144,11 +144,22 @@ def register_inputs(study: RiskStudy):
     Pas de verrou ligne à ligne ici : PostgreSQL refuse « FOR UPDATE » avec un
     agrégat (GROUP BY). C'est inutile : toute écriture dans une étude verrouille
     d'abord la ligne de l'ÉTUDE (lock_editable_study), ce qui sérialise les écrivains.
+
+    Le maximum est calculé par une SOUS-REQUÊTE et non par un regroupement de la
+    requête principale : Oracle refuse de regrouper des lignes contenant de longs
+    textes (NCLOB), or un scénario en contient.
     """
+    likeliest = (
+        OperationalScenario.objects.filter(strategic_scenario=OuterRef("pk"))
+        .order_by()
+        .values("strategic_scenario")
+        .annotate(likelihood_max=Max("likelihood"))
+        .values("likelihood_max")
+    )
     scenarios = (
         StrategicScenario.objects.filter(study=study)
         .select_related("feared_event", "risk")
-        .annotate(max_likelihood=Max("operational_scenarios__likelihood"))
+        .annotate(max_likelihood=Subquery(likeliest))
         .order_by("name", "pk")
     )
     risks_qs = Risk.objects.filter(study=study).order_by("number")

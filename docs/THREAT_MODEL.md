@@ -153,6 +153,7 @@ automatisés :
 | RR12 | Django ne plafonne pas la taille des fichiers reçus avant de les écrire en fichier temporaire : la limite de 10 Mo est vérifiée après réception. | À traiter au déploiement (V3) : `client_max_body_size` (ou équivalent) sur le serveur web. |
 | RR13 | Fichier de preuve orphelin si la transaction de la requête est annulée après le dépôt (cas rare : le service efface le fichier si son propre enregistrement échoue). | Accepté : aucune exposition (dossier privé, nom aléatoire) ; commande de nettoyage à prévoir. |
 | RR14 | Les preuves sont stockées en clair sur le disque du serveur. | Accepté pour le portfolio (même hypothèse que RR1) ; chiffrement du volume et sauvegarde de `PRIVATE_MEDIA_ROOT` avec la base en production. |
+| RR15 | Sous Oracle, le propriétaire des tables peut vider le journal d'audit, la SoA validée ou les acceptations par `TRUNCATE` (commande DDL que les déclencheurs ne bloquent pas). | À traiter au déploiement (V3) : l'application se connecte avec un compte qui n'est PAS propriétaire des tables (droits `SELECT`/`INSERT`/`UPDATE`/`DELETE` seulement) ; la troncature reste détectable par l'ancre (RR6). |
 | RR10 | Le gel d'une étude validée est appliqué par l'application, pas par la base : un accès direct en écriture à la base peut le contourner. | Accepté (même hypothèse que RR1) ; toute modification passant par l'application est tracée. |
 
 ## 8. Vérification

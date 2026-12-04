@@ -97,14 +97,21 @@ TEMPLATES = [
 # ---------------------------------------------------------------------------
 # Base de données
 # ---------------------------------------------------------------------------
-# DATABASE_URL permet de passer de SQLite à PostgreSQL sans changer le code,
-# par exemple : postgres://utilisateur:motdepasse@localhost:5432/grc
+# DATABASE_URL permet de passer de SQLite à Oracle (ou PostgreSQL) sans changer le code,
+# par exemple : oracle://utilisateur:motdepasse@/localhost:1521/XEPDB1 (voir .env.example)
 DATABASES = {
     "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
 }
 # Chaque requête HTTP est exécutée dans une transaction : si une erreur survient
 # au milieu, rien n'est enregistré à moitié (intégrité des données).
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
+
+# Oracle ne crée pas les contraintes d'unicité CONDITIONNELLES (avertissement
+# models.W036). Les trois d'allauth sont remplacées par des index Oracle
+# (apps/accounts/migrations/0002) ; tests/test_database_portability.py garantit
+# qu'aucune autre ne serait masquée par cette ligne.
+if DATABASES["default"]["ENGINE"] == "django.db.backends.oracle":
+    SILENCED_SYSTEM_CHECKS = ["models.W036"]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

@@ -378,6 +378,16 @@ def test_liste_et_synthese(org_a, auditor, manager, running, defined):
     assert selectors.nonconformities_of(org, status="ALL").get(pk=finding.pk).measure_count == 1
 
 
+def test_nombre_de_mesures_actives(org_a, manager, nc):
+    """Compté par sous-requête (compatible Oracle) : 0 sans mesure, archivées exclues."""
+    org = org_a[0]
+    assert selectors.nonconformities_of(org).get(pk=nc.pk).measure_count == 0
+    kept, archived = new_measure(manager, "Mesure gardée"), new_measure(manager, "Mesure retirée")
+    define(manager, nc, [kept, archived])
+    treatment_services.set_archived(actor=manager, measure=archived, archived=True)
+    assert selectors.nonconformities_of(org).get(pk=nc.pk).measure_count == 1
+
+
 def test_synthese_ignore_les_campagnes_archivees(org_a, auditor, running, nc):
     services.set_campaign_archived(actor=auditor, campaign=running, archived=True)
     assert selectors.nonconformity_summary(org_a[0])["total"] == 0
