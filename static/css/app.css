@@ -92,6 +92,7 @@ a:hover { color: var(--color-primary-hover); }
 .brand { font-size: var(--text-lg); color: var(--color-text); text-decoration: none; }
 .topbar-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
 .topbar-user { color: var(--color-text-muted); }
+.topbar-end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
 
 .layout { display: flex; min-height: calc(100vh - 4rem); }
 .content { flex: 1; min-width: 0; padding: var(--space-8) var(--space-6); max-width: 72rem; }

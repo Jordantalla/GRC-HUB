@@ -12,6 +12,8 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
 
+from apps.accounts.views import SetLanguageView
+
 # SÉCURITÉ : l'administration Django possède sa propre page de connexion, qui
 # ignore la double authentification. On la remplace par celle d'allauth pour
 # qu'il n'existe qu'UNE seule porte d'entrée, protégée par le MFA.
@@ -21,6 +23,7 @@ admin.site.site_header = "Administration de la plateforme GRC"
 urlpatterns = [
     path("", RedirectView.as_view(pattern_name="organizations:list"), name="home"),
     path("comptes/", include("allauth.urls")),
+    path("langue/", SetLanguageView.as_view(), name="set_language"),
     path("org/", include("apps.organizations.urls")),
     path("org/<uuid:org_id>/journal/", include("apps.audit_log.urls")),
     path("org/<uuid:org_id>/etudes/", include("apps.risk_core.urls")),

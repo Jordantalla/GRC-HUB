@@ -1,6 +1,8 @@
-{% load static %}<!DOCTYPE html>
+{% load static i18n %}<!DOCTYPE html>
 {# Gabarit de base : toutes les pages en héritent via {% extends "base.html" %}. #}
-<html lang="fr">
+{% get_current_language as LANGUAGE_CODE %}
+{# lang : les lecteurs d'écran prononcent la page dans la bonne langue (WCAG 3.1.1). #}
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,6 +26,17 @@
 
     <header class="topbar">
         <a class="brand" href="{% url 'home' %}">Plateforme <strong>GRC</strong></a>
+        <div class="topbar-end">
+        {# Sélecteur de langue : POST + jeton CSRF ; propose l'autre langue, nommée dans sa langue (lang). #}
+        <form method="post" action="{% url 'set_language' %}" class="inline-form lang-switch">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            {% if LANGUAGE_CODE == "en" %}
+                <button type="submit" name="language" value="fr" lang="fr" class="btn btn-ghost">Français</button>
+            {% else %}
+                <button type="submit" name="language" value="en" lang="en" class="btn btn-ghost">English</button>
+            {% endif %}
+        </form>
         {% if user.is_authenticated %}
             <nav class="topbar-nav" aria-label="Compte">
                 <span class="topbar-user">{{ user.get_full_name }}</span>
@@ -36,6 +49,7 @@
                 </form>
             </nav>
         {% endif %}
+        </div>
     </header>
 
     <div class="layout">

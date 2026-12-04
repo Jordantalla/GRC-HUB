@@ -11,6 +11,7 @@ Pourquoi un modèle personnalisé plutôt que celui fourni par Django ?
 
 import uuid
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
 from django.utils import timezone
@@ -71,6 +72,8 @@ class User(AbstractBaseUser, PermissionsMixin):
         help_text="Autorise l'accès à l'interface d'administration technique.",
     )
     date_joined = models.DateTimeField("date de création", default=timezone.now)
+    # Langue de l'interface (étape 17), choisie avec le sélecteur de l'en-tête.
+    language = models.CharField("langue", max_length=8, choices=settings.LANGUAGES, default="fr")
 
     objects = UserManager()
 

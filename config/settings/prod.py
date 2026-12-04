@@ -20,6 +20,7 @@ ALLOWED_HOSTS = env.list("ALLOWED_HOSTS")  # obligatoire : aucune valeur par dé
 SECURE_SSL_REDIRECT = True  # redirige toute requête HTTP vers HTTPS
 SESSION_COOKIE_SECURE = True  # cookies transmis uniquement en HTTPS
 CSRF_COOKIE_SECURE = True
+LANGUAGE_COOKIE_SECURE = True  # cookie de langue (avant connexion), étape 17
 # HSTS : le navigateur retient qu'il ne doit utiliser QUE le HTTPS pour ce site.
 SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365  # 1 an
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True

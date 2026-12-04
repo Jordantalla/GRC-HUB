@@ -71,6 +71,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",  # protection CSRF
     "django.contrib.auth.middleware.AuthenticationMiddleware",  # request.user
+    "apps.accounts.middleware.UserLanguageMiddleware",  # langue du compte (étape 17)
     "django.contrib.messages.middleware.MessageMiddleware",  # messages flash
     "django.middleware.clickjacking.XFrameOptionsMiddleware",  # anti-clickjacking
     "allauth.account.middleware.AccountMiddleware",
@@ -225,9 +226,15 @@ SECURE_CSP = {
 # ---------------------------------------------------------------------------
 # Internationalisation
 # ---------------------------------------------------------------------------
-LANGUAGE_CODE = "fr-fr"
+# Français par défaut ; l'anglais est proposé par un sélecteur et mémorisé sur le compte
+# (étape 17). Codes génériques « fr » / « en » : les formats de date restent ceux du pays.
+LANGUAGE_CODE = "fr"
+LANGUAGES = [("fr", "Français"), ("en", "English")]
+LANGUAGE_COOKIE_NAME = "grc_langue"  # avant connexion seulement (page de connexion)
+LANGUAGE_COOKIE_HTTPONLY = True
+LANGUAGE_COOKIE_SAMESITE = "Lax"
 TIME_ZONE = "Europe/Paris"
-USE_I18N = True  # textes préparés pour une future traduction anglaise
+USE_I18N = True
 USE_TZ = True  # les dates sont stockées en UTC et affichées dans le fuseau local
 LOCALE_PATHS = [BASE_DIR / "locale"]
 
