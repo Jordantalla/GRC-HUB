@@ -159,7 +159,7 @@ class TestRapportAudit:
         """Comme sur la page : le lecteur ne voit pas les noms des preuves."""
         login(client, org_a, Role.READER)
         text = pdf_text(client.get(report_url(campaign)).content)
-        assert "1 preuve(s) jointe(s)" in text
+        assert "1 preuve jointe." in text
         assert "Export de la console de sauvegarde" not in text
         assert "rapport.pdf" not in text
 
@@ -251,6 +251,8 @@ class TestPlanDeTraitement:
             "Chiffrer les portables",
             "Former les équipes",
             "En retard de 3 j",
+            # Espaces insécables dans le texte ; fpdf2 les écrit comme des espaces simples,
+            # mais sans coupure de ligne.
             "12 500,00 €",
             "2 dont 2 ouverte(s) et 1 en retard",
         ):
@@ -313,3 +315,62 @@ def test_le_controle_d_acces_passe_avant_la_vue(view):
 
     mro = view.__mro__
     assert mro.index(OrganizationAccessMixin) < mro.index(View)
+
+
+# --------------------------------------------------------------------------- #
+# Livrables en anglais (étape 17d)                                            #
+# --------------------------------------------------------------------------- #
+
+
+def english(org_fixture, role):
+    membership = org_fixture[1][role]
+    membership.user.language = "en"
+    membership.user.save(update_fields=["language"])
+    return membership
+
+
+class TestLivrablesEnAnglais:
+    """Le document suit la langue de la personne qui l'exporte ; les données ne changent pas."""
+
+    def test_plan_pdf_en_anglais(self, client, org_a, plan):
+        client.force_login(english(org_a, Role.READER).user)
+        response = client.get(plan_url(plan.id))
+        assert response["Content-Disposition"].startswith('attachment; filename="treatment-plan-')
+        text = pdf_text(response.content)
+        for expected in (
+            "Risk treatment plan",
+            "Chiffrer les portables",  # donnée saisie : jamais traduite
+            "3 d overdue",
+            "€12,500.00",
+            "2, of which 2 open and 1 overdue",
+            "generated on",
+        ):
+            assert expected in text, expected
+        assert "Plan de traitement des risques" not in text and "généré le" not in text
+        assert b"/Lang (en-GB)" in response.content  # langue déclarée (lecteurs d'écran)
+
+    def test_plan_word_en_anglais(self, client, org_a, plan):
+        import io
+
+        from docx import Document as DocxDocument
+
+        client.force_login(english(org_a, Role.READER).user)
+        content = client.get(plan_url(plan.id, "word")).content
+        assert "Risk treatment plan" in word_text(content)
+        assert DocxDocument(io.BytesIO(content)).core_properties.language == "en-GB"
+
+    def test_document_francais_declare_en_francais(self, client, org_a, plan):
+        login(client, org_a, Role.READER)
+        assert b"/Lang (fr-FR)" in client.get(plan_url(plan.id)).content
+
+    def test_la_trace_reste_en_langue_de_reference(self, client, org_a, plan):
+        client.force_login(english(org_a, Role.READER).user)
+        client.get(plan_url(plan.id))
+        event = AuditEvent.objects.get(action=AuditAction.DELIVERABLE_EXPORTED)
+        assert event.changes == {"livrable": "Plan de traitement", "format": "PDF"}
+
+    def test_rapport_d_audit_en_anglais(self, client, org_a, campaign):
+        client.force_login(english(org_a, Role.READER).user)
+        text = pdf_text(client.get(report_url(campaign)).content)
+        assert "Audit report" in text and "Findings" in text
+        assert "1 evidence item attached." in text

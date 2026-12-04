@@ -213,3 +213,33 @@ class TestBoutons:
         assert soa_url(soa_version, "word") in client.get(version_page).content.decode()
         login(client, org_a, Role.CONTRIBUTOR)
         assert "Exporter en PDF" not in client.get(register_page).content.decode()
+
+
+class TestEnAnglais:
+    """Étape 17d : registre et SoA dans la langue de la personne qui exporte."""
+
+    @staticmethod
+    def english_login(client, org_fixture, role):
+        user = org_fixture[1][role].user
+        user.language = "en"
+        user.save(update_fields=["language"])
+        client.force_login(user)
+
+    def test_registre(self, client, org_a, study):
+        self.english_login(client, org_a, Role.READER)
+        response = client.get(register_url(study))
+        assert (
+            'filename="risk-register-etude-si-clinique-v1.pdf"' in response["Content-Disposition"]
+        )
+        text = pdf_text(response.content)
+        assert "Risk register" in text and "Residual risk" in text
+        assert "Working document" in text  # étude non validée
+        assert "Étude « SI clinique »" in text  # nom saisi : jamais traduit
+
+    def test_soa_libelles_traduits_empreinte_inchangee(self, client, org_a, soa_version):
+        """Le contenu figé enregistre des codes : seuls leurs libellés changent de langue."""
+        self.english_login(client, org_a, Role.READER)
+        text = pdf_text(client.get(soa_url(soa_version)).content)
+        assert "Statement of applicability" in text
+        assert "Content verified as identical to the validated version." in text
+        assert soa_version.digest in text

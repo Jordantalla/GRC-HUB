@@ -641,7 +641,7 @@ Exigences : ENF-Q-3 (écart E3 des recettes V1 et V2), périmètre V3. Guide :
 | Sujet | Décision | Raison |
 |-------|----------|--------|
 | Choix de la langue | Sélecteur dans l'en-tête ; préférence enregistrée dans le compte (`User.language`), cookie avant connexion | Décision de l'utilisateur : la langue suit la personne, pas le poste. |
-| Périmètre traduit | Interface (gabarits, messages, formulaires, libellés de modèles) ; livrables PDF et Word à l'étape 17d | Décision de l'utilisateur. |
+| Périmètre traduit | Interface (gabarits, messages, formulaires, libellés de modèles) et livrables PDF et Word (17d) | Décision de l'utilisateur. |
 | Non traduit | Données saisies, contenu de démonstration, intitulés des référentiels | On ne traduit pas ce qu'un humain a écrit ; les intitulés ISO sont des reformulations de l'auteur (RM-PI-1). |
 | Langue des preuves | `apps/i18n.reference_language()` impose le français pour le journal d'audit chaîné, les instantanés de revue et les textes générés en base | Une preuve ne dépend pas de la personne qui agit ; le registre reste cohérent et cherchable. La SoA enregistre des codes : son empreinte ne dépend pas de la langue. |
 | Clés du catalogue | Le français reste la langue source (`msgid`) | Pas de réécriture du code existant ; une traduction manquante retombe sur le français. |
@@ -651,3 +651,7 @@ Exigences : ENF-Q-3 (écart E3 des recettes V1 et V2), périmètre V3. Guide :
 | Catalogue | `.po` et `.mo` versionnés ; anglais britannique (*organisation*, *CISO* pour RSSI, vocabulaire EBIOS RM de l'ANSSI en anglais) | L'application tourne en anglais sans installer gettext ; seul le traducteur en a besoin. |
 | Garde-fou | Test de complétude du `.po` (aucune entrée vide ni floue) ; `msgfmt --check` sur les variables | Un texte ajouté sans traduction est signalé par la suite de tests. |
 | Défauts corrigés au passage | Lien « Atelier 5 » du registre d'une étude MEHARI (page 404, depuis l'étape 12) ; libellés courts du radar (découpage sur « ou » propre au français) ; « N° » et `__str__` de modèles non marqués | Trouvés par l'exploration automatique des 240 pages en anglais. |
+| Livrables (17d) | Rédigés dans la langue ACTIVE de la personne qui exporte : textes, dates (« at »), montants (« €12,500.00 »), pourcentages, nom de fichier (`risk-register-…`) ; données et intitulés des référentiels inchangés | Le document est lu par celui qui l'a demandé ; la trace au journal (`livrable`, `format`) reste en langue de référence. |
+| Langue déclarée dans le fichier | PDF : `/Lang` (`fr-FR`, `en-GB`) ; Word : propriété `language` et langue du style de base | Lecteurs d'écran et correction orthographique (WCAG 3.1.1). |
+| SoA exportée en anglais | Le contenu figé enregistre des codes : seuls leurs libellés changent, l'empreinte SHA-256 reste vérifiable | Une traduction ne doit pas invalider une preuve signée. |
+| Montants | `amount_text` : milliers toujours séparés ; espace insécable en français (fpdf2 l'écrit comme une espace, sans coupure) | Le montant ne se coupe pas en fin de ligne ; caractère présent dans les polices standard du PDF. |

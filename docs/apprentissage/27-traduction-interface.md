@@ -71,7 +71,7 @@ l'affichage.
 
 ```python
 class Measure(models.Model):
-    due_date = models.DateField(_("échéance"))   # gettext_lazy
+    due_date = models.DateField(_("échéance"))  # gettext_lazy
 ```
 
 Cette ligne s'exécute **une seule fois**, au démarrage du serveur. Avec `gettext`, le
@@ -157,7 +157,7 @@ registre mélangerait les langues, et une recherche « Validée » manquerait de
 événements. D'où `apps/i18n.py` :
 
 ```python
-with reference_language():          # le français, quelle que soit la langue active
+with reference_language():  # le français, quelle que soit la langue active
     changes = {"statut": study.get_status_display()}
 ```
 
@@ -173,15 +173,31 @@ virgule à la main (`.replace(".", ",")`), ce qui affichait « 1,00 » même en 
 qui suit la langue active :
 
 ```python
-decimal_text(Decimal("2.25"), 2)   # « 2,25 » (fr) ; « 2.25 » (en)
-percent_text(Decimal("62.5"))      # « 62,5 % » (fr, espace insécable) ; « 62.5% » (en)
+decimal_text(Decimal("2.25"), 2)  # « 2,25 » (fr) ; « 2.25 » (en)
+percent_text(Decimal("62.5"))  # « 62,5 % » (fr, espace insécable) ; « 62.5% » (en)
 ```
 
-L'espace avant « % » est **insécable** (` `) : en français, le « % » ne doit pas
+L'espace avant « % » est **insécable** (`\u00a0` en Python) : en français, le « % » ne doit pas
 se retrouver seul en début de ligne.
 
 Les noms de mois suivent aussi la langue (`décembre 2026` / `December 2026`). Le format
 `jj/mm/aaaa` est conservé en anglais britannique, qui l'utilise aussi.
+
+### Les livrables PDF et Word (étape 17d)
+
+Un livrable est rédigé dans la langue de **la personne qui l'exporte** : titres, colonnes,
+mentions, dates (« 04/12/2026 at 10:30 »), montants (`amount_text` : « 12 500,00 € » ou
+« €12,500.00 ») et même le nom du fichier (`risk-register-…`). Les données saisies et les
+intitulés des référentiels restent tels quels.
+
+Deux points méritent attention :
+
+- **la SoA validée** est une preuve signée par son empreinte SHA-256. Son contenu figé
+  enregistre des **codes** (« IMPLEMENTED »), pas des libellés : on peut donc l'imprimer en
+  anglais sans que l'empreinte change ;
+- **la langue est déclarée dans le fichier** (`/Lang (en-GB)` dans le PDF, propriété
+  `language` dans le Word). Un lecteur d'écran choisit ainsi la bonne prononciation
+  (WCAG 3.1.1), et Word la bonne correction orthographique.
 
 ---
 

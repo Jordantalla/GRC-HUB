@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GRC-HUB\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 23:39+0100\n"
+"POT-Creation-Date: 2026-12-05 00:17+0100\n"
 "PO-Revision-Date: 2026-12-04 23:45+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -441,15 +441,16 @@ msgstr "Name"
 msgid "Exemple : « Audit interne ISO 27001 — 2027 »."
 msgstr "Example: “Internal ISO 27001 audit — 2027”."
 
-#: .\apps\audits\forms.py .\apps\treatment\forms.py
-#: .\templates\audits\campaign_detail.html
+#: .\apps\audits\forms.py .\apps\exports\deliverables.py
+#: .\apps\treatment\forms.py .\templates\audits\campaign_detail.html
 #: .\templates\audits\campaign_list.html .\templates\audits\nc_detail.html
 #: .\templates\audits\nc_list.html .\templates\ebios\workshop1.html
 #: .\templates\treatment\measure_detail.html
 msgid "Type"
 msgstr "Type"
 
-#: .\apps\audits\forms.py .\apps\compliance\forms.py .\apps\risk_core\forms.py
+#: .\apps\audits\forms.py .\apps\compliance\forms.py
+#: .\apps\exports\deliverables.py .\apps\risk_core\forms.py
 #: .\templates\audits\campaign_detail.html
 #: .\templates\risk_core\study_detail.html
 msgid "Périmètre"
@@ -459,7 +460,8 @@ msgstr "Scope"
 msgid "Sites, processus, systèmes couverts par l'audit."
 msgstr "Sites, processes and systems covered by the audit."
 
-#: .\apps\audits\forms.py .\templates\audits\campaign_detail.html
+#: .\apps\audits\forms.py .\apps\exports\deliverables.py
+#: .\templates\audits\campaign_detail.html
 msgid "Objectifs"
 msgstr "Objectives"
 
@@ -476,7 +478,8 @@ msgid ""
 "Facultatif : ses exigences pourront être citées comme critères des constats."
 msgstr "Optional: its requirements can be cited as criteria for findings."
 
-#: .\apps\audits\forms.py .\templates\audits\campaign_detail.html
+#: .\apps\audits\forms.py .\apps\exports\deliverables.py
+#: .\templates\audits\campaign_detail.html
 msgid "Auditeur responsable"
 msgstr "Lead auditor"
 
@@ -524,8 +527,9 @@ msgstr "Finding type"
 msgid "Intitulé"
 msgstr "Title"
 
-#: .\apps\audits\forms.py .\apps\treatment\forms.py
-#: .\templates\ebios\workshop1.html .\templates\risk_core\_scale_fields.html
+#: .\apps\audits\forms.py .\apps\exports\deliverables.py
+#: .\apps\treatment\forms.py .\templates\ebios\workshop1.html
+#: .\templates\risk_core\_scale_fields.html
 #: .\templates\treatment\measure_detail.html
 msgid "Description"
 msgstr "Description"
@@ -538,7 +542,8 @@ msgstr "Required for a nonconformity: what was observed, and where."
 msgid "Exigence (critère d'audit)"
 msgstr "Requirement (audit criterion)"
 
-#: .\apps\audits\forms.py .\templates\audits\campaign_detail.html
+#: .\apps\audits\forms.py .\apps\exports\deliverables.py
+#: .\templates\audits\campaign_detail.html
 #: .\templates\compliance\_soa_table.html
 #: .\templates\compliance\assessment_detail.html
 #: .\templates\compliance\soa.html .\templates\dashboard\dashboard.html
@@ -561,7 +566,8 @@ msgstr "Example: “Internal access management procedure, §3”."
 msgid "Tous"
 msgstr "All"
 
-#: .\apps\audits\forms.py .\templates\audits\campaign_detail.html
+#: .\apps\audits\forms.py .\apps\exports\deliverables.py
+#: .\templates\audits\campaign_detail.html
 msgid "Fichier"
 msgstr "File"
 
@@ -598,8 +604,8 @@ msgid ""
 "Pourquoi l'écart s'est produit : traiter la cause évite qu'il se reproduise."
 msgstr "Why the gap occurred: addressing the cause prevents it from happening again."
 
-#: .\apps\audits\forms.py .\templates\audits\nc_detail.html
-#: .\templates\audits\nc_list.html
+#: .\apps\audits\forms.py .\apps\exports\deliverables.py
+#: .\templates\audits\nc_detail.html .\templates\audits\nc_list.html
 msgid "Actions correctives"
 msgstr "Corrective actions"
 
@@ -607,7 +613,7 @@ msgstr "Corrective actions"
 msgid "Mesures du plan de traitement qui corrigent la cause."
 msgstr "Treatment plan measures that correct the cause."
 
-#: .\apps\audits\forms.py
+#: .\apps\audits\forms.py .\apps\exports\deliverables.py
 msgid "Vérification de l'efficacité"
 msgstr "Effectiveness review"
 
@@ -621,8 +627,8 @@ msgstr "What was checked and how: the gap has gone and does not recur. Once clos
 msgid "Je confirme avoir vérifié l'efficacité des actions correctives."
 msgstr "I confirm that I have checked the effectiveness of the corrective actions."
 
-#: .\apps\audits\forms.py .\templates\audits\nc_list.html
-#: .\templates\dashboard\dashboard.html
+#: .\apps\audits\forms.py .\apps\exports\deliverables.py
+#: .\templates\audits\nc_list.html .\templates\dashboard\dashboard.html
 msgid "Suivi"
 msgstr "Follow-up"
 
@@ -1180,7 +1186,8 @@ msgstr "The nonconformity is closed."
 msgid "%(label)s (archivée)"
 msgstr "%(label)s (archived)"
 
-#: .\apps\compliance\forms.py .\templates\compliance\assessment_list.html
+#: .\apps\compliance\forms.py .\apps\exports\deliverables.py
+#: .\templates\compliance\assessment_list.html
 #: .\templates\dashboard\dashboard.html .\templates\ebios\workshop1.html
 msgid "Référentiel"
 msgstr "Framework"
@@ -1197,8 +1204,9 @@ msgstr "Example: “ISO 27001 assessment — 2026”."
 msgid "Facultatif. Exemple : « Système d'information du dossier patient »."
 msgstr "Optional. Example: “Patient record information system”."
 
-#: .\apps\compliance\forms.py .\apps\treatment\forms.py
-#: .\templates\audits\campaign_list.html .\templates\audits\nc_detail.html
+#: .\apps\compliance\forms.py .\apps\exports\deliverables.py
+#: .\apps\treatment\forms.py .\templates\audits\campaign_list.html
+#: .\templates\audits\nc_detail.html
 #: .\templates\compliance\assessment_detail.html
 #: .\templates\dashboard\dashboard.html
 #: .\templates\organizations\member_list.html
@@ -1249,7 +1257,8 @@ msgstr "Justify why this requirement does not apply."
 msgid "Thème"
 msgstr "Theme"
 
-#: .\apps\compliance\forms.py .\templates\compliance\soa_version.html
+#: .\apps\compliance\forms.py .\apps\exports\deliverables.py
+#: .\templates\compliance\soa_version.html
 msgid "Commentaire de validation"
 msgstr "Validation comment"
 
@@ -1335,8 +1344,9 @@ msgstr "requirement"
 msgid "exigences"
 msgstr "requirements"
 
-#: .\apps\compliance\models.py .\templates\ebios\workshop3.html
-#: .\templates\risk_core\register.html .\templates\risk_core\risk_form.html
+#: .\apps\compliance\models.py .\apps\exports\deliverables.py
+#: .\templates\ebios\workshop3.html .\templates\risk_core\register.html
+#: .\templates\risk_core\risk_form.html
 msgid "Non évaluée"
 msgstr "Not assessed"
 
@@ -1526,7 +1536,7 @@ msgstr "The SoA cannot be validated yet. %(problems)s"
 msgid "Rien n'a changé depuis la version %(number)s : elle reste valable."
 msgstr "Nothing has changed since version %(number)s: it remains valid."
 
-#: .\apps\compliance\soa.py
+#: .\apps\compliance\soa.py .\apps\exports\deliverables.py
 msgid "Mise en œuvre"
 msgstr "Implemented"
 
@@ -1639,8 +1649,9 @@ msgstr "Statement of applicability version %(number)s is validated."
 msgid "Version introuvable."
 msgstr "Version not found."
 
-#: .\apps\dashboard\metrics.py .\templates\risk_core\_risk_level.html
-#: .\templates\risk_core\register.html .\templates\treatment\_evaluation.html
+#: .\apps\dashboard\metrics.py .\apps\exports\deliverables.py
+#: .\templates\risk_core\_risk_level.html .\templates\risk_core\register.html
+#: .\templates\treatment\_evaluation.html
 msgid "Non évalué"
 msgstr "Not assessed"
 
@@ -1678,8 +1689,9 @@ msgstr "Impact categories"
 msgid "Cochez toutes les catégories concernées."
 msgstr "Tick all the categories concerned."
 
-#: .\apps\ebios\forms.py .\templates\ebios\workshop1.html
-#: .\templates\ebios\workshop3.html .\templates\risk_core\register.html
+#: .\apps\ebios\forms.py .\apps\exports\deliverables.py
+#: .\templates\ebios\workshop1.html .\templates\ebios\workshop3.html
+#: .\templates\risk_core\register.html
 msgid "Gravité"
 msgstr "Severity"
 
@@ -1718,7 +1730,8 @@ msgstr "None (gaps entered freely)"
 msgid "Couple source de risque / objectif visé"
 msgstr "Risk origin / target objective pair"
 
-#: .\apps\ebios\forms.py .\templates\compliance\assessment_list.html
+#: .\apps\ebios\forms.py .\apps\exports\deliverables.py
+#: .\templates\compliance\assessment_list.html
 #: .\templates\dashboard\dashboard.html
 msgid "Évaluation"
 msgstr "Assessment"
@@ -1839,8 +1852,9 @@ msgid ""
 "Cochez les parties prenantes par lesquelles passe l'attaque, s'il y en a."
 msgstr "Tick the stakeholders the attack goes through, if any."
 
-#: .\apps\ebios\forms.py .\apps\risk_core\forms.py
-#: .\templates\ebios\workshop4.html .\templates\risk_core\register.html
+#: .\apps\ebios\forms.py .\apps\exports\deliverables.py
+#: .\apps\risk_core\forms.py .\templates\ebios\workshop4.html
+#: .\templates\risk_core\register.html
 msgid "Vraisemblance"
 msgstr "Likelihood"
 
@@ -2056,8 +2070,8 @@ msgstr "supporting assets"
 msgid "Disponibilité"
 msgstr "Availability"
 
-#: .\apps\ebios\models.py .\apps\mehari\models.py
-#: .\templates\compliance\soa_version.html
+#: .\apps\ebios\models.py .\apps\exports\deliverables.py
+#: .\apps\mehari\models.py .\templates\compliance\soa_version.html
 msgid "Intégrité"
 msgstr "Integrity"
 
@@ -2827,22 +2841,482 @@ msgstr "Each risk has a treatment strategy"
 msgid "Chaque risque réduit, transféré ou évité a une évaluation résiduelle"
 msgstr "Each reduced, transferred or avoided risk has a residual assessment"
 
+#: .\apps\exports\deliverables.py
+msgid "livrable"
+msgstr "deliverable"
+
+#: .\apps\exports\deliverables.py .\apps\exports\document.py
+#: .\templates\audits\campaign_detail.html .\templates\audits\nc_detail.html
+#: .\templates\compliance\soa.html .\templates\compliance\soa_version.html
+#: .\templates\indicators\indicators.html .\templates\reviews\review_list.html
+#: .\templates\risk_core\study_detail.html
+msgid "d/m/Y à H:i"
+msgstr "d/m/Y \\a\\t H:i"
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid "%(status)s le %(date)s par %(person)s"
+msgstr "%(status)s on %(date)s by %(person)s"
+
+#: .\apps\exports\deliverables.py .\templates\risk_core\register.html
+#: .\templates\risk_core\risk_form.html
+msgid "Registre des risques"
+msgstr "Risk register"
+
+#: .\apps\exports\deliverables.py .\templates\compliance\assessment_detail.html
+#, python-format
+msgid "%(name)s — version %(version)s"
+msgstr "%(name)s — version %(version)s"
+
+#: .\apps\exports\deliverables.py
+msgid "registre-des-risques"
+msgstr "risk-register"
+
+#: .\apps\exports\deliverables.py
+msgid "Organisation"
+msgstr "Organisation"
+
+#: .\apps\exports\deliverables.py .\templates\dashboard\dashboard.html
+#: .\templates\risk_core\study_list.html
+#: .\templates\treatment\_acceptance_summary.html
+msgid "Étude"
+msgstr "Study"
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid "%(name)s (version %(version)s)"
+msgstr "%(name)s (version %(version)s)"
+
+#: .\apps\exports\deliverables.py .\templates\risk_core\study_detail.html
+#: .\templates\risk_core\study_list.html
+msgid "Méthode"
+msgstr "Method"
+
+#: .\apps\exports\deliverables.py .\apps\risk_core\forms.py
+#: .\templates\treatment\_acceptance_summary.html
+msgid "Seuil d'acceptation"
+msgstr "Acceptance threshold"
+
+#: .\apps\exports\deliverables.py
+#: .\templates\organizations\organization_home.html
+#: .\templates\treatment\measure_detail.html
+msgid "Non renseigné"
+msgstr "Not specified"
+
+#: .\apps\exports\deliverables.py
+msgid ""
+"Document de travail : l'étude n'est pas validée, son contenu peut encore "
+"évoluer."
+msgstr "Working document: the study is not validated, its content may still change."
+
+#: .\apps\exports\deliverables.py
+msgid " ; "
+msgstr "; "
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid "%(label)s : %(count)s"
+msgstr "%(label)s: %(count)s"
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid "%(count)s risque. Niveau initial — %(summary)s"
+msgid_plural "%(count)s risques. Niveau initial — %(summary)s"
+msgstr[0] "%(count)s risk. Initial level — %(summary)s"
+msgstr[1] "%(count)s risks. Initial level — %(summary)s"
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid " ; non évalués : %(count)s"
+msgstr "; not assessed: %(count)s"
+
+#: .\apps\exports\deliverables.py
+msgid "Synthèse"
+msgstr "Summary"
+
+#: .\apps\exports\deliverables.py .\apps\indicators\definitions.py
+#: .\templates\dashboard\dashboard.html
+#: .\templates\treatment\_measure_table.html
+#: .\templates\treatment\acceptances.html
+msgid "Risques"
+msgstr "Risks"
+
+#: .\apps\exports\deliverables.py
+msgid "Le registre ne contient aucun risque."
+msgstr "The register contains no risks."
+
+#: .\apps\exports\deliverables.py .\apps\risk_core\forms.py
+#: .\templates\compliance\_soa_table.html .\templates\ebios\workshop5.html
+#: .\templates\risk_core\register.html
+#: .\templates\treatment\_acceptance_summary.html
+msgid "À décider"
+msgstr "To be decided"
+
+#: .\apps\exports\deliverables.py
+msgid "(valeur retenue)"
+msgstr "(retained value)"
+
+#: .\apps\exports\deliverables.py .\templates\audits\campaign_detail.html
+#: .\templates\audits\nc_list.html .\templates\compliance\_soa_table.html
+#: .\templates\compliance\assessment_detail.html
+#: .\templates\ebios\workshop5.html .\templates\risk_core\register.html
+#: .\templates\treatment\_measure_table.html
+#: .\templates\treatment\acceptances.html
+msgid "Réf."
+msgstr "Ref."
+
+#: .\apps\exports\deliverables.py .\templates\ebios\workshop5.html
+#: .\templates\risk_core\register.html .\templates\treatment\acceptances.html
+msgid "Risque"
+msgstr "Risk"
+
+#: .\apps\exports\deliverables.py .\templates\dashboard\dashboard.html
+#: .\templates\risk_core\_scale_fields.html
+msgid "Niveau"
+msgstr "Level"
+
+#: .\apps\exports\deliverables.py .\apps\indicators\definitions.py
+#: .\apps\risk_core\forms.py .\templates\ebios\workshop5.html
+#: .\templates\risk_core\register.html
+#: .\templates\treatment\_acceptance_summary.html
+msgid "Traitement"
+msgstr "Treatment"
+
+#: .\apps\exports\deliverables.py .\apps\risk_core\forms.py
+#: .\templates\risk_core\register.html
+msgid "Propriétaire"
+msgstr "Owner"
+
+#: .\apps\exports\deliverables.py
+msgid "Risque résiduel"
+msgstr "Residual risk"
+
+#: .\apps\exports\deliverables.py
+msgid "Niveau = matrice de risque de l'étude (gravité × vraisemblance)."
+msgstr "Level = the study's risk matrix (severity × likelihood)."
+
+#: .\apps\exports\deliverables.py .\templates\compliance\_soa_table.html
+msgid "Oui"
+msgstr "Yes"
+
+#: .\apps\exports\deliverables.py
+msgid "Non"
+msgstr "No"
+
+#: .\apps\exports\deliverables.py .\templates\compliance\soa.html
+#: .\templates\compliance\soa_validate.html
+#: .\templates\compliance\soa_version.html
+msgid "Déclaration d'applicabilité"
+msgstr "Statement of applicability"
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid "Mesures de l'annexe A — %(framework)s — version %(number)s"
+msgstr "Annex A controls — %(framework)s — version %(number)s"
+
+#: .\apps\exports\deliverables.py
+msgid "declaration-d-applicabilite"
+msgstr "statement-of-applicability"
+
+#: .\apps\exports\deliverables.py .\templates\compliance\soa.html
+#: .\templates\risk_core\study_list.html
+msgid "Version"
+msgstr "Version"
+
+#: .\apps\exports\deliverables.py .\apps\risk_core\models.py
+msgid "Validée"
+msgstr "Validated"
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid "le %(date)s par %(person)s"
+msgstr "on %(date)s by %(person)s"
+
+#: .\apps\exports\deliverables.py .\templates\compliance\assessment_detail.html
+#: .\templates\dashboard\dashboard.html .\templates\ebios\workshop3.html
+#: .\templates\ebios\workshop5.html .\templates\treatment\plan.html
+msgid "Mesures"
+msgstr "Measures"
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid "%(applicable)s applicable(s), %(excluded)s exclue(s)"
+msgstr "%(applicable)s applicable, %(excluded)s excluded"
+
+#: .\apps\exports\deliverables.py .\templates\audits\campaign_detail.html
+msgid "Empreinte SHA-256"
+msgstr "SHA-256 hash"
+
+#: .\apps\exports\deliverables.py
+msgid "Contenu vérifié identique à la version validée."
+msgstr "Content verified as identical to the validated version."
+
+#: .\apps\exports\deliverables.py .\apps\treatment\forms.py
+#: .\templates\audits\nc_detail.html .\templates\treatment\_measure_table.html
+msgid "Mesure"
+msgstr "Measure"
+
+#: .\apps\exports\deliverables.py
+msgid "Applicable"
+msgstr "Applicable"
+
+#: .\apps\exports\deliverables.py .\templates\compliance\_soa_table.html
+#: .\templates\ebios\workshop2.html
+msgid "Justification"
+msgstr "Justification"
+
+#: .\apps\exports\deliverables.py .\templates\compliance\_soa_table.html
+msgid "Mesures du plan"
+msgstr "Plan measures"
+
+#: .\apps\exports\deliverables.py
+msgid ""
+"Intitulés des mesures reformulés ; le texte de la norme ISO/IEC 27001 est à "
+"consulter auprès de l'ISO."
+msgstr "Control titles are rephrased; the text of the ISO/IEC 27001 standard is available from ISO."
+
+#: .\apps\exports\deliverables.py .\apps\organizations\models.py
+msgid "archivée"
+msgstr "archived"
+
+#: .\apps\exports\deliverables.py
+msgid "(campagne archivée)"
+msgstr "(archived campaign)"
+
+#: .\apps\exports\deliverables.py
+msgid "Rapport d'audit"
+msgstr "Audit report"
+
+#: .\apps\exports\deliverables.py
+msgid "rapport-d-audit"
+msgstr "audit-report"
+
+#: .\apps\exports\deliverables.py .\templates\audits\campaign_detail.html
+#: .\templates\audits\campaign_list.html .\templates\audits\nc_detail.html
+#: .\templates\audits\nc_list.html
+msgid "Campagne"
+msgstr "Campaign"
+
+#: .\apps\exports\deliverables.py .\templates\audits\campaign_detail.html
+#: .\templates\audits\campaign_list.html
+msgid "Dates prévues"
+msgstr "Planned dates"
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid "du %(start)s au %(end)s"
+msgstr "from %(start)s to %(end)s"
+
+#: .\apps\exports\deliverables.py .\templates\audits\campaign_detail.html
+msgid "Évaluation auditée"
+msgstr "Audited assessment"
+
+#: .\apps\exports\deliverables.py
+msgid ""
+"Document de travail : la campagne n'est pas clôturée, ses constats peuvent "
+"encore évoluer."
+msgstr "Working document: the campaign is not closed, its findings may still change."
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid "%(count)s constat — %(by_type)s."
+msgid_plural "%(count)s constats — %(by_type)s."
+msgstr[0] "%(count)s finding — %(by_type)s."
+msgstr[1] "%(count)s findings — %(by_type)s."
+
+#: .\apps\exports\deliverables.py .\apps\reviews\forms.py
+#: .\templates\audits\campaign_detail.html
+msgid "Conclusion"
+msgstr "Conclusion"
+
+#: .\apps\exports\deliverables.py
+msgid "Conclusion rédigée à la clôture de la campagne."
+msgstr "Conclusion written when the campaign is closed."
+
+#: .\apps\exports\deliverables.py .\templates\audits\campaign_detail.html
+#: .\templates\audits\campaign_list.html
+msgid "Constats"
+msgstr "Findings"
+
+#: .\apps\exports\deliverables.py
+msgid "Aucun constat enregistré."
+msgstr "No findings recorded."
+
+#: .\apps\exports\deliverables.py .\templates\audits\campaign_detail.html
+#: .\templates\audits\nc_detail.html
+msgid "Constat"
+msgstr "Finding"
+
+#: .\apps\exports\deliverables.py .\templates\audits\campaign_detail.html
+#: .\templates\audits\nc_detail.html
+msgid "Critère d'audit"
+msgstr "Audit criterion"
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid "Close le %(date)s par %(person)s"
+msgstr "Closed on %(date)s by %(person)s"
+
+#: .\apps\exports\deliverables.py
+msgid "À analyser"
+msgstr "To be analysed"
+
+#: .\apps\exports\deliverables.py .\templates\audits\campaign_list.html
+#: .\templates\audits\nc_list.html
+msgid "Suivi des non-conformités"
+msgstr "Nonconformity follow-up"
+
+#: .\apps\exports\deliverables.py
+msgid "Cause"
+msgstr "Cause"
+
+#: .\apps\exports\deliverables.py
+msgid "Actions correctives = mesures du plan de traitement (statut actuel)."
+msgstr "Corrective actions = treatment plan measures (current status)."
+
+#: .\apps\exports\deliverables.py .\templates\audits\campaign_detail.html
+msgid "Preuves"
+msgstr "Evidence"
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid ""
+"%(count)s preuve jointe. Leur liste est réservée aux rôles habilités à les "
+"télécharger."
+msgid_plural ""
+"%(count)s preuves jointes. Leur liste est réservée aux rôles habilités à les "
+"télécharger."
+msgstr[0] "%(count)s evidence item attached. The list is restricted to roles authorised to download evidence."
+msgstr[1] "%(count)s evidence items attached. The list is restricted to roles authorised to download evidence."
+
+#: .\apps\exports\deliverables.py .\templates\audits\campaign_detail.html
+msgid "Aucune preuve jointe."
+msgstr "No evidence attached."
+
+#: .\apps\exports\deliverables.py .\templates\audits\campaign_detail.html
+msgid "Preuve"
+msgstr "Evidence"
+
+#: .\apps\exports\deliverables.py
+msgid "Ajoutée le"
+msgstr "Added on"
+
+#: .\apps\exports\deliverables.py
+msgid "L'empreinte permet de vérifier que le fichier conservé n'a pas changé."
+msgstr "The hash makes it possible to check that the stored file has not changed."
+
+#: .\apps\exports\deliverables.py
+msgid "Plan de traitement des risques"
+msgstr "Risk treatment plan"
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid "Mesures de sécurité au %(date)s"
+msgstr "Security measures as at %(date)s"
+
+#: .\apps\exports\deliverables.py
+msgid "plan-de-traitement"
+msgstr "treatment-plan"
+
+#: .\apps\exports\deliverables.py
+msgid "Situation au"
+msgstr "Situation as at"
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid "%(total)s dont %(open)s ouverte(s) et %(overdue)s en retard"
+msgstr "%(total)s, of which %(open)s open and %(overdue)s overdue"
+
+#: .\apps\exports\deliverables.py .\templates\treatment\measure_detail.html
+msgid "Coût estimé"
+msgstr "Estimated cost"
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid "%(amount)s (%(count)s mesure(s) chiffrée(s))"
+msgstr "%(amount)s (%(count)s costed measure(s))"
+
+#: .\apps\exports\deliverables.py
+msgid "Non chiffré"
+msgstr "Not costed"
+
+#: .\apps\exports\deliverables.py
+msgid "Le plan de traitement ne contient aucune mesure."
+msgstr "The treatment plan contains no measures."
+
+#: .\apps\exports\deliverables.py
+#, python-format
+msgid "En retard de %(days)s j"
+msgstr "%(days)s d overdue"
+
+#: .\apps\exports\deliverables.py
+msgid "(inactif)"
+msgstr "(inactive)"
+
+#: .\apps\exports\deliverables.py
+msgid "retiré du registre"
+msgstr "withdrawn from the register"
+
+#: .\apps\exports\deliverables.py .\templates\ebios\workshop1.html
+#: .\templates\ebios\workshop4.html .\templates\treatment\_measure_table.html
+#: .\templates\treatment\acceptances.html
+msgid "Aucun"
+msgstr "None"
+
+#: .\apps\exports\deliverables.py .\apps\treatment\forms.py
+#: .\templates\audits\campaign_list.html .\templates\audits\nc_detail.html
+#: .\templates\ebios\workshop1.html .\templates\treatment\_measure_table.html
+#: .\templates\treatment\measure_detail.html
+msgid "Responsable"
+msgstr "Owner"
+
+#: .\apps\exports\deliverables.py .\apps\treatment\forms.py
+#: .\templates\audits\nc_detail.html .\templates\dashboard\dashboard.html
+#: .\templates\reviews\review_form.html
+#: .\templates\treatment\_measure_table.html
+#: .\templates\treatment\measure_detail.html
+msgid "Échéance"
+msgstr "Due date"
+
+#: .\apps\exports\deliverables.py .\apps\treatment\forms.py
+#: .\templates\treatment\_measure_table.html
+#: .\templates\treatment\measure_detail.html
+msgid "Avancement"
+msgstr "Progress"
+
+#: .\apps\exports\deliverables.py .\apps\treatment\forms.py
+#: .\templates\treatment\measure_detail.html
+msgid "Risques couverts"
+msgstr "Risks covered"
+
+#: .\apps\exports\deliverables.py
+msgid "Les mesures archivées ne figurent pas dans ce document."
+msgstr "Archived measures are not included in this document."
+
+#: .\apps\exports\document.py
+#, python-format
+msgid "%(organization)s — généré le %(when)s par %(person)s"
+msgstr "%(organization)s — generated on %(when)s by %(person)s"
+
 #: .\apps\exports\views.py
 msgid ""
 "Export refusé : le contenu de cette version ne correspond plus à son "
 "empreinte de validation. Prévenez le RSSI."
 msgstr "Export refused: the content of this version no longer matches its validation hash. Inform the CISO."
 
+#: .\apps\exports\word.py
+msgid "Document généré par GRC-HUB."
+msgstr "Document generated by GRC-HUB."
+
 #: .\apps\i18n.py
 #, python-format
 msgid "%(value)s %%"
 msgstr "%(value)s%%"
 
-#: .\apps\indicators\definitions.py .\templates\dashboard\dashboard.html
-#: .\templates\treatment\_measure_table.html
-#: .\templates\treatment\acceptances.html
-msgid "Risques"
-msgstr "Risks"
+#: .\apps\i18n.py
+#, python-format
+msgid "%(amount)s €"
+msgstr "€%(amount)s"
 
 #: .\apps\indicators\definitions.py
 msgid "Risques des études de référence"
@@ -2884,12 +3358,6 @@ msgid ""
 "Acceptations dont la date de revue est atteinte ou dont l'évaluation a "
 "changé."
 msgstr "Acceptances whose review date has been reached or whose assessment has changed."
-
-#: .\apps\indicators\definitions.py .\apps\risk_core\forms.py
-#: .\templates\ebios\workshop5.html .\templates\risk_core\register.html
-#: .\templates\treatment\_acceptance_summary.html
-msgid "Traitement"
-msgstr "Treatment"
 
 #: .\apps\indicators\definitions.py
 msgid "Réalisation du plan de traitement"
@@ -3303,10 +3771,6 @@ msgid "catégorie NIS2"
 msgstr "NIS2 category"
 
 #: .\apps\organizations\models.py
-msgid "archivée"
-msgstr "archived"
-
-#: .\apps\organizations\models.py
 msgid "créée le"
 msgstr "created on"
 
@@ -3423,10 +3887,6 @@ msgid ""
 "Nouvelles menaces, nouveaux actifs ou vulnérabilités, changements "
 "d'organisation, incidents survenus depuis la dernière revue. Facultatif."
 msgstr "New threats, new assets or vulnerabilities, organisational changes, incidents since the last review. Optional."
-
-#: .\apps\reviews\forms.py .\templates\audits\campaign_detail.html
-msgid "Conclusion"
-msgstr "Conclusion"
 
 #: .\apps\reviews\forms.py .\apps\reviews\services.py
 #: .\templates\reviews\review_list.html
@@ -3580,10 +4040,6 @@ msgid ""
 "les mesures en place. La méthode ne pourra plus être changée."
 msgstr "EBIOS Risk Manager: five workshops, from risk origins to scenarios. MEHARI: scenarios rated by their exposure and impact, reduced by the measures in place. The method cannot be changed afterwards."
 
-#: .\apps\risk_core\forms.py .\templates\treatment\_acceptance_summary.html
-msgid "Seuil d'acceptation"
-msgstr "Acceptance threshold"
-
 #: .\apps\risk_core\forms.py
 msgid ""
 "Niveau de risque maximal acceptable sans justification renforcée. Au-delà, "
@@ -3692,10 +4148,6 @@ msgstr "Initial level (highest first)"
 msgid "Niveau résiduel (du plus élevé)"
 msgstr "Residual level (highest first)"
 
-#: .\apps\risk_core\forms.py .\templates\risk_core\register.html
-msgid "Propriétaire"
-msgstr "Owner"
-
 #: .\apps\risk_core\forms.py .\templates\ebios\workshop5.html
 #: .\templates\risk_core\register.html .\templates\risk_core\risk_form.html
 msgid "Niveau initial"
@@ -3704,12 +4156,6 @@ msgstr "Initial level"
 #: .\apps\risk_core\forms.py .\apps\treatment\forms.py
 msgid "Trier par"
 msgstr "Sort by"
-
-#: .\apps\risk_core\forms.py .\templates\compliance\_soa_table.html
-#: .\templates\ebios\workshop5.html .\templates\risk_core\register.html
-#: .\templates\treatment\_acceptance_summary.html
-msgid "À décider"
-msgstr "To be decided"
 
 #: .\apps\risk_core\models.py
 msgid "EBIOS Risk Manager"
@@ -3722,10 +4168,6 @@ msgstr "MEHARI"
 #: .\apps\risk_core\models.py
 msgid "Brouillon"
 msgstr "Draft"
-
-#: .\apps\risk_core\models.py
-msgid "Validée"
-msgstr "Validated"
 
 #: .\apps\risk_core\models.py
 msgid "méthode"
@@ -4131,41 +4573,13 @@ msgstr "Enter the progress (from 0 to 100%)."
 msgid "Expliquez pourquoi la mesure est abandonnée."
 msgstr "Explain why the measure is abandoned."
 
-#: .\apps\treatment\forms.py .\templates\audits\nc_detail.html
-#: .\templates\treatment\_measure_table.html
-msgid "Mesure"
-msgstr "Measure"
-
-#: .\apps\treatment\forms.py .\templates\treatment\_measure_table.html
-#: .\templates\treatment\measure_detail.html
-msgid "Avancement"
-msgstr "Progress"
-
-#: .\apps\treatment\forms.py .\templates\treatment\measure_detail.html
-msgid "Risques couverts"
-msgstr "Risks covered"
-
 #: .\apps\treatment\forms.py
 msgid "Exemple : « Sauvegardes hors ligne du dossier patient »."
 msgstr "Example: “Offline backups of the patient record”."
 
-#: .\apps\treatment\forms.py .\templates\audits\campaign_list.html
-#: .\templates\audits\nc_detail.html .\templates\ebios\workshop1.html
-#: .\templates\treatment\_measure_table.html
-#: .\templates\treatment\measure_detail.html
-msgid "Responsable"
-msgstr "Owner"
-
 #: .\apps\treatment\forms.py
 msgid "Le responsable retrouve la mesure dans « Mes actions »."
 msgstr "The owner finds the measure in “My actions”."
-
-#: .\apps\treatment\forms.py .\templates\audits\nc_detail.html
-#: .\templates\dashboard\dashboard.html .\templates\reviews\review_form.html
-#: .\templates\treatment\_measure_table.html
-#: .\templates\treatment\measure_detail.html
-msgid "Échéance"
-msgstr "Due date"
 
 #: .\apps\treatment\forms.py
 msgid "Coût estimé (€)"
@@ -4684,13 +5098,6 @@ msgstr "it is read-only. Restore it to change it."
 msgid "Campagne clôturée"
 msgstr "Campaign closed"
 
-#: .\templates\audits\campaign_detail.html .\templates\audits\nc_detail.html
-#: .\templates\compliance\soa.html .\templates\compliance\soa_version.html
-#: .\templates\indicators\indicators.html .\templates\reviews\review_list.html
-#: .\templates\risk_core\study_detail.html
-msgid "d/m/Y à H:i"
-msgstr "d/m/Y \\a\\t H:i"
-
 #: .\templates\audits\campaign_detail.html
 #, python-format
 msgid "par %(get_full_name)s le %(closed_at)s : les constats sont figés."
@@ -4703,15 +5110,6 @@ msgstr "Planned campaign:"
 #: .\templates\audits\campaign_detail.html
 msgid "démarrez-la pour enregistrer les constats."
 msgstr "start it to record findings."
-
-#: .\templates\audits\campaign_detail.html
-#: .\templates\audits\campaign_list.html
-msgid "Dates prévues"
-msgstr "Planned dates"
-
-#: .\templates\audits\campaign_detail.html
-msgid "Évaluation auditée"
-msgstr "Audited assessment"
 
 #: .\templates\audits\campaign_detail.html
 #: .\templates\compliance\_soa_table.html
@@ -4744,11 +5142,6 @@ msgstr "Restore"
 #: .\templates\treatment\measure_detail.html
 msgid "Archiver"
 msgstr "Archive"
-
-#: .\templates\audits\campaign_detail.html
-#: .\templates\audits\campaign_list.html
-msgid "Constats"
-msgstr "Findings"
 
 #: .\templates\audits\campaign_detail.html
 msgid "Nouveau constat"
@@ -4786,23 +5179,6 @@ msgstr "archived"
 #: .\templates\audits\campaign_detail.html
 msgid "(filtrés)"
 msgstr "(filtered)"
-
-#: .\templates\audits\campaign_detail.html .\templates\audits\nc_list.html
-#: .\templates\compliance\_soa_table.html
-#: .\templates\compliance\assessment_detail.html
-#: .\templates\ebios\workshop5.html .\templates\risk_core\register.html
-#: .\templates\treatment\_measure_table.html
-#: .\templates\treatment\acceptances.html
-msgid "Réf."
-msgstr "Ref."
-
-#: .\templates\audits\campaign_detail.html .\templates\audits\nc_detail.html
-msgid "Constat"
-msgstr "Finding"
-
-#: .\templates\audits\campaign_detail.html .\templates\audits\nc_detail.html
-msgid "Critère d'audit"
-msgstr "Audit criterion"
 
 #: .\templates\audits\campaign_detail.html
 #: .\templates\compliance\_soa_table.html
@@ -4842,10 +5218,6 @@ msgid "Démarrez la campagne pour en enregistrer."
 msgstr "Start the campaign to record some."
 
 #: .\templates\audits\campaign_detail.html
-msgid "Preuves"
-msgstr "Evidence"
-
-#: .\templates\audits\campaign_detail.html
 msgid "← Preuves actives"
 msgstr "← Active evidence"
 
@@ -4858,22 +5230,8 @@ msgid "retirées"
 msgstr "withdrawn"
 
 #: .\templates\audits\campaign_detail.html
-msgid "Preuve"
-msgstr "Evidence"
-
-#: .\templates\audits\campaign_detail.html
-msgid "Empreinte SHA-256"
-msgstr "SHA-256 hash"
-
-#: .\templates\audits\campaign_detail.html
 msgid "Ajoutée"
 msgstr "Added"
-
-#: .\templates\audits\campaign_detail.html
-#: .\templates\audits\campaign_list.html .\templates\audits\nc_detail.html
-#: .\templates\audits\nc_list.html
-msgid "Campagne"
-msgstr "Campaign"
 
 #: .\templates\audits\campaign_detail.html
 msgid "Télécharger"
@@ -4894,10 +5252,6 @@ msgstr "The hash makes it possible to check that a downloaded file is identical 
 #: .\templates\audits\campaign_detail.html
 msgid "Aucune preuve retirée."
 msgstr "No withdrawn evidence."
-
-#: .\templates\audits\campaign_detail.html
-msgid "Aucune preuve jointe."
-msgstr "No evidence attached."
 
 #: .\templates\audits\campaign_detail.html
 #, python-format
@@ -4924,10 +5278,6 @@ msgid ""
 "Campagnes d'audit internes et externes : constats, non-conformités et "
 "conclusions."
 msgstr "Internal and external audit campaigns: findings, nonconformities and conclusions."
-
-#: .\templates\audits\campaign_list.html .\templates\audits\nc_list.html
-msgid "Suivi des non-conformités"
-msgstr "Nonconformity follow-up"
 
 #: .\templates\audits\campaign_list.html
 msgid "Évaluation de conformité ou audit ?"
@@ -5179,18 +5529,6 @@ msgstr "Annex A control"
 msgid "Applicable et mise en œuvre"
 msgstr "Applicable and implemented"
 
-#: .\templates\compliance\_soa_table.html .\templates\ebios\workshop2.html
-msgid "Justification"
-msgstr "Justification"
-
-#: .\templates\compliance\_soa_table.html
-msgid "Mesures du plan"
-msgstr "Plan measures"
-
-#: .\templates\compliance\_soa_table.html
-msgid "Oui"
-msgstr "Yes"
-
 #: .\templates\compliance\_soa_table.html
 msgid "Non (exclue)"
 msgstr "No (excluded)"
@@ -5202,11 +5540,6 @@ msgstr "Missing"
 #: .\templates\compliance\_soa_table.html
 msgid "Mesures du plan de traitement citées"
 msgstr "Treatment plan measures cited"
-
-#: .\templates\compliance\assessment_detail.html
-#, python-format
-msgid "%(name)s — version %(version)s"
-msgstr "%(name)s — version %(version)s"
 
 #: .\templates\compliance\assessment_detail.html
 msgid "Déclaration d'applicabilité (SoA)"
@@ -5361,12 +5694,6 @@ msgstr "Requirements of theme %(ref)s"
 #: .\templates\compliance\assessment_detail.html
 msgid "Exigence"
 msgstr "Requirement"
-
-#: .\templates\compliance\assessment_detail.html
-#: .\templates\dashboard\dashboard.html .\templates\ebios\workshop3.html
-#: .\templates\ebios\workshop5.html .\templates\treatment\plan.html
-msgid "Mesures"
-msgstr "Measures"
 
 #: .\templates\compliance\assessment_detail.html
 #, python-format
@@ -5540,11 +5867,6 @@ msgid "› Déclaration d'applicabilité"
 msgstr "› Statement of applicability"
 
 #: .\templates\compliance\soa.html .\templates\compliance\soa_validate.html
-#: .\templates\compliance\soa_version.html
-msgid "Déclaration d'applicabilité"
-msgstr "Statement of applicability"
-
-#: .\templates\compliance\soa.html .\templates\compliance\soa_validate.html
 msgid "Valider la SoA"
 msgstr "Validate the SoA"
 
@@ -5611,10 +5933,6 @@ msgstr "Validated versions"
 #: .\templates\compliance\soa.html
 msgid "Historique des versions validées"
 msgstr "History of validated versions"
-
-#: .\templates\compliance\soa.html .\templates\risk_core\study_list.html
-msgid "Version"
-msgstr "Version"
 
 #: .\templates\compliance\soa.html .\templates\compliance\soa_version.html
 #: .\templates\reviews\review_form.html
@@ -5746,11 +6064,6 @@ msgstr "Create a study"
 msgid "Choisir l'étude affichée"
 msgstr "Choose the study shown"
 
-#: .\templates\dashboard\dashboard.html .\templates\risk_core\study_list.html
-#: .\templates\treatment\_acceptance_summary.html
-msgid "Étude"
-msgstr "Study"
-
 #: .\templates\dashboard\dashboard.html
 msgid "Afficher"
 msgstr "Show"
@@ -5789,11 +6102,6 @@ msgstr[1] "* Risks without residual assessment: placed at their initial level (%
 #: .\templates\dashboard\dashboard.html
 msgid "Nombre de risques par niveau, avant et après traitement"
 msgstr "Number of risks per level, before and after treatment"
-
-#: .\templates\dashboard\dashboard.html
-#: .\templates\risk_core\_scale_fields.html
-msgid "Niveau"
-msgstr "Level"
 
 #: .\templates\dashboard\dashboard.html
 msgid "Avant traitement"
@@ -6186,12 +6494,6 @@ msgstr "Business asset"
 msgid "Nature"
 msgstr "Nature"
 
-#: .\templates\ebios\workshop1.html .\templates\ebios\workshop4.html
-#: .\templates\treatment\_measure_table.html
-#: .\templates\treatment\acceptances.html
-msgid "Aucun"
-msgstr "None"
-
 #: .\templates\ebios\workshop1.html
 msgid "Aucune valeur métier pour le moment."
 msgstr "No business assets yet."
@@ -6558,11 +6860,6 @@ msgstr "Risks and treatment"
 #: .\templates\ebios\workshop5.html
 msgid "Risques de l'étude et stratégie de traitement"
 msgstr "Study risks and treatment strategy"
-
-#: .\templates\ebios\workshop5.html .\templates\risk_core\register.html
-#: .\templates\treatment\acceptances.html
-msgid "Risque"
-msgstr "Risk"
 
 #: .\templates\ebios\workshop5.html .\templates\risk_core\register.html
 msgid "Niveau résiduel"
@@ -6964,11 +7261,6 @@ msgid "Secteur"
 msgstr "Sector"
 
 #: .\templates\organizations\organization_home.html
-#: .\templates\treatment\measure_detail.html
-msgid "Non renseigné"
-msgstr "Not specified"
-
-#: .\templates\organizations\organization_home.html
 msgid "Catégorie NIS2"
 msgstr "NIS2 category"
 
@@ -7178,10 +7470,6 @@ msgstr "Risk register — %(study)s"
 msgid "› Registre des risques"
 msgstr "› Risk register"
 
-#: .\templates\risk_core\register.html .\templates\risk_core\risk_form.html
-msgid "Registre des risques"
-msgstr "Risk register"
-
 #: .\templates\risk_core\register.html
 msgid "le registre complet"
 msgstr "the full register"
@@ -7272,11 +7560,6 @@ msgid ""
 "par %(get_full_name)s le %(validated_at)s. Pour la faire évoluer, créez une "
 "nouvelle version."
 msgstr "by %(get_full_name)s on %(validated_at)s. To change it, create a new version."
-
-#: .\templates\risk_core\study_detail.html
-#: .\templates\risk_core\study_list.html
-msgid "Méthode"
-msgstr "Method"
 
 #: .\templates\risk_core\study_detail.html
 msgid "Créée le"
@@ -7664,10 +7947,6 @@ msgstr "Risks appear here once a study's register has been filled (workshop 5)."
 #: .\templates\treatment\measure_detail.html
 msgid "Inactif — à remplacer"
 msgstr "Inactive — to be replaced"
-
-#: .\templates\treatment\measure_detail.html
-msgid "Coût estimé"
-msgstr "Estimated cost"
 
 #: .\templates\treatment\measure_detail.html
 msgid "Retiré du registre"

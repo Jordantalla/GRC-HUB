@@ -12,10 +12,15 @@ import datetime
 import re
 from dataclasses import dataclass, field
 
+from django.utils import dateformat, translation
+from django.utils.translation import gettext as _
+
 # Caractères interdits dans un document XML (Word) : les caractères de contrôle, sauf
 # tabulation et retours à la ligne. Un texte saisi peut en contenir (copier-coller) :
 # python-docx refuserait alors tout le document.
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+LANGUAGE_TAGS = {"fr": "fr-FR", "en": "en-GB"}
 
 
 def clean(value) -> str:
@@ -67,7 +72,20 @@ class Document:
     meta: list[tuple[str, str]] = field(default_factory=list)
     blocks: list[Block] = field(default_factory=list)
 
+    # Langue du document (balise BCP 47, par exemple « fr » ou « en ») : déclarée dans le
+    # PDF et le Word pour les lecteurs d'écran et la correction orthographique.
+    language: str = field(default_factory=translation.get_language)
+
+    @property
+    def language_tag(self) -> str:
+        """Langue et variante régionale : « fr-FR », « en-GB » (anglais britannique)."""
+        return LANGUAGE_TAGS.get(self.language, self.language or "fr-FR")
+
     @property
     def footer(self) -> str:
-        when = self.generated_at.strftime("%d/%m/%Y à %H:%M")
-        return f"{self.organization} — généré le {when} par {self.generated_by}"
+        when = dateformat.format(self.generated_at, _("d/m/Y à H:i"))
+        return _("%(organization)s — généré le %(when)s par %(person)s") % {
+            "organization": self.organization,
+            "when": when,
+            "person": self.generated_by,
+        }

@@ -4,16 +4,23 @@ Livrables : transforment les données d'une organisation en Document neutre.
 Les données arrivent DÉJÀ cloisonnées (objets obtenus par les sélecteurs filtrés par
 organisation, dans les vues) ; ce module ne fait aucune requête de recherche par
 identifiant, ce qui écarte tout risque d'accès à une autre organisation (IDOR).
+
+Langue (étape 17d) : le document est rédigé dans la langue ACTIVE, celle de la personne
+qui l'exporte. Seuls les textes de l'application sont traduits : les données saisies
+(noms, justifications, constats) et les intitulés des référentiels restent tels quels.
 """
 
 import datetime
 from collections import Counter
 
-from django.utils import timezone
+from django.utils import dateformat, timezone
 from django.utils.text import slugify
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from apps.audits.models import NC_TYPES, CampaignStatus, FindingType
 from apps.compliance import soa
+from apps.i18n import amount_text, percent_text
 from apps.risk_core.models import RiskStudy, StudyStatus
 from apps.risk_core.scales import RISK_LEVEL_RANK, RiskLevel
 from apps.treatment.models import OPEN_STATUSES, MeasureStatus
@@ -24,11 +31,16 @@ from .document import Column, Document, Heading, Paragraph, Table, clean
 
 def _filename(*parts) -> str:
     """Nom de fichier sûr (ASCII, sans espace ni séparateur de chemin)."""
-    return "-".join(slugify(str(p)) for p in parts if str(p))[:120] or "livrable"
+    return "-".join(slugify(str(p)) for p in parts if str(p))[:120] or _("livrable")
 
 
 def _date(value: datetime.datetime) -> str:
-    return value.strftime("%d/%m/%Y à %H:%M")
+    """Date et heure dans la langue active : « 04/12/2026 à 10:30 », « 04/12/2026 at 10:30 »."""
+    return dateformat.format(value, _("d/m/Y à H:i"))
+
+
+def _day(value: datetime.date) -> str:
+    return f"{value:%d/%m/%Y}"
 
 
 # --------------------------------------------------------------------------- #
@@ -37,12 +49,12 @@ def _date(value: datetime.datetime) -> str:
 
 
 def _level(level: str) -> str:
-    return RiskLevel(level).label if level else "Non évalué"
+    return str(RiskLevel(level).label) if level else _("Non évalué")
 
 
 def _rating(prefix: str, value, labels) -> str:
     if value is None:
-        return "Non évaluée"
+        return _("Non évaluée")
     return f"{prefix}{value} — {labels[value - 1]['label']}"
 
 
@@ -56,54 +68,66 @@ def risk_register(
     status = study.get_status_display()
     if study.status == StudyStatus.VALIDATED:
         who = study.validated_by.get_full_name() or study.validated_by.email
-        status += f" le {_date(study.validated_at)} par {who}"
+        status = _("%(status)s le %(date)s par %(person)s") % {
+            "status": status,
+            "date": _date(study.validated_at),
+            "person": who,
+        }
+    title = _("Registre des risques")
     document = Document(
-        title="Registre des risques",
-        subtitle=f"{clean(study.name)} — version {study.version}",
+        title=title,
+        subtitle=_("%(name)s — version %(version)s")
+        % {"name": clean(study.name), "version": study.version},
         organization=clean(study.organization.name),
         generated_by=generated_by,
         generated_at=generated_at,
-        filename=_filename("registre-des-risques", study.name, f"v{study.version}"),
+        filename=_filename(_("registre-des-risques"), study.name, f"v{study.version}"),
         landscape=True,
         meta=[
-            ("Organisation", clean(study.organization.name)),
-            ("Étude", f"{clean(study.name)} (version {study.version})"),
-            ("Méthode", study.get_method_display()),
-            ("Statut", status),
-            ("Seuil d'acceptation", RiskLevel(scales.acceptance_threshold).label),
-            ("Périmètre", clean(study.scope) or "Non renseigné"),
+            (_("Organisation"), clean(study.organization.name)),
+            (
+                _("Étude"),
+                _("%(name)s (version %(version)s)")
+                % {"name": clean(study.name), "version": study.version},
+            ),
+            (_("Méthode"), study.get_method_display()),
+            (_("Statut"), status),
+            (_("Seuil d'acceptation"), str(RiskLevel(scales.acceptance_threshold).label)),
+            (_("Périmètre"), clean(study.scope) or _("Non renseigné")),
         ],
     )
     if study.status != StudyStatus.VALIDATED:
         document.blocks.append(
             Paragraph(
-                "Document de travail : l'étude n'est pas validée, son contenu peut encore évoluer.",
+                _(
+                    "Document de travail : l'étude n'est pas validée, son contenu peut "
+                    "encore évoluer."
+                ),
                 note=True,
             )
         )
 
     counts = Counter(r.level for r in risks if r.level)
-    summary = " ; ".join(
-        f"{RiskLevel(level).label} : {counts[level]}"
+    summary = _(" ; ").join(
+        _("%(label)s : %(count)s") % {"label": RiskLevel(level).label, "count": counts[level]}
         for level in sorted(RISK_LEVEL_RANK, key=RISK_LEVEL_RANK.get, reverse=True)
     )
     unrated = sum(1 for r in risks if not r.level)
-    document.blocks += [
-        Heading("Synthèse"),
-        Paragraph(
-            f"{len(risks)} risque(s). Niveau initial — {summary}"
-            + (f" ; non évalués : {unrated}" if unrated else "")
-            + "."
-        ),
-        Heading("Risques"),
-    ]
+    text = ngettext(
+        "%(count)s risque. Niveau initial — %(summary)s",
+        "%(count)s risques. Niveau initial — %(summary)s",
+        len(risks),
+    ) % {"count": len(risks), "summary": summary}
+    if unrated:
+        text += _(" ; non évalués : %(count)s") % {"count": unrated}
+    document.blocks += [Heading(_("Synthèse")), Paragraph(text + "."), Heading(_("Risques"))]
     if not risks:
-        document.blocks.append(Paragraph("Le registre ne contient aucun risque.", note=True))
+        document.blocks.append(Paragraph(_("Le registre ne contient aucun risque."), note=True))
         return document
 
     rows = []
     for risk in risks:
-        treatment = risk.get_treatment_strategy_display() or "À décider"
+        treatment = risk.get_treatment_strategy_display() or _("À décider")
         if risk.treatment_justification:
             treatment += f"\n{clean(risk.treatment_justification)}"
         if risk.residual_gravity is not None:
@@ -114,10 +138,10 @@ def risk_register(
             if risk.residual_justification:
                 residual += f"\n{clean(risk.residual_justification)}"
         else:
-            residual = "Non évalué"
+            residual = _("Non évalué")
         likelihood = _rating("V", risk.likelihood, likelihood_labels)
         if risk.likelihood_override is not None:
-            likelihood += " (valeur retenue)"
+            likelihood += " " + _("(valeur retenue)")
         rows.append(
             (
                 risk.reference,
@@ -133,17 +157,17 @@ def risk_register(
     document.blocks.append(
         Table(
             columns=(
-                Column("Réf.", 0.6),
-                Column("Risque", 3),
-                Column("Gravité", 1.4),
-                Column("Vraisemblance", 1.6),
-                Column("Niveau", 1),
-                Column("Traitement", 2.6),
-                Column("Propriétaire", 1.4),
-                Column("Risque résiduel", 2.4),
+                Column(_("Réf."), 0.6),
+                Column(_("Risque"), 3),
+                Column(_("Gravité"), 1.4),
+                Column(_("Vraisemblance"), 1.6),
+                Column(_("Niveau"), 1),
+                Column(_("Traitement"), 2.6),
+                Column(_("Propriétaire"), 1.4),
+                Column(_("Risque résiduel"), 2.4),
             ),
             rows=tuple(rows),
-            caption="Niveau = matrice de risque de l'étude (gravité × vraisemblance).",
+            caption=_("Niveau = matrice de risque de l'étude (gravité × vraisemblance)."),
         )
     )
     return document
@@ -155,7 +179,7 @@ def risk_register(
 
 
 def _applicable(value) -> str:
-    return {True: "Oui", False: "Non"}.get(value, "À décider")
+    return {True: _("Oui"), False: _("Non")}.get(value, _("À décider"))
 
 
 def soa_version(
@@ -164,45 +188,56 @@ def soa_version(
     """
     Version VALIDÉE (contenu figé). L'appelant a vérifié l'intégrité : on n'exporte
     jamais un contenu dont l'empreinte ne correspond plus à celle de la validation.
+    Le contenu figé enregistre des CODES (applicabilité, mise en œuvre) : leur libellé
+    suit la langue du document sans toucher à l'empreinte.
     """
     validator = version.validated_by.get_full_name() or version.validated_by.email
+    title = _("Déclaration d'applicabilité")
     document = Document(
-        title="Déclaration d'applicabilité",
+        title=title,
         # La SoA ne porte que sur l'annexe A, même si le référentiel contient les clauses.
-        subtitle=f"Mesures de l'annexe A — {clean(assessment.framework.name)} — "
-        f"version {version.number}",
+        subtitle=_("Mesures de l'annexe A — %(framework)s — version %(number)s")
+        % {"framework": clean(assessment.framework.name), "number": version.number},
         organization=clean(assessment.organization.name),
         generated_by=generated_by,
         generated_at=generated_at,
-        filename=_filename("declaration-d-applicabilite", assessment.name, f"v{version.number}"),
+        filename=_filename(_("declaration-d-applicabilite"), assessment.name, f"v{version.number}"),
         landscape=True,
         meta=[
-            ("Organisation", clean(assessment.organization.name)),
-            ("Évaluation", clean(assessment.name)),
-            ("Référentiel", clean(assessment.framework.name)),
-            ("Version", str(version.number)),
-            ("Validée", f"le {_date(version.validated_at)} par {validator}"),
+            (_("Organisation"), clean(assessment.organization.name)),
+            (_("Évaluation"), clean(assessment.name)),
+            (_("Référentiel"), clean(assessment.framework.name)),
+            (_("Version"), str(version.number)),
             (
-                "Mesures",
-                f"{version.applicable_count} applicable(s), {version.excluded_count} exclue(s)",
+                _("Validée"),
+                _("le %(date)s par %(person)s")
+                % {"date": _date(version.validated_at), "person": validator},
             ),
-            ("Empreinte SHA-256", version.digest),
-            ("Intégrité", "Contenu vérifié identique à la version validée."),
+            (
+                _("Mesures"),
+                _("%(applicable)s applicable(s), %(excluded)s exclue(s)")
+                % {"applicable": version.applicable_count, "excluded": version.excluded_count},
+            ),
+            (_("Empreinte SHA-256"), version.digest),
+            (_("Intégrité"), _("Contenu vérifié identique à la version validée.")),
         ],
     )
     if version.comment:
-        document.blocks += [Heading("Commentaire de validation"), Paragraph(clean(version.comment))]
+        document.blocks += [
+            Heading(_("Commentaire de validation")),
+            Paragraph(clean(version.comment)),
+        ]
 
     themes: dict[str, list] = {}
     for row in version.snapshot:
         themes.setdefault(row["theme"], []).append(row)
     columns = (
-        Column("Réf.", 0.8),
-        Column("Mesure", 3.2),
-        Column("Applicable", 1),
-        Column("Justification", 3.6),
-        Column("Mise en œuvre", 1.6),
-        Column("Mesures du plan", 2.4),
+        Column(_("Réf."), 0.8),
+        Column(_("Mesure"), 3.2),
+        Column(_("Applicable"), 1),
+        Column(_("Justification"), 3.6),
+        Column(_("Mise en œuvre"), 1.6),
+        Column(_("Mesures du plan"), 2.4),
     )
     for theme, rows in themes.items():
         document.blocks.append(Heading(clean(theme)))
@@ -215,7 +250,7 @@ def soa_version(
                         clean(row["title"]),
                         _applicable(row["applicable"]),
                         clean(row["justification"]) or "—",
-                        soa.IMPLEMENTATION_LABELS[row["implementation"]],
+                        str(soa.IMPLEMENTATION_LABELS[row["implementation"]]),
                         "\n".join(f"{m['ref']} {clean(m['title'])}" for m in row["measures"])
                         or "—",
                     )
@@ -225,8 +260,10 @@ def soa_version(
         )
     document.blocks.append(
         Paragraph(
-            "Intitulés des mesures reformulés ; le texte de la norme ISO/IEC 27001 est à "
-            "consulter auprès de l'ISO.",
+            _(
+                "Intitulés des mesures reformulés ; le texte de la norme ISO/IEC 27001 est à "
+                "consulter auprès de l'ISO."
+            ),
             note=True,
         )
     )
@@ -255,9 +292,9 @@ def _corrective_actions(finding) -> str:
     for measure in finding.measures.all():
         line = f"{measure.reference} {clean(measure.title)} ({measure.get_status_display()})"
         if measure.is_archived:
-            line += " — archivée"
+            line += " — " + _("archivée")
         lines.append(line)
-    return "\n".join(lines) or "Aucune"
+    return "\n".join(lines) or _("Aucune")
 
 
 def audit_report(
@@ -278,73 +315,88 @@ def audit_report(
     findings = list(findings)
     status = campaign.get_status_display()
     if campaign.status == CampaignStatus.CLOSED:
-        status += f" le {_date(campaign.closed_at)} par {_person(campaign.closed_by)}"
+        status = _("%(status)s le %(date)s par %(person)s") % {
+            "status": status,
+            "date": _date(campaign.closed_at),
+            "person": _person(campaign.closed_by),
+        }
     if campaign.is_archived:
-        status += " (campagne archivée)"
+        status += " " + _("(campagne archivée)")
     assessment = campaign.assessment
+    title = _("Rapport d'audit")
     document = Document(
-        title="Rapport d'audit",
+        title=title,
         subtitle=clean(campaign.name),
         organization=clean(campaign.organization.name),
         generated_by=generated_by,
         generated_at=generated_at,
-        filename=_filename("rapport-d-audit", campaign.name),
+        filename=_filename(_("rapport-d-audit"), campaign.name),
         landscape=True,
         meta=[
-            ("Organisation", clean(campaign.organization.name)),
-            ("Campagne", clean(campaign.name)),
-            ("Type", campaign.get_audit_type_display()),
-            ("Statut", status),
+            (_("Organisation"), clean(campaign.organization.name)),
+            (_("Campagne"), clean(campaign.name)),
+            (_("Type"), campaign.get_audit_type_display()),
+            (_("Statut"), status),
             (
-                "Dates prévues",
-                f"du {campaign.planned_start:%d/%m/%Y} au {campaign.planned_end:%d/%m/%Y}",
+                _("Dates prévues"),
+                _("du %(start)s au %(end)s")
+                % {"start": _day(campaign.planned_start), "end": _day(campaign.planned_end)},
             ),
-            ("Auditeur responsable", _person(campaign.lead_auditor.user)),
+            (_("Auditeur responsable"), _person(campaign.lead_auditor.user)),
             (
-                "Évaluation auditée",
+                _("Évaluation auditée"),
                 f"{clean(assessment.name)} ({clean(assessment.framework.name)})"
                 if assessment
-                else "Aucune",
+                else _("Aucune"),
             ),
         ],
     )
     if campaign.status != CampaignStatus.CLOSED:
         document.blocks.append(
             Paragraph(
-                "Document de travail : la campagne n'est pas clôturée, ses constats peuvent "
-                "encore évoluer.",
+                _(
+                    "Document de travail : la campagne n'est pas clôturée, ses constats "
+                    "peuvent encore évoluer."
+                ),
                 note=True,
             )
         )
-    document.blocks += [Heading("Périmètre"), Paragraph(clean(campaign.scope))]
+    document.blocks += [Heading(_("Périmètre")), Paragraph(clean(campaign.scope))]
     if campaign.objectives:
-        document.blocks += [Heading("Objectifs"), Paragraph(clean(campaign.objectives))]
+        document.blocks += [Heading(_("Objectifs")), Paragraph(clean(campaign.objectives))]
 
     counts = Counter(f.finding_type for f in findings)
+    by_type = _(" ; ").join(
+        _("%(label)s : %(count)s") % {"label": label, "count": counts[value]}
+        for value, label in FindingType.choices
+    )
     document.blocks += [
-        Heading("Synthèse"),
+        Heading(_("Synthèse")),
         Paragraph(
-            f"{len(findings)} constat(s) — "
-            + " ; ".join(f"{label} : {counts[value]}" for value, label in FindingType.choices)
-            + "."
+            ngettext(
+                "%(count)s constat — %(by_type)s.",
+                "%(count)s constats — %(by_type)s.",
+                len(findings),
+            )
+            % {"count": len(findings), "by_type": by_type}
         ),
-        Heading("Conclusion"),
+        Heading(_("Conclusion")),
         Paragraph(clean(campaign.conclusion))
         if campaign.conclusion
-        else Paragraph("Conclusion rédigée à la clôture de la campagne.", note=True),
-        Heading("Constats"),
+        else Paragraph(_("Conclusion rédigée à la clôture de la campagne."), note=True),
+        Heading(_("Constats")),
     ]
     if not findings:
-        document.blocks.append(Paragraph("Aucun constat enregistré.", note=True))
+        document.blocks.append(Paragraph(_("Aucun constat enregistré."), note=True))
     else:
         document.blocks.append(
             Table(
                 columns=(
-                    Column("Réf.", 0.6),
-                    Column("Type", 1.6),
-                    Column("Constat", 2.4),
-                    Column("Critère d'audit", 2.4),
-                    Column("Description", 4),
+                    Column(_("Réf."), 0.6),
+                    Column(_("Type"), 1.6),
+                    Column(_("Constat"), 2.4),
+                    Column(_("Critère d'audit"), 2.4),
+                    Column(_("Description"), 4),
                 ),
                 rows=tuple(
                     (
@@ -365,65 +417,74 @@ def audit_report(
         for f in nonconformities:
             verification = clean(f.nc_closure_comment) or "—"
             if f.nc_closed_at:
-                verification += f"\nClose le {_date(f.nc_closed_at)} par {_person(f.nc_closed_by)}"
+                verification += "\n" + _("Close le %(date)s par %(person)s") % {
+                    "date": _date(f.nc_closed_at),
+                    "person": _person(f.nc_closed_by),
+                }
             rows.append(
                 (
                     f.reference,
                     f.get_nc_status_display(),
-                    clean(f.root_cause) or "À analyser",
+                    clean(f.root_cause) or _("À analyser"),
                     _corrective_actions(f),
                     verification,
                 )
             )
         document.blocks += [
-            Heading("Suivi des non-conformités"),
+            Heading(_("Suivi des non-conformités")),
             Table(
                 columns=(
-                    Column("Réf.", 0.6),
-                    Column("Suivi", 1.6),
-                    Column("Cause", 2.6),
-                    Column("Actions correctives", 3),
-                    Column("Vérification de l'efficacité", 3),
+                    Column(_("Réf."), 0.6),
+                    Column(_("Suivi"), 1.6),
+                    Column(_("Cause"), 2.6),
+                    Column(_("Actions correctives"), 3),
+                    Column(_("Vérification de l'efficacité"), 3),
                 ),
                 rows=tuple(rows),
-                caption="Actions correctives = mesures du plan de traitement (statut actuel).",
+                caption=_("Actions correctives = mesures du plan de traitement (statut actuel)."),
             ),
         ]
 
-    document.blocks.append(Heading("Preuves"))
+    document.blocks.append(Heading(_("Preuves")))
     if evidence is None:
         document.blocks.append(
             Paragraph(
-                f"{evidence_total} preuve(s) jointe(s). Leur liste est réservée aux rôles "
-                "habilités à les télécharger.",
+                ngettext(
+                    "%(count)s preuve jointe. Leur liste est réservée aux rôles habilités à "
+                    "les télécharger.",
+                    "%(count)s preuves jointes. Leur liste est réservée aux rôles habilités "
+                    "à les télécharger.",
+                    evidence_total,
+                )
+                % {"count": evidence_total},
                 note=True,
             )
         )
     elif not evidence:
-        document.blocks.append(Paragraph("Aucune preuve jointe.", note=True))
+        document.blocks.append(Paragraph(_("Aucune preuve jointe."), note=True))
     else:
         document.blocks.append(
             Table(
                 columns=(
-                    Column("Preuve", 2.6),
-                    Column("Constat", 0.8),
-                    Column("Fichier", 2.2),
-                    Column("Ajoutée le", 1.4),
-                    Column("Empreinte SHA-256", 4),
+                    Column(_("Preuve"), 2.6),
+                    Column(_("Constat"), 0.8),
+                    Column(_("Fichier"), 2.2),
+                    Column(_("Ajoutée le"), 1.4),
+                    Column(_("Empreinte SHA-256"), 4),
                 ),
                 rows=tuple(
                     (
                         clean(e.title),
-                        e.finding.reference if e.finding_id else "Campagne",
+                        e.finding.reference if e.finding_id else _("Campagne"),
                         f"{clean(e.original_name)} ({e.get_kind_display()})",
-                        timezone.localtime(e.created_at).strftime("%d/%m/%Y"),
+                        _day(timezone.localtime(e.created_at)),
                         # Coupée en deux : une chaîne de 64 caractères sans espace
                         # déborderait de la cellule.
                         f"{e.sha256[:32]}\n{e.sha256[32:]}",
                     )
                     for e in evidence
                 ),
-                caption="L'empreinte permet de vérifier que le fichier conservé n'a pas changé.",
+                caption=_("L'empreinte permet de vérifier que le fichier conservé n'a pas changé."),
             )
         )
     return document
@@ -434,71 +495,70 @@ def audit_report(
 # --------------------------------------------------------------------------- #
 
 
-def _euros(value) -> str:
-    return f"{value:,.2f} €".replace(",", " ").replace(".", ",")
-
-
 def treatment_plan(
     *, organization, measures, today: datetime.date, generated_by: str, generated_at
 ) -> Document:
     """Mesures NON archivées de l'organisation, risques couverts préchargés."""
     measures = list(measures)
     overdue = sum(1 for m in measures if days_overdue(m.status, m.due_date, today))
+    opened = sum(1 for m in measures if m.status in OPEN_STATUSES)
     costs = [m.estimated_cost for m in measures if m.estimated_cost is not None]
+    title = _("Plan de traitement des risques")
     document = Document(
-        title="Plan de traitement des risques",
-        subtitle=f"Mesures de sécurité au {today:%d/%m/%Y}",
+        title=title,
+        subtitle=_("Mesures de sécurité au %(date)s") % {"date": _day(today)},
         organization=clean(organization.name),
         generated_by=generated_by,
         generated_at=generated_at,
-        filename=_filename("plan-de-traitement", organization.name, f"{today:%Y-%m-%d}"),
+        filename=_filename(_("plan-de-traitement"), organization.name, f"{today:%Y-%m-%d}"),
         landscape=True,
         meta=[
-            ("Organisation", clean(organization.name)),
-            ("Situation au", f"{today:%d/%m/%Y}"),
+            (_("Organisation"), clean(organization.name)),
+            (_("Situation au"), _day(today)),
             (
-                "Mesures",
-                f"{len(measures)} dont "
-                f"{sum(1 for m in measures if m.status in OPEN_STATUSES)} ouverte(s) "
-                f"et {overdue} en retard",
+                _("Mesures"),
+                _("%(total)s dont %(open)s ouverte(s) et %(overdue)s en retard")
+                % {"total": len(measures), "open": opened, "overdue": overdue},
             ),
             (
-                "Coût estimé",
-                f"{_euros(sum(costs))} ({len(costs)} mesure(s) chiffrée(s))"
+                _("Coût estimé"),
+                _("%(amount)s (%(count)s mesure(s) chiffrée(s))")
+                % {"amount": amount_text(sum(costs)), "count": len(costs)}
                 if costs
-                else "Non chiffré",
+                else _("Non chiffré"),
             ),
         ],
     )
     status_counts = Counter(m.status for m in measures)
     document.blocks += [
-        Heading("Synthèse"),
+        Heading(_("Synthèse")),
         Paragraph(
-            " ; ".join(
-                f"{label} : {status_counts[value]}" for value, label in MeasureStatus.choices
+            _(" ; ").join(
+                _("%(label)s : %(count)s") % {"label": label, "count": status_counts[value]}
+                for value, label in MeasureStatus.choices
             )
             + "."
         ),
-        Heading("Mesures"),
+        Heading(_("Mesures")),
     ]
     if not measures:
         document.blocks.append(
-            Paragraph("Le plan de traitement ne contient aucune mesure.", note=True)
+            Paragraph(_("Le plan de traitement ne contient aucune mesure."), note=True)
         )
         return document
 
     rows = []
     for m in measures:
-        due = f"{m.due_date:%d/%m/%Y}"
+        due = _day(m.due_date)
         late = days_overdue(m.status, m.due_date, today)
         if late:
-            due += f"\nEn retard de {late} j"
+            due += "\n" + _("En retard de %(days)s j") % {"days": late}
         owner = _person(m.owner.user)
         if not m.owner.is_active:
-            owner += " (inactif)"
+            owner += " " + _("(inactif)")
         risks = "\n".join(
             f"{r.reference} — {clean(str(r.study))}"
-            + (" — retiré du registre" if r.is_archived else "")
+            + (" — " + _("retiré du registre") if r.is_archived else "")
             for r in m.risks.all()
         )
         status = m.get_status_display()
@@ -511,25 +571,25 @@ def treatment_plan(
                 owner,
                 due,
                 status,
-                f"{m.progress} %",
-                _euros(m.estimated_cost) if m.estimated_cost is not None else "—",
-                risks or "Aucun",
+                percent_text(m.progress),
+                amount_text(m.estimated_cost) if m.estimated_cost is not None else "—",
+                risks or _("Aucun"),
             )
         )
     document.blocks += [
         Table(
             columns=(
-                Column("Réf.", 0.6),
-                Column("Mesure", 3),
-                Column("Responsable", 1.6),
-                Column("Échéance", 1.2),
-                Column("Statut", 1.6),
-                Column("Avancement", 1),
-                Column("Coût estimé", 1.2),
-                Column("Risques couverts", 2.4),
+                Column(_("Réf."), 0.6),
+                Column(_("Mesure"), 3),
+                Column(_("Responsable"), 1.6),
+                Column(_("Échéance"), 1.2),
+                Column(_("Statut"), 1.6),
+                Column(_("Avancement"), 1),
+                Column(_("Coût estimé"), 1.2),
+                Column(_("Risques couverts"), 2.4),
             ),
             rows=tuple(rows),
         ),
-        Paragraph("Les mesures archivées ne figurent pas dans ce document.", note=True),
+        Paragraph(_("Les mesures archivées ne figurent pas dans ce document."), note=True),
     ]
     return document

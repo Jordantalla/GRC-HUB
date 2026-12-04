@@ -36,6 +36,7 @@ class _Pdf(FPDF):
         self.set_title(pdf_text(document.title))
         self.set_author(pdf_text(document.organization))
         self.set_creator("GRC-HUB")
+        self.set_lang(document.language_tag)  # lecteurs d'écran (WCAG 3.1.1)
 
     def header(self):
         if self.page_no() == 1:

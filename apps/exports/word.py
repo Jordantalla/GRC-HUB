@@ -2,6 +2,7 @@
 
 import io
 
+from django.utils.translation import gettext as _
 from docx import Document as DocxDocument
 from docx.enum.section import WD_ORIENT
 from docx.oxml import OxmlElement
@@ -67,7 +68,12 @@ def render_word(document: Document) -> bytes:
     properties = docx.core_properties
     properties.title = document.title
     properties.author = document.organization
-    properties.comments = "Document généré par GRC-HUB."
+    properties.comments = _("Document généré par GRC-HUB.")
+    properties.language = document.language_tag
+    # Langue du style de base : correction orthographique et lecteurs d'écran (WCAG 3.1.1).
+    language = OxmlElement("w:lang")
+    language.set(qn("w:val"), document.language_tag)
+    docx.styles["Normal"].element.get_or_add_rPr().append(language)
 
     footer = section.footer.paragraphs[0]
     footer.text = document.footer
