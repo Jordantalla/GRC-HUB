@@ -655,3 +655,4 @@ Exigences : ENF-Q-3 (écart E3 des recettes V1 et V2), périmètre V3. Guide :
 | Langue déclarée dans le fichier | PDF : `/Lang` (`fr-FR`, `en-GB`) ; Word : propriété `language` et langue du style de base | Lecteurs d'écran et correction orthographique (WCAG 3.1.1). |
 | SoA exportée en anglais | Le contenu figé enregistre des codes : seuls leurs libellés changent, l'empreinte SHA-256 reste vérifiable | Une traduction ne doit pas invalider une preuve signée. |
 | Montants | `amount_text` : milliers toujours séparés ; espace insécable en français (fpdf2 l'écrit comme une espace, sans coupure) | Le montant ne se coupe pas en fin de ligne ; caractère présent dans les polices standard du PDF. |
+| Oracle (2026-12-05) | Migration `accounts.0003` (préférence de langue, colonne avec valeur par défaut) appliquée à la base Oracle de développement ; suite complète exécutée sur Oracle : 1505 tests réussis | Même garantie qu'à l'étape 9 : les deux bases restent équivalentes. |
