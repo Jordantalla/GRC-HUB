@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Tableau de bord · GRC-HUB</title>
+<!-- Maquette statique (étape 18, proposition de direction visuelle). Données fictives. -->
+<style>
+:root {
+    --navy-900: #0b1730; --navy-800: #13213f; --navy-700: #1d2d52; --navy-300: #a9b6d3;
+    --primary: #1d4ed8; --primary-50: #eef3ff; --primary-700: #1e3a8a;
+    --brand: #14b8a6;
+    --bg: #f4f6fa; --surface: #ffffff; --border: #e3e8f0; --border-strong: #cfd7e3;
+    --text: #0f172a; --text-muted: #526075;
+    --ok-bg: #e6f6ec; --ok: #166534; --warn-bg: #fff4dc; --warn: #8a4b00;
+    --bad-bg: #fde8e7; --bad: #9f1c14; --info-bg: #e8f0fe; --info: #1e40af;
+    --risk-low: #dcf3e4; --risk-low-t: #14532d; --risk-mod: #ffefc7; --risk-mod-t: #6b4500;
+    --risk-high: #fdd9bf; --risk-high-t: #7a2e0b; --risk-crit: #a3201a; --risk-crit-t: #ffffff;
+    --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    --radius: 10px; --radius-lg: 14px;
+    --shadow: 0 1px 2px rgb(15 23 42 / .05), 0 1px 3px rgb(15 23 42 / .06);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font); color: var(--text); background: var(--bg); font-size: 15px; line-height: 1.5; }
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 3px solid #ffbf47; outline-offset: 2px; }
+.icon { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Structure */
+.app { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100vh; }
+.sidebar { background: var(--navy-900); color: #e6ebf5; display: flex; flex-direction: column; padding: 20px 14px; gap: 18px; }
+.logo { display: flex; align-items: center; gap: 10px; padding: 4px 8px; color: #fff; font-weight: 700; font-size: 18px; letter-spacing: .2px; }
+.logo-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--brand); display: grid; place-items: center; }
+.logo-mark svg { width: 20px; height: 20px; stroke: var(--navy-900); stroke-width: 2.4; fill: none; }
+.logo small { display: block; font-weight: 500; font-size: 11px; color: var(--navy-300); letter-spacing: .3px; }
+.org { background: var(--navy-800); border: 1px solid var(--navy-700); border-radius: var(--radius); padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+.org-avatar { width: 32px; height: 32px; border-radius: 8px; background: #2b3f6e; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.org-name { font-weight: 600; font-size: 13px; line-height: 1.3; }
+.org-role { font-size: 12px; color: var(--navy-300); }
+.nav-group { margin: 0; }
+.nav-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: #8494b8; padding: 0 10px; margin: 0 0 6px; }
+.nav-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.nav-group a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: #cdd6ea; font-size: 14px; }
+.nav-group a:hover { background: var(--navy-800); color: #fff; text-decoration: none; }
+.nav-group a[aria-current="page"] { background: var(--primary); color: #fff; font-weight: 600; }
+.nav-count { margin-left: auto; background: #3a1d24; color: #ffc9c5; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+.sidebar-foot { margin-top: auto; font-size: 12px; color: #8494b8; padding: 0 10px; }
+
+.topbar { height: 64px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+.crumbs { font-size: 13px; color: var(--text-muted); }
+.crumbs strong { color: var(--text); font-weight: 600; }
+.top-actions { display: flex; align-items: center; gap: 14px; }
+.lang { font-size: 13px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 5px 10px; color: var(--text-muted); background: #fff; }
+.user { display: flex; align-items: center; gap: 10px; padding: 4px 8px 4px 4px; border-radius: 999px; border: 1px solid var(--border); }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--primary-50); color: var(--primary-700); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.user-name { font-size: 13px; font-weight: 600; line-height: 1.2; }
+.user-role { font-size: 12px; color: var(--text-muted); }
+
+.content { padding: 28px 32px 48px; max-width: 1240px; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+.page-head h1 { margin: 0; font-size: 26px; letter-spacing: -.01em; }
+.page-head p { margin: 4px 0 0; color: var(--text-muted); }
+.btn { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 9px; border: 1px solid var(--border-strong); background: #fff; color: var(--text); cursor: pointer; }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* Chiffres clés */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; box-shadow: var(--shadow); }
+.kpi-top { display: flex; align-items: center; justify-content: space-between; color: var(--text-muted); font-size: 13px; font-weight: 500; }
+.kpi-ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; }
+.kpi-value { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin: 8px 0 2px; }
+.kpi-value small { font-size: 15px; font-weight: 600; color: var(--text-muted); }
+.trend { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.t-bad { background: var(--bad-bg); color: var(--bad); }
+.t-ok { background: var(--ok-bg); color: var(--ok); }
+.t-flat { background: #eef1f6; color: var(--text-muted); }
+.ic-red { background: var(--bad-bg); color: var(--bad); }
+.ic-amber { background: var(--warn-bg); color: var(--warn); }
+.ic-blue { background: var(--info-bg); color: var(--info); }
+.ic-green { background: var(--ok-bg); color: var(--ok); }
+
+/* Panneaux */
+.grid-2 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; margin-bottom: 18px; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.panel-head h2 { margin: 0; font-size: 16px; }
+.panel-head a { font-size: 13px; font-weight: 600; }
+.panel-body { padding: 18px 20px; }
+.muted { color: var(--text-muted); font-size: 13px; }
+
+/* Matrice */
+.matrix { display: grid; grid-template-columns: 88px repeat(4, 1fr); gap: 6px; font-size: 12px; }
+.matrix .ax { color: var(--text-muted); display: flex; align-items: center; font-weight: 500; }
+.matrix .axc { justify-content: center; text-align: center; }
+.cell { border-radius: 8px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; gap: 2px; }
+.cell span { font-size: 11px; font-weight: 600; opacity: .9; }
+.l1 { background: var(--risk-low); color: var(--risk-low-t); }
+.l2 { background: var(--risk-mod); color: var(--risk-mod-t); }
+.l3 { background: var(--risk-high); color: var(--risk-high-t); }
+.l4 { background: var(--risk-crit); color: var(--risk-crit-t); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; font-size: 12px; color: var(--text-muted); }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+
+/* Barres */
+.stack { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: #eef1f6; margin: 10px 0 14px; }
+.stack i { display: block; height: 100%; }
+.rows { display: grid; gap: 10px; }
+.row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 70px; align-items: center; gap: 12px; font-size: 13px; }
+.bar { height: 8px; background: #eef1f6; border-radius: 999px; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 999px; }
+.row b { text-align: right; font-weight: 600; }
+
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.list li:last-child { border-bottom: 0; }
+.ref { font-family: ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 700; color: var(--primary-700); background: var(--primary-50); padding: 2px 7px; border-radius: 6px; }
+.badge { margin-left: auto; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.who { color: var(--text-muted); font-size: 13px; }
+
+@media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .topbar, .content { padding-left: 16px; padding-right: 16px; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-log" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="sidebar" aria-label="Navigation principale">
+    <div class="logo">
+      <span class="logo-mark"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+      <span>GRC-HUB<small>Gouvernance · Risques · Conformité</small></span>
+    </div>
+    <div class="org">
+      <span class="org-avatar" aria-hidden="true">CT</span>
+      <span><span class="org-name">Clinique des Tilleuls</span><br><span class="org-role">Risk manager · fictive</span></span>
+    </div>
+    <nav class="nav-group" aria-labelledby="g1"><p class="nav-title" id="g1">Pilotage</p><ul>
+      <li><a href="#"><svg class="icon"><use href="#i-home"/></svg>Vue d'ensemble</a></li>
+      <li><a href="#" aria-current="page"><svg class="icon"><use href="#i-dash"/></svg>Tableau de bord</a></li>
+      <li><a href="#"><svg class="icon"><use href="#i-chart"/></svg>Indicateurs</a></li>
+    </ul></nav>
+    <nav class="nav-group" aria-labelledby="g2"><p class="nav-title" id="g2">Risques</p><ul>
+      <li><a href="#"><svg class="icon"><use href="#i-alert"/></svg>Études de risques</a></li>
+      <li><a href="#"><svg class="icon"><use href="#i-list"/></svg>Plan de traitement<span class="nav-count" aria-label="2 mesures en retard">2</span></a></li>
+      <li><a href="#"><svg class="icon"><use href="#i-check"/></svg>Acceptation des risques</a></li>
+    </ul></nav>
+    <nav class="nav-group" aria-labelledby="g3"><p class="nav-title" id="g3">Conformité et audit</p><ul>
+      <li><a href="#"><svg class="icon"><use href="#i-shield"/></svg>Conformité</a></li>
+      <li><a href="#"><svg class="icon"><use href="#i-search"/></svg>Audits</a></li>
+      <li><a href="#"><svg class="icon"><use href="#i-log"/></svg>Journal d'audit</a></li>
+    </ul></nav>
+    <p class="sidebar-foot">ISO/IEC 27001 · 27005 · NIS2<br>EBIOS RM · MEHARI</p>
+  </aside>
+
+  <div>
+    <header class="topbar">
+      <p class="crumbs">Clinique des Tilleuls › <strong>Tableau de bord</strong></p>
+      <div class="top-actions">
+        <span class="lang">FR · EN</span>
+        <span class="user"><span class="avatar" aria-hidden="true">CD</span><span><span class="user-name">Camille Démo</span><br><span class="user-role">Double authentification active</span></span></span>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>Tableau de bord</h1>
+          <p>Situation au 05/12/2026 · étude de référence « Système d'information clinique (v1) »</p>
+        </div>
+        <a class="btn" href="#"><svg class="icon"><use href="#i-chart"/></svg>Voir les indicateurs</a>
+      </div>
+
+      <section class="kpis" aria-label="Chiffres clés">
+        <article class="kpi">
+          <div class="kpi-top">Risques élevés ou critiques<span class="kpi-ic ic-red"><svg class="icon"><use href="#i-alert"/></svg></span></div>
+          <p class="kpi-value">1 <small>/ 4</small></p>
+          <span class="trend t-bad">↑ +1 · défavorable</span>
+        </article>
+        <article class="kpi">
+          <div class="kpi-top">Mesures en retard<span class="kpi-ic ic-amber"><svg class="icon"><use href="#i-clock"/></svg></span></div>
+          <p class="kpi-value">2 <small>/ 8 actives</small></p>
+          <span class="trend t-flat">= stable</span>
+        </article>
+        <article class="kpi">
+          <div class="kpi-top">Conformité ISO/IEC 27001<span class="kpi-ic ic-blue"><svg class="icon"><use href="#i-shield"/></svg></span></div>
+          <p class="kpi-value">62,5 %</p>
+          <span class="trend t-ok">↑ +4,2 pts · favorable</span>
+        </article>
+        <article class="kpi">
+          <div class="kpi-top">Non-conformités ouvertes<span class="kpi-ic ic-green"><svg class="icon"><use href="#i-flag"/></svg></span></div>
+          <p class="kpi-value">1</p>
+          <span class="trend t-ok">↓ −1 · favorable</span>
+        </article>
+      </section>
+
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head"><h2>Risques résiduels</h2><a href="#">Registre <svg class="icon" style="width:14px;height:14px;vertical-align:-2px"><use href="#i-arrow"/></svg></a></div>
+          <div class="panel-body">
+            <div class="matrix" role="table" aria-label="Matrice gravité × vraisemblance">
+              <span></span><span class="ax axc">V1 Peu<br>vraisemblable</span><span class="ax axc">V2<br>Vraisemblable</span><span class="ax axc">V3 Très<br>vraisemblable</span><span class="ax axc">V4 Quasi<br>certain</span>
+              <span class="ax">G4 Critique</span><div class="cell l2"></div><div class="cell l3"></div><div class="cell l4"></div><div class="cell l4"></div>
+              <span class="ax">G3 Grave</span><div class="cell l2"></div><div class="cell l3"></div><div class="cell l3">R3<span>Élevé</span></div><div class="cell l4"></div>
+              <span class="ax">G2 Significative</span><div class="cell l1"></div><div class="cell l2">R1 · R2<span>Modéré</span></div><div class="cell l2"></div><div class="cell l3"></div>
+              <span class="ax">G1 Mineure</span><div class="cell l1"></div><div class="cell l1"></div><div class="cell l1">R4<span>Faible</span></div><div class="cell l2"></div>
+            </div>
+            <div class="legend">
+              <span><i class="sw l1"></i>Faible</span><span><i class="sw l2"></i>Modéré</span><span><i class="sw l3"></i>Élevé</span><span><i class="sw l4"></i>Critique</span>
+              <span>Seuil d'acceptation : Modéré</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Plan de traitement</h2><a href="#">9 mesures <svg class="icon" style="width:14px;height:14px;vertical-align:-2px"><use href="#i-arrow"/></svg></a></div>
+          <div class="panel-body">
+            <p class="muted" style="margin:0">Réalisation : <strong style="color:var(--text)">25 %</strong> (2 terminées sur 8 non abandonnées)</p>
+            <div class="stack" aria-hidden="true"><i style="width:22%;background:#16a34a"></i><i style="width:22%;background:#2563eb"></i><i style="width:45%;background:#94a3b8"></i><i style="width:11%;background:#d6dbe4"></i></div>
+            <div class="rows">
+              <div class="row"><span><i class="sw" style="background:#16a34a"></i>Terminées</span><div class="bar"><i style="width:22%;background:#16a34a"></i></div><b>2</b></div>
+              <div class="row"><span><i class="sw" style="background:#2563eb"></i>En cours</span><div class="bar"><i style="width:22%;background:#2563eb"></i></div><b>2</b></div>
+              <div class="row"><span><i class="sw" style="background:#94a3b8"></i>À faire</span><div class="bar"><i style="width:44%;background:#94a3b8"></i></div><b>4</b></div>
+              <div class="row"><span><i class="sw" style="background:#d6dbe4"></i>Abandonnées</span><div class="bar"><i style="width:11%;background:#d6dbe4"></i></div><b>1</b></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head"><h2>Mesures en retard</h2><a href="#">Plan complet</a></div>
+          <div class="panel-body" style="padding-top:4px;padding-bottom:4px">
+            <ul class="list">
+              <li><span class="ref">M2</span><span>Sauvegardes hors ligne du dossier patient<br><span class="who">Dominique Démo</span></span><span class="badge t-bad">En retard de 21 j</span></li>
+              <li><span class="ref">M4</span><span>Contrôle d'intégrité des résultats d'analyses<br><span class="who">Sacha Démo</span></span><span class="badge t-bad">En retard de 11 j</span></li>
+            </ul>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Conformité</h2><a href="#">Évaluations</a></div>
+          <div class="panel-body">
+            <div class="rows">
+              <div class="row"><span>ISO/IEC 27001</span><div class="bar"><i style="width:62.5%;background:var(--primary)"></i></div><b>62,5 %</b></div>
+              <div class="row"><span>NIS2 (art. 21)</span><div class="bar"><i style="width:41%;background:var(--primary)"></i></div><b>41 %</b></div>
+            </div>
+            <p class="muted" style="margin:14px 0 0">SoA validée · version 1 · empreinte vérifiée</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

@@ -40,6 +40,7 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 16 | Indicateurs de pilotage (V3, ISO/IEC 27001 §9.1) : dix indicateurs (risques, traitement, conformité, audits, revues) avec leur formule, relevé mensuel figé (bouton ou commande `capture_indicators`), évolution qualifiée depuis le dernier relevé | ✅ Fait |
 | 17 | Interface en anglais (V3) : textes marqués pour la traduction (17b), catalogue anglais complet et compilé, pluriels et nombres selon la langue, sélecteur de langue et préférence enregistrée dans le compte ; livrables PDF et Word dans la langue de la personne qui les exporte (17d) ; journal d'audit et preuves conservés en français (langue de référence) | ✅ Fait |
 | Recette V3 | Vérification des livrables, du pilotage et de la traduction ([`docs/RECETTE_V3.md`](docs/RECETTE_V3.md)) ; correctifs : pluriels des livrables, phrase découpée dans l'historique des revues, journal d'audit sans mélange de langues, test de l'historique des indicateurs | ✅ Fait (choix EF-90 et EF-91 confirmés) |
+| 18a | Refonte de l'interface : système de design (jetons, thème clair et sombre mémorisé), menu latéral groupé par domaine selon le rôle, menu du compte, barre du haut, menu mobile accessible, icônes SVG internes ; aucune page métier modifiée | ✅ Fait |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 et §9 | |
 
 ## Documentation

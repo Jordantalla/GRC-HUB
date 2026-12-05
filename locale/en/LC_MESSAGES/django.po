@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GRC-HUB\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 11:40+0100\n"
+"POT-Creation-Date: 2026-12-05 12:25+0100\n"
 "PO-Revision-Date: 2026-12-04 23:45+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -2935,7 +2935,7 @@ msgid "Synthèse"
 msgstr "Summary"
 
 #: .\apps\exports\deliverables.py .\apps\indicators\definitions.py
-#: .\templates\dashboard\dashboard.html
+#: .\templates\dashboard\dashboard.html .\templates\organizations\_sidebar.html
 #: .\templates\treatment\_measure_table.html
 #: .\templates\treatment\acceptances.html
 msgid "Risques"
@@ -3425,6 +3425,7 @@ msgid "Non-conformités majeures ou mineures dont le suivi n'est pas clos."
 msgstr "Major or minor nonconformities whose follow-up is not closed."
 
 #: .\apps\indicators\definitions.py .\apps\treatment\forms.py
+#: .\templates\organizations\_sidebar.html
 msgid "Pilotage"
 msgstr "Steering"
 
@@ -4931,10 +4932,6 @@ msgstr "This page does not exist or you do not have access to it. Check the addr
 msgid "Erreur interne"
 msgstr "Internal error"
 
-#: .\templates\500.html .\templates\base.html
-msgid "Plateforme GRC"
-msgstr "GRC platform"
-
 #: .\templates\500.html
 msgid "Une erreur inattendue est survenue"
 msgstr "An unexpected error occurred"
@@ -5504,12 +5501,24 @@ msgid "Aller au contenu principal"
 msgstr "Skip to main content"
 
 #: .\templates\base.html
-msgid "Plateforme <strong>GRC</strong>"
-msgstr "<strong>GRC</strong> platform"
+msgid "Menu latéral"
+msgstr "Side menu"
 
 #: .\templates\base.html
-msgid "Compte"
-msgstr "Account"
+msgid "Fermer le menu"
+msgstr "Close menu"
+
+#: .\templates\base.html
+msgid "Navigation principale"
+msgstr "Main navigation"
+
+#: .\templates\base.html .\templates\organizations\organization_list.html
+msgid "Mes organisations"
+msgstr "My organisations"
+
+#: .\templates\base.html
+msgid "Menu du compte"
+msgstr "Account menu"
 
 #: .\templates\base.html
 msgid "Double authentification"
@@ -5522,6 +5531,14 @@ msgstr "Password"
 #: .\templates\base.html
 msgid "Se déconnecter"
 msgstr "Sign out"
+
+#: .\templates\base.html
+msgid "Ouvrir le menu"
+msgstr "Open menu"
+
+#: .\templates\base.html
+msgid "Thème sombre"
+msgstr "Dark theme"
 
 #: .\templates\compliance\_soa_table.html
 msgid "Mesure de l'annexe A"
@@ -7198,6 +7215,10 @@ msgid "Vous"
 msgstr "You"
 
 #: .\templates\organizations\_sidebar.html
+msgid "Changer d'organisation"
+msgstr "Change organisation"
+
+#: .\templates\organizations\_sidebar.html
 msgid "Navigation de l'organisation"
 msgstr "Organisation navigation"
 
@@ -7215,13 +7236,17 @@ msgid "Mes actions"
 msgstr "My actions"
 
 #: .\templates\organizations\_sidebar.html
+msgid "Conformité et audit"
+msgstr "Compliance and audit"
+
+#: .\templates\organizations\_sidebar.html
+msgid "Administration"
+msgstr "Administration"
+
+#: .\templates\organizations\_sidebar.html
 #: .\templates\organizations\member_list.html
 msgid "Membres"
 msgstr "Members"
-
-#: .\templates\organizations\_sidebar.html
-msgid "Changer d'organisation"
-msgstr "Change organisation"
 
 #: .\templates\organizations\member_add.html
 #: .\templates\organizations\member_list.html
@@ -7293,10 +7318,6 @@ msgid ""
 "Évaluations ISO/IEC 27001 (clauses 4 à 10 et annexe A) et NIS2, taux par "
 "thème, mesures associées."
 msgstr "ISO/IEC 27001 (clauses 4 to 10 and Annex A) and NIS2 assessments, rate by theme, associated measures."
-
-#: .\templates\organizations\organization_list.html
-msgid "Mes organisations"
-msgstr "My organisations"
 
 #: .\templates\organizations\organization_list.html
 msgid "Secteur non renseigné"

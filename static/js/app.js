@@ -70,3 +70,57 @@ window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(updateScrollableTables, 200);
 });
+
+/*
+ * Thème clair / sombre (étape 18a). Le thème est déjà posé sur <html data-theme> par le
+ * petit script de base.html, avant l'affichage. Ici : le bouton de bascule, qui mémorise
+ * le choix sur l'appareil (localStorage : une préférence d'affichage, aucune donnée GRC).
+ * Nom fixe « Thème sombre » ; l'état est annoncé par aria-pressed (bouton bascule).
+ */
+const themeToggle = document.querySelector("[data-theme-toggle]");
+if (themeToggle) {
+    const root = document.documentElement;
+    const sync = () => themeToggle.setAttribute("aria-pressed", String(root.dataset.theme === "dark"));
+    sync();
+    themeToggle.hidden = false;
+    themeToggle.addEventListener("click", () => {
+        root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+        try {
+            localStorage.setItem("theme", root.dataset.theme);
+        } catch {
+            // Stockage indisponible (navigation privée stricte) : le choix vaut pour la page.
+        }
+        sync();
+    });
+}
+
+/*
+ * Menu latéral sur petit écran : panneau qui s'ouvre par le bouton ☰.
+ * Accessibilité : aria-expanded sur le bouton, focus déplacé dans le menu à l'ouverture,
+ * fermeture par Échap, par le bouton ✕ ou par un clic sur le voile, focus rendu au bouton.
+ */
+const sidebar = document.getElementById("sidebar");
+const openButton = document.querySelector("[data-sidebar-open]");
+if (sidebar && openButton) {
+    const closers = document.querySelectorAll("[data-sidebar-close]");
+    const backdrop = document.querySelector(".sidebar-backdrop");
+    const setOpen = (open) => {
+        sidebar.classList.toggle("is-open", open);
+        openButton.setAttribute("aria-expanded", String(open));
+        if (backdrop) backdrop.hidden = !open;
+        if (open) {
+            sidebar.querySelector("a, button")?.focus();
+        } else {
+            openButton.focus();
+        }
+    };
+    openButton.hidden = false;
+    for (const element of closers) {
+        if (element.matches("button")) element.hidden = false;
+        element.addEventListener("click", () => setOpen(false));
+    }
+    openButton.addEventListener("click", () => setOpen(true));
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && sidebar.classList.contains("is-open")) setOpen(false);
+    });
+}

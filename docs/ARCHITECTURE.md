@@ -226,7 +226,7 @@ filtrage ; une commande de recalcul permet de corriger toute incohérence.
 - Composants réutilisables (gabarits partiels) : bouton, champ de formulaire avec erreur liée, carte, tableau triable, badge de niveau de risque (couleur **et** libellé), modale de confirmation, état vide, stepper d'ateliers.
 - Jetons de design (couleurs, typographie, espacements, rayons) définis une seule fois sous forme de variables CSS dans `static/css/app.css` ; palette de niveaux de risque à vérifier pour le contraste AA.
 - htmx : soumission partielle des formulaires, mises à jour en place. Le jeton CSRF voyage dans le formulaire lui-même (`{% csrf_token %}`), comme sans JavaScript. Amélioration progressive : chaque formulaire htmx garde `action` et `method` et fonctionne sans JavaScript.
-- Le système de design détaillé fera l'objet de `UI_UX_GUIDELINES.md` avant le premier écran métier.
+- Étape 18a : refonte de la structure (menu latéral groupé par domaine, barre du haut, menu du compte) et thème clair/sombre ; détails au §12, guide `docs/apprentissage/29-systeme-de-design.md`.
 
 ## 9. Configuration et environnements
 
@@ -656,3 +656,22 @@ Exigences : ENF-Q-3 (écart E3 des recettes V1 et V2), périmètre V3. Guide :
 | SoA exportée en anglais | Le contenu figé enregistre des codes : seuls leurs libellés changent, l'empreinte SHA-256 reste vérifiable | Une traduction ne doit pas invalider une preuve signée. |
 | Montants | `amount_text` : milliers toujours séparés ; espace insécable en français (fpdf2 l'écrit comme une espace, sans coupure) | Le montant ne se coupe pas en fin de ligne ; caractère présent dans les polices standard du PDF. |
 | Oracle (2026-12-05) | Migration `accounts.0003` (préférence de langue, colonne avec valeur par défaut) appliquée à la base Oracle de développement ; suite complète exécutée sur Oracle : 1505 tests réussis | Même garantie qu'à l'étape 9 : les deux bases restent équivalentes. |
+
+### Étape 18a — système de design et nouvelle structure (2026-12-05)
+
+Maquette validée : `docs/maquettes/refonte-v2-tableau-de-bord.html`. Guide :
+`docs/apprentissage/29-systeme-de-design.md`.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Jetons | Anciens noms `--color-*` conservés, nouvelles valeurs ; jetons ajoutés (surfaces, survol, sélection, focus, niveaux de risque, radar) ; plus aucune couleur en dur dans les styles des modules | Toutes les pages adoptent le nouveau style sans modifier leurs gabarits. |
+| Thème sombre | `data-theme` sur `<html>` ; choix mémorisé (`localStorage`), sinon préférence du système | Les jetons sont redéfinis, pas les composants. |
+| Initialisation du thème | `static/js/theme-init.js`, bloquant, avant la feuille de style | Évite l'éclair blanc ; aucun script en ligne (CSP stricte, `test_aucun_script_en_ligne`). |
+| Structure | Menu latéral : carte de l'organisation, groupes Pilotage / Risques / Conformité et audit / Administration, menu du compte (`<details>` natif) ; barre du haut : contexte, langue, thème | Navigation par domaine, comme les grandes applications de gestion. |
+| Liens selon le rôle | Membres et Journal d'audit affichés selon la permission | Confort uniquement : chaque vue vérifie la permission côté serveur. |
+| Mobile (≤ 60 rem) | Sans JavaScript : menu empilé ; avec : panneau coulissant (`aria-expanded`, focus déplacé, `Échap`, fond cliquable) | Amélioration progressive, WCAG 2.1.1 et 2.4.3. |
+| Icônes | Sprite SVG interne (`templates/includes/icons.html`), `aria-hidden` | Aucune dépendance ni requête externe. |
+| Police | Pile système (« Inter » si installée, sinon Segoe UI) | Inter n'est pas embarquée : son téléchargement demande l'accord de l'utilisateur. |
+| Nom affiché | « GRC-HUB » (provisoire) dans l'interface ; émetteur TOTP et préfixe des e-mails inchangés | Changer l'émetteur TOTP oblige à reconfigurer les applications d'authentification. |
+| Contraste | Calculé dans les deux thèmes : texte ≥ 4,5:1, bordures de champ et focus ≥ 3:1 | WCAG 1.4.3 et 1.4.11. |
+| Cache des fichiers statiques | Pas de suffixe de version (pas de `ManifestStaticFilesStorage`) | Sans conséquence en développement ; à configurer avant tout déploiement (sinon l'ancienne feuille reste en cache). |

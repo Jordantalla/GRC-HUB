@@ -1,38 +1,60 @@
 {% load i18n %}
-{# Navigation latérale d'une organisation. "can" n'affiche que les liens autorisés (confort) ; #}
-{# la vraie vérification reste faite côté serveur. #}
-<nav class="sidebar" aria-label="{% translate "Navigation de l'organisation" %}">
-    <p class="sidebar-org">{{ organization.name }}</p>
-    <p class="sidebar-role">{{ membership.get_role_display }}</p>
-    <ul>
+{# Navigation latérale d'une organisation, regroupée par domaine (étape 18a). "can" n'affiche #}
+{# que les liens autorisés (confort) ; la vraie vérification reste faite côté serveur.        #}
+<div class="org-card">
+    <span class="org-avatar" aria-hidden="true">{{ organization.name|slice:":2"|upper }}</span>
+    <span class="org-id">
+        <span class="org-name">{{ organization.name }}</span>
+        <span class="org-role">{{ membership.get_role_display }}</span>
+    </span>
+    <a class="icon-btn org-switch" href="{% url 'organizations:list' %}" title="{% translate "Changer d'organisation" %}">
+        <svg class="ic" aria-hidden="true"><use href="#i-switch"></use></svg>
+        <span class="visually-hidden">{% translate "Changer d'organisation" %}</span>
+    </a>
+</div>
+
+<nav class="nav" aria-label="{% translate "Navigation de l'organisation" %}">
+    <p class="nav-title" id="nav-steering">{% translate "Pilotage" %}</p>
+    <ul aria-labelledby="nav-steering">
         <li><a href="{% url 'organizations:home' org_id=organization.id %}"
-               {% if active == "home" %}aria-current="page"{% endif %}>{% translate "Vue d'ensemble" %}</a></li>
+               {% if active == "home" %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-home"></use></svg>{% translate "Vue d'ensemble" %}</a></li>
         <li><a href="{% url 'dashboard:dashboard' org_id=organization.id %}"
-               {% if active == "dashboard" %}aria-current="page"{% endif %}>{% translate "Tableau de bord" %}</a></li>
+               {% if active == "dashboard" %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-dashboard"></use></svg>{% translate "Tableau de bord" %}</a></li>
         <li><a href="{% url 'indicators:index' org_id=organization.id %}"
-               {% if active == "indicators" %}aria-current="page"{% endif %}>{% translate "Indicateurs" %}</a></li>
+               {% if active == "indicators" %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-chart"></use></svg>{% translate "Indicateurs" %}</a></li>
+    </ul>
+
+    <p class="nav-title" id="nav-risks">{% translate "Risques" %}</p>
+    <ul aria-labelledby="nav-risks">
         <li><a href="{% url 'risk_core:list' org_id=organization.id %}"
-               {% if active == "studies" %}aria-current="page"{% endif %}>{% translate "Études de risques" %}</a></li>
+               {% if active == "studies" %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-risk"></use></svg>{% translate "Études de risques" %}</a></li>
         <li><a href="{% url 'treatment:plan' org_id=organization.id %}"
-               {% if active == "treatment" %}aria-current="page"{% endif %}>{% translate "Plan de traitement" %}</a></li>
+               {% if active == "treatment" %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-plan"></use></svg>{% translate "Plan de traitement" %}</a></li>
         <li><a href="{% url 'treatment:acceptances' org_id=organization.id %}"
-               {% if active == "acceptances" %}aria-current="page"{% endif %}>{% translate "Acceptation des risques" %}</a></li>
+               {% if active == "acceptances" %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-stamp"></use></svg>{% translate "Acceptation des risques" %}</a></li>
         {% if can.action_update_assigned %}
             <li><a href="{% url 'treatment:my_actions' org_id=organization.id %}"
-                   {% if active == "my_actions" %}aria-current="page"{% endif %}>{% translate "Mes actions" %}</a></li>
-        {% endif %}
-        <li><a href="{% url 'compliance:list' org_id=organization.id %}"
-               {% if active == "compliance" %}aria-current="page"{% endif %}>{% translate "Conformité" %}</a></li>
-        <li><a href="{% url 'audits:list' org_id=organization.id %}"
-               {% if active == "audits" %}aria-current="page"{% endif %}>{% translate "Audits" %}</a></li>
-        {% if can.org_manage_members %}
-            <li><a href="{% url 'organizations:members' org_id=organization.id %}"
-                   {% if active == "members" %}aria-current="page"{% endif %}>{% translate "Membres" %}</a></li>
-        {% endif %}
-        {% if can.audit_view %}
-            <li><a href="{% url 'audit_log:organization' org_id=organization.id %}"
-                   {% if active == "audit" %}aria-current="page"{% endif %}>{% translate "Journal d'audit" %}</a></li>
+                   {% if active == "my_actions" %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-task"></use></svg>{% translate "Mes actions" %}</a></li>
         {% endif %}
     </ul>
-    <p><a href="{% url 'organizations:list' %}">← {% translate "Changer d'organisation" %}</a></p>
+
+    <p class="nav-title" id="nav-compliance">{% translate "Conformité et audit" %}</p>
+    <ul aria-labelledby="nav-compliance">
+        <li><a href="{% url 'compliance:list' org_id=organization.id %}"
+               {% if active == "compliance" %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-shield"></use></svg>{% translate "Conformité" %}</a></li>
+        <li><a href="{% url 'audits:list' org_id=organization.id %}"
+               {% if active == "audits" %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-audit"></use></svg>{% translate "Audits" %}</a></li>
+        {% if can.audit_view %}
+            <li><a href="{% url 'audit_log:organization' org_id=organization.id %}"
+                   {% if active == "audit" %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-log"></use></svg>{% translate "Journal d'audit" %}</a></li>
+        {% endif %}
+    </ul>
+
+    {% if can.org_manage_members %}
+        <p class="nav-title" id="nav-admin">{% translate "Administration" %}</p>
+        <ul aria-labelledby="nav-admin">
+            <li><a href="{% url 'organizations:members' org_id=organization.id %}"
+                   {% if active == "members" %}aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="#i-users"></use></svg>{% translate "Membres" %}</a></li>
+        </ul>
+    {% endif %}
 </nav>

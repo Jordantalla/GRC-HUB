@@ -1,12 +1,18 @@
 {% load static i18n %}<!DOCTYPE html>
 {# Gabarit de base : toutes les pages en héritent via {% extends "base.html" %}. #}
+{# Structure (étape 18a) : menu latéral (marque, navigation de l'organisation, compte) et  #}
+{# colonne principale (barre du haut, contenu). Sans connexion, la page est centrée.        #}
 {% get_current_language as LANGUAGE_CODE %}
 {# lang : les lecteurs d'écran prononcent la page dans la bonne langue (WCAG 3.1.1). #}
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}{% translate "Plateforme GRC" %}{% endblock %} · {% translate "Plateforme GRC" %}</title>
+    <meta name="color-scheme" content="light dark">
+    <title>{% block title %}GRC-HUB{% endblock %} · GRC-HUB</title>
+    {# Thème et classe « js » posés avant l'affichage (pas d'éclair blanc en thème sombre) :     #}
+    {# script volontairement bloquant, minuscule, voir static/js/theme-init.js.               #}
+    <script src="{% static 'js/theme-init.js' %}"></script>
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
     {# Configuration de htmx durcie pour la sécurité :                                         #}
     {#  - allowEval / allowScriptTags : false -> htmx n'exécute jamais de code reçu ou écrit     #}
@@ -20,49 +26,102 @@
     <script src="{% static 'js/vendor/htmx-2.0.11.min.js' %}" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" defer></script>
     <script src="{% static 'js/app.js' %}" defer></script>
 </head>
-<body>
+<body class="{% if user.is_authenticated %}has-sidebar{% else %}is-public{% endif %}">
+    {% include "includes/icons.html" %}
     {# Lien d'évitement : permet aux utilisateurs du clavier de sauter directement au contenu (WCAG 2.4.1). #}
     <a class="skip-link" href="#contenu">{% translate "Aller au contenu principal" %}</a>
 
-    <header class="topbar">
-        <a class="brand" href="{% url 'home' %}">{% blocktranslate trimmed %}Plateforme <strong>GRC</strong>{% endblocktranslate %}</a>
-        <div class="topbar-end">
-        {# Sélecteur de langue : POST + jeton CSRF ; propose l'autre langue, nommée dans sa langue (lang). #}
-        <form method="post" action="{% url 'set_language' %}" class="inline-form lang-switch">
-            {% csrf_token %}
-            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-            {% if LANGUAGE_CODE == "en" %}
-                <button type="submit" name="language" value="fr" lang="fr" class="btn btn-ghost">Français</button>
-            {% else %}
-                <button type="submit" name="language" value="en" lang="en" class="btn btn-ghost">English</button>
-            {% endif %}
-        </form>
+    <div class="app">
         {% if user.is_authenticated %}
-            <nav class="topbar-nav" aria-label="{% translate "Compte" %}">
-                <span class="topbar-user">{{ user.get_full_name }}</span>
-                <a href="{% url 'mfa_index' %}">{% translate "Double authentification" %}</a>
-                <a href="{% url 'account_change_password' %}">{% translate "Mot de passe" %}</a>
-                {# Déconnexion par POST (et non par simple lien) : protège contre la déconnexion forcée par un site tiers. #}
-                <form method="post" action="{% url 'account_logout' %}" class="inline-form">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-ghost">{% translate "Se déconnecter" %}</button>
-                </form>
-            </nav>
+            <aside class="sidebar" id="sidebar" aria-label="{% translate "Menu latéral" %}">
+                <div class="sidebar-head">
+                    <a class="brand" href="{% url 'home' %}">
+                        <span class="brand-mark"><svg class="ic" aria-hidden="true"><use href="#i-logo"></use></svg></span>
+                        <span class="brand-name">GRC-HUB</span>
+                    </a>
+                    <button type="button" class="icon-btn sidebar-close" data-sidebar-close hidden aria-label="{% translate "Fermer le menu" %}">
+                        <svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg>
+                    </button>
+                </div>
+
+                {% block sidebar %}
+                    <nav class="nav" aria-label="{% translate "Navigation principale" %}">
+                        <ul>
+                            <li><a href="{% url 'organizations:list' %}" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-building"></use></svg>{% translate "Mes organisations" %}</a></li>
+                        </ul>
+                    </nav>
+                {% endblock %}
+
+                {# Menu du compte : <details> natif, utilisable au clavier et sans JavaScript. #}
+                <details class="account-menu">
+                    <summary>
+                        <span class="avatar" aria-hidden="true">{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
+                        <span class="account-id"><span class="account-name">{{ user.get_full_name|default:user.email }}</span><span class="account-mail">{{ user.email }}</span></span>
+                        <svg class="ic account-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                        <span class="visually-hidden">{% translate "Menu du compte" %}</span>
+                    </summary>
+                    <ul>
+                        <li><a href="{% url 'mfa_index' %}"><svg class="ic" aria-hidden="true"><use href="#i-key"></use></svg>{% translate "Double authentification" %}</a></li>
+                        <li><a href="{% url 'account_change_password' %}"><svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg>{% translate "Mot de passe" %}</a></li>
+                        <li>
+                            {# Déconnexion par POST (et non par simple lien) : protège contre la déconnexion forcée par un site tiers. #}
+                            <form method="post" action="{% url 'account_logout' %}">
+                                {% csrf_token %}
+                                <button type="submit"><svg class="ic" aria-hidden="true"><use href="#i-logout"></use></svg>{% translate "Se déconnecter" %}</button>
+                            </form>
+                        </li>
+                    </ul>
+                </details>
+            </aside>
+            <div class="sidebar-backdrop" data-sidebar-close hidden></div>
         {% endif %}
+
+        <div class="main-column">
+            <header class="topbar">
+                <div class="topbar-start">
+                    {% if user.is_authenticated %}
+                        {# Bouton affiché par JavaScript sur petit écran ; sans JavaScript, le menu reste au-dessus du contenu. #}
+                        <button type="button" class="icon-btn menu-toggle" data-sidebar-open hidden aria-controls="sidebar" aria-expanded="false" aria-label="{% translate "Ouvrir le menu" %}">
+                            <svg class="ic" aria-hidden="true"><use href="#i-menu"></use></svg>
+                        </button>
+                        {% if organization %}<span class="topbar-context">{{ organization.name }}</span>{% endif %}
+                    {% else %}
+                        <a class="brand" href="{% url 'home' %}">
+                            <span class="brand-mark"><svg class="ic" aria-hidden="true"><use href="#i-logo"></use></svg></span>
+                            <span class="brand-name">GRC-HUB</span>
+                        </a>
+                    {% endif %}
+                </div>
+                <div class="topbar-end">
+                    {# Sélecteur de langue : POST + jeton CSRF ; propose l'autre langue, nommée dans sa langue (lang). #}
+                    <form method="post" action="{% url 'set_language' %}" class="lang-switch">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        {% if LANGUAGE_CODE == "en" %}
+                            <button type="submit" name="language" value="fr" lang="fr" class="icon-btn"><svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg>Français</button>
+                        {% else %}
+                            <button type="submit" name="language" value="en" lang="en" class="icon-btn"><svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg>English</button>
+                        {% endif %}
+                    </form>
+                    {# Bascule du thème : affichée par JavaScript (sans lui, le thème du système s'applique). #}
+                    {# Bouton bascule : nom fixe « Thème sombre », état annoncé par aria-pressed. #}
+                    <button type="button" class="icon-btn theme-toggle" data-theme-toggle hidden aria-pressed="false"
+                            aria-label="{% translate "Thème sombre" %}">
+                        <svg class="ic theme-icon-dark" aria-hidden="true"><use href="#i-moon"></use></svg>
+                        <svg class="ic theme-icon-light" aria-hidden="true"><use href="#i-sun"></use></svg>
+                    </button>
+                </div>
+            </header>
+
+            <main id="contenu" class="content {% block main_class %}{% endblock %}" tabindex="-1">
+                {# aria-live="polite" : les lecteurs d'écran annoncent les messages sans interrompre l'utilisateur. #}
+                <div id="messages" class="messages" aria-live="polite">
+                    {% include "includes/messages.html" %}
+                </div>
+
+                {% block content %}{% endblock %}
+            </main>
         </div>
-    </header>
-
-    <div class="layout">
-        {% block sidebar %}{% endblock %}
-
-        <main id="contenu" class="content {% block main_class %}{% endblock %}" tabindex="-1">
-            {# aria-live="polite" : les lecteurs d'écran annoncent les messages sans interrompre l'utilisateur. #}
-            <div id="messages" class="messages" aria-live="polite">
-                {% include "includes/messages.html" %}
-            </div>
-
-            {% block content %}{% endblock %}
-        </main>
     </div>
 </body>
 </html>
