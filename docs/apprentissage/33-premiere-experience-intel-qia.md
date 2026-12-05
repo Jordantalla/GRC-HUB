@@ -47,18 +47,32 @@ Avec `scripts\creer-compte.bat`, en répondant **N** à « administrateur » :
 
 1. **Études de risques** → nouvelle étude « Système d'information patient 2026 »,
    méthode EBIOS RM.
-2. Dans les ateliers, saisir :
-   - **Valeurs métier** : « Prise en charge des patients », « Gestion des rendez-vous » ;
+2. **Atelier 1** :
+   - **Missions** (la raison d'être) : « Soigner les patients », « Garantir l'accès aux
+     soins » ;
+   - **Valeurs métier** (ce qui sert la mission) : « Prise en charge médicale des
+     patients » (processus), « Dossier patient » (information), « Gestion des
+     rendez-vous » (processus) ;
    - **Biens supports** : « Serveur du dossier patient », « Portail web de
      rendez-vous », « Postes des soignants » ;
-   - **Événements redoutés** : « Indisponibilité du dossier patient plus de 4 h »,
-     « Fuite de données de santé » ;
-   - **Sources de risque** : « Cybercriminel (rançongiciel) », « Prestataire négligent ».
-3. Dans le **registre**, créer 3 risques :
-   - **R1** « Rançongiciel paralysant le dossier patient » (gravité et vraisemblance
-     élevées) ;
-   - **R2** « Vol de données via le portail de rendez-vous » ;
-   - **R3** « Erreur de manipulation d'un prestataire ».
+   - **Événements redoutés** : « Dossier patient indisponible plus de 4 heures » (G4),
+     « Divulgation de données de santé » (G3), « Prise de rendez-vous en ligne
+     impossible plus de 2 jours » (G2).
+3. **Atelier 2** : couples source de risque / objectif visé, par exemple « Groupe
+   cybercriminel → obtenir une rançon » et « Revendeur de données de santé → voler des
+   dossiers » (retenus, avec justification).
+4. **Ateliers 3 et 4** : parties prenantes (éditeur, hébergeur…), scénarios
+   stratégiques (« Rançongiciel via la télémaintenance de l'éditeur », « Vol de
+   dossiers via le portail de rendez-vous », « Paralysie de la prise de
+   rendez-vous »), puis scénarios opérationnels avec leur vraisemblance.
+5. **Atelier 5** → **Mettre à jour le registre** : avec EBIOS RM, les risques **ne se
+   saisissent pas à la main**. Chaque scénario stratégique devient un risque (R1, R2,
+   R3…), avec la gravité de son événement redouté et la vraisemblance de son scénario
+   opérationnel le plus vraisemblable. L'ordre des numéros peut varier : repérez les
+   risques par leur intitulé.
+
+> Le détail complet (valeurs à saisir, cotations, résultats attendus) est dans le
+> cahier d'exercices `cahier-exercices-ebios-grc-hub.pdf` (même dossier).
 
 ### Étape B — Le plan de traitement (Julien)
 
@@ -66,9 +80,9 @@ Avec `scripts\creer-compte.bat`, en répondant **N** à « administrateur » :
 
 | Mesure | Risque couvert | Échéance |
 |--------|----------------|----------|
-| M1 « Sauvegardes hors ligne quotidiennes » | R1 | dans 1 mois |
-| M2 « Authentification forte sur le portail » | R2 | dans 2 mois |
-| M3 « Clause sécurité dans les contrats prestataires » | R3 | **date passée** (pour voir l'alerte de retard) |
+| M1 « Sauvegardes hors ligne quotidiennes » | Rançongiciel | dans 1 mois |
+| M2 « Authentification forte sur le portail » | Vol de dossiers | dans 2 mois |
+| M3 « Clause sécurité dans les contrats prestataires » | Rançongiciel | **date passée** (pour voir l'alerte de retard) |
 
 ### Étape C — Les actions (Sofia, contributrice)
 
@@ -77,8 +91,9 @@ Avec `scripts\creer-compte.bat`, en répondant **N** à « administrateur » :
 
 ### Étape D — L'acceptation du risque (Claire, RSSI)
 
-**Acceptation des risques** : accepter formellement le **risque résiduel R3** (faible
-après traitement), avec une justification et une date de revue.
+**Acceptation des risques** : accepter formellement le risque « Paralysie de la prise
+de rendez-vous » (niveau Modéré, égal au seuil), avec une date de revue. Une
+acceptation est **définitive** : n'acceptez que celle-ci.
 
 ### Étape E — La conformité (Claire)
 
