@@ -72,8 +72,8 @@ Même démarche que les recettes [V1](RECETTE_V1.md) et [V2](RECETTE_V2.md) :
 | Clavier (WCAG 2.1.1) | ✅ | Le tableau des indicateurs, qui défile, reçoit le focus clavier |
 | Couleur seule (WCAG 1.4.1) | ✅ | État des revues et évolution des indicateurs : badge **et** texte (« Évolution défavorable ») |
 | Langue déclarée (WCAG 3.1.1) | ✅ | `<html lang>` suit la langue active ; PDF et Word déclarent la leur |
-| Bases de données (ENF-Q-5) | ✅ | Suite complète sur SQLite et sur Oracle XE 21c (1505 tests avant cette recette, migration `accounts.0003` appliquée) |
-| Qualité (ENF-Q-1, Q-2) | ✅ | 1508 tests sur SQLite ; `ruff` (format et règles) sans erreur ; `makemigrations --check` sans changement |
+| Bases de données (ENF-Q-5) | ✅ | Suite complète après les correctifs : 1508 tests sur SQLite **et** sur Oracle XE 21c (migration `accounts.0003` appliquée) |
+| Qualité (ENF-Q-1, Q-2) | ✅ | 1508 tests ; `ruff` (format et règles) sans erreur ; `makemigrations --check` sans changement |
 
 ## 5. Écarts
 
@@ -83,7 +83,7 @@ Même démarche que les recettes [V1](RECETTE_V1.md) et [V2](RECETTE_V2.md) :
 | V3-2 | La « Situation lors de la revue » était une phrase coupée en deux entrées du catalogue (« 4 risques ( » et « ), 1 au-dessus du seuil… ») : contraire à la règle « une phrase entière par entrée », l'ordre des mots ne pouvait pas changer. | **Corrigé** (`templates/reviews/review_list.html`) : une liste, une entrée complète par ligne ; test de la page en anglais. |
 | V3-3 | En anglais, le journal d'audit affichait « Rôle : Auditor » : libellé français, rôle traduit. | **Corrigé** (`apps/audit_log/views.py`) : la description d'un événement est rendue entière dans la langue de référence, comme les détails enregistrés ; test. |
 | V3-4 | Preuve manquante : la limite d'historique à 6 relevés (EF-91 CA4) n'était pas testée. | **Corrigé** : `test_historique_des_six_derniers_releves`. |
-| V3-5 | Les exigences EF-90 et EF-91 sont des « choix de conception à confirmer » (§9 ter). | **En attente de confirmation** par l'utilisateur ; la recette vérifie l'implémentation des choix tels qu'écrits. |
+| V3-5 | Les exigences EF-90 et EF-91 étaient des « choix de conception à confirmer » (§9 ter). | **Résolu** : choix confirmés tels quels par l'utilisateur le 2026-12-05 (`REQUIREMENTS.md` mis à jour). |
 
 ## 6. Limites de cette recette
 
@@ -93,7 +93,5 @@ Même démarche que les recettes [V1](RECETTE_V1.md) et [V2](RECETTE_V2.md) :
   un défaut, mais un lecteur anglophone le remarquera.
 - Le parcours d'enregistrement d'une revue n'a pas été rejoué à la main : il est réservé
   au RSSI, qui exige la double authentification. Il est couvert par les tests de vues.
-- La suite Oracle n'a pas été relancée après les correctifs de cette recette, qui ne
-  touchent ni le modèle de données ni les requêtes.
 - Mêmes limites que les recettes précédentes : pas de lecteur d'écran réel, Chromium
   uniquement ; livrables relus dans le navigateur, pas dans Word ni Acrobat.

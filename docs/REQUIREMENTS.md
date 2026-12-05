@@ -373,8 +373,8 @@ ateliers (la méthode est itérative).
 
 > Rédigées à l'étape 15 (2026-12-04), d'après l'ISO 31000 §6.6 (suivi et revue),
 > l'ISO/IEC 27005 §10 (surveillance et revue des risques) et l'ISO/IEC 27001 §8.2
-> (appréciation des risques « à intervalles planifiés »). Ce sont des **choix de
-> conception à confirmer**.
+> (appréciation des risques « à intervalles planifiés »). Ces choix de conception ont été
+> **confirmés par l'utilisateur le 2026-12-05**, après la recette de la V3 (écart V3-5).
 
 **EF-90 — Revue périodique des études de risques** *(V3, étape 15)*
 - CA1 : une étude **de référence** se revoit : validée, non archivée, et sans version suivante validée. Une étude en brouillon ou en cours n'a pas besoin de revue (elle est en travail) ; une version remplacée non plus.
