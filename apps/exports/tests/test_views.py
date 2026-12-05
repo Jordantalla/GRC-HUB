@@ -97,7 +97,7 @@ class TestSoA:
         assert "Déclaration d'applicabilité" in text and soa_version.digest in text
         word = word_text(client.get(soa_url(soa_version, "word")).content)
         assert "Hébergement externalisé" in word and "Revue de direction" in word
-        assert "92 applicable(s), 1 exclue(s)" in word
+        assert "applicables : 92 ; exclues : 1" in word
         assert "A.5.1" in word and "9.3.1" not in word  # annexe A seulement
         assert "Mesures de l'annexe A —" in word
 
@@ -242,4 +242,5 @@ class TestEnAnglais:
         text = pdf_text(client.get(soa_url(soa_version)).content)
         assert "Statement of applicability" in text
         assert "Content verified as identical to the validated version." in text
+        assert "applicable: 92; excluded: 1" in text
         assert soa_version.digest in text

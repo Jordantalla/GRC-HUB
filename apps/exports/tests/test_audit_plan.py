@@ -253,8 +253,8 @@ class TestPlanDeTraitement:
             "En retard de 3 j",
             # Espaces insécables dans le texte ; fpdf2 les écrit comme des espaces simples,
             # mais sans coupure de ligne.
-            "12 500,00 €",
-            "2 dont 2 ouverte(s) et 1 en retard",
+            "12 500,00 € (1 mesure chiffrée)",  # pluriel exact, pas de « (s) »
+            "2 au total ; ouvertes : 2 ; en retard : 1",
         ):
             assert expected in text, expected
         assert "Mesure abandonnée en cours de route" not in text  # archivée exclue
@@ -341,8 +341,8 @@ class TestLivrablesEnAnglais:
             "Risk treatment plan",
             "Chiffrer les portables",  # donnée saisie : jamais traduite
             "3 d overdue",
-            "€12,500.00",
-            "2, of which 2 open and 1 overdue",
+            "€12,500.00 (1 costed measure)",
+            "2 in total; open: 2; overdue: 1",
             "generated on",
         ):
             assert expected in text, expected

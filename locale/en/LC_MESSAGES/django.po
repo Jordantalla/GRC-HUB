@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GRC-HUB\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 00:17+0100\n"
+"POT-Creation-Date: 2026-12-05 11:40+0100\n"
 "PO-Revision-Date: 2026-12-04 23:45+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -2909,11 +2909,11 @@ msgid ""
 "évoluer."
 msgstr "Working document: the study is not validated, its content may still change."
 
-#: .\apps\exports\deliverables.py
+#: .\apps\exports\deliverables.py .\templates\reviews\review_list.html
 msgid " ; "
 msgstr "; "
 
-#: .\apps\exports\deliverables.py
+#: .\apps\exports\deliverables.py .\templates\reviews\review_list.html
 #, python-format
 msgid "%(label)s : %(count)s"
 msgstr "%(label)s: %(count)s"
@@ -3040,8 +3040,8 @@ msgstr "Measures"
 
 #: .\apps\exports\deliverables.py
 #, python-format
-msgid "%(applicable)s applicable(s), %(excluded)s exclue(s)"
-msgstr "%(applicable)s applicable, %(excluded)s excluded"
+msgid "applicables : %(applicable)s ; exclues : %(excluded)s"
+msgstr "applicable: %(applicable)s; excluded: %(excluded)s"
 
 #: .\apps\exports\deliverables.py .\templates\audits\campaign_detail.html
 msgid "Empreinte SHA-256"
@@ -3224,8 +3224,8 @@ msgstr "Situation as at"
 
 #: .\apps\exports\deliverables.py
 #, python-format
-msgid "%(total)s dont %(open)s ouverte(s) et %(overdue)s en retard"
-msgstr "%(total)s, of which %(open)s open and %(overdue)s overdue"
+msgid "%(total)s au total ; ouvertes : %(open)s ; en retard : %(overdue)s"
+msgstr "%(total)s in total; open: %(open)s; overdue: %(overdue)s"
 
 #: .\apps\exports\deliverables.py .\templates\treatment\measure_detail.html
 msgid "Coût estimé"
@@ -3233,8 +3233,10 @@ msgstr "Estimated cost"
 
 #: .\apps\exports\deliverables.py
 #, python-format
-msgid "%(amount)s (%(count)s mesure(s) chiffrée(s))"
-msgstr "%(amount)s (%(count)s costed measure(s))"
+msgid "%(amount)s (%(count)s mesure chiffrée)"
+msgid_plural "%(amount)s (%(count)s mesures chiffrées)"
+msgstr[0] "%(amount)s (%(count)s costed measure)"
+msgstr[1] "%(amount)s (%(count)s costed measures)"
 
 #: .\apps\exports\deliverables.py
 msgid "Non chiffré"
@@ -7420,21 +7422,18 @@ msgstr "Situation at the time of the review"
 
 #: .\templates\reviews\review_list.html
 #, python-format
-msgid "%(risques)s risque ("
-msgid_plural "%(risques)s risques ("
-msgstr[0] "%(risques)s risk ("
-msgstr[1] "%(risques)s risks ("
+msgid "Risques : %(risques)s"
+msgstr "Risks: %(risques)s"
 
 #: .\templates\reviews\review_list.html
 #, python-format
-msgid ""
-"), %(au_dessus_du_seuil)s au-dessus du seuil « %(seuil)s », "
-"%(acceptations_a_reexaminer)s acceptation à réexaminer."
-msgid_plural ""
-"), %(au_dessus_du_seuil)s au-dessus du seuil « %(seuil)s », "
-"%(acceptations_a_reexaminer)s acceptations à réexaminer."
-msgstr[0] "), %(au_dessus_du_seuil)s above the threshold “%(seuil)s”, %(acceptations_a_reexaminer)s acceptance to re-examine."
-msgstr[1] "), %(au_dessus_du_seuil)s above the threshold “%(seuil)s”, %(acceptations_a_reexaminer)s acceptances to re-examine."
+msgid "Au-dessus du seuil « %(seuil)s » : %(nombre)s"
+msgstr "Above the “%(seuil)s” threshold: %(nombre)s"
+
+#: .\templates\reviews\review_list.html
+#, python-format
+msgid "Acceptations à réexaminer : %(nombre)s"
+msgstr "Acceptances to review: %(nombre)s"
 
 #: .\templates\reviews\review_list.html
 msgid "Prochaine revue fixée au"

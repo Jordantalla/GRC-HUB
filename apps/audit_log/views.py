@@ -2,6 +2,7 @@
 
 from django.views.generic import ListView
 
+from apps.i18n import reference_language
 from apps.organizations.access import OrganizationAccessMixin
 from apps.organizations.models import Role
 from apps.organizations.permissions import Perm
@@ -12,8 +13,16 @@ ROLE_LABELS = dict(Role.choices)
 
 
 def describe_changes(event: AuditEvent) -> str:
-    """Transforme les détails techniques (codes) en phrase lisible."""
-    changes = event.changes or {}
+    """Transforme les détails techniques (codes) en phrase lisible.
+
+    Toujours dans la langue de référence, comme les détails enregistrés : une phrase
+    ne mélange pas « Rôle : » en français et un libellé de rôle traduit.
+    """
+    with reference_language():
+        return str(_describe(event.changes or {}))
+
+
+def _describe(changes: dict) -> str:
     if "avant" in changes and "apres" in changes:
         before = ROLE_LABELS.get(changes["avant"], changes["avant"])
         after = ROLE_LABELS.get(changes["apres"], changes["apres"])

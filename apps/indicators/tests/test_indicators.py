@@ -207,6 +207,21 @@ class TestPage:
         assert "Réalisation du plan de traitement" in content and "Non disponible" in content
         assert ("Enregistrer le relevé" in content) == (role in (Role.RSSI, Role.RISK_MANAGER))
 
+    def test_historique_des_six_derniers_releves(self, client, org_a, manager):
+        """CA4 : seuls les 6 relevés les plus récents sont affichés, du plus ancien au dernier."""
+        for month in range(1, 8):  # janvier à juillet 2026
+            IndicatorSnapshot.objects.create(
+                organization=org_a[0],
+                period=datetime.date(2026, month, 1),
+                values={},
+                taken_by=manager.user,
+            )
+        login(client, org_a, Role.READER)
+        response = client.get(page_url(org_a[0]))
+        periods = [s.period.month for s in response.context["snapshots"]]
+        assert periods == [2, 3, 4, 5, 6, 7]  # janvier, le plus ancien, n'est plus affiché
+        assert "01/2026" not in response.content.decode()
+
     def test_evolution_depuis_le_dernier_releve(self, client, org_a, manager):
         services.record_snapshot(actor=manager)
         late = measure(manager, "En retard")

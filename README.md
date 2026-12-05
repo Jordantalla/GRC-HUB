@@ -39,6 +39,7 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 15 | Pilotage (V3) : revue périodique des études de référence (ISO/IEC 27001 §8.2, ISO/IEC 27005 §10) : compte rendu en ajout seul avec instantané du registre, échéance et état (à jour, à prévoir, en retard), acceptations à réexaminer, échéancier au tableau de bord | ✅ Fait |
 | 16 | Indicateurs de pilotage (V3, ISO/IEC 27001 §9.1) : dix indicateurs (risques, traitement, conformité, audits, revues) avec leur formule, relevé mensuel figé (bouton ou commande `capture_indicators`), évolution qualifiée depuis le dernier relevé | ✅ Fait |
 | 17 | Interface en anglais (V3) : textes marqués pour la traduction (17b), catalogue anglais complet et compilé, pluriels et nombres selon la langue, sélecteur de langue et préférence enregistrée dans le compte ; livrables PDF et Word dans la langue de la personne qui les exporte (17d) ; journal d'audit et preuves conservés en français (langue de référence) | ✅ Fait |
+| Recette V3 | Vérification des livrables, du pilotage et de la traduction ([`docs/RECETTE_V3.md`](docs/RECETTE_V3.md)) ; correctifs : pluriels des livrables, phrase découpée dans l'historique des revues, journal d'audit sans mélange de langues, test de l'historique des indicateurs | ✅ Fait (choix EF-90 et EF-91 à confirmer) |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 et §9 | |
 
 ## Documentation
@@ -50,6 +51,7 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | Analyse STRIDE de l'application |
 | [`docs/RECETTE_V1.md`](docs/RECETTE_V1.md) | Recette de la V1 : traçabilité des exigences, écarts |
 | [`docs/RECETTE_V2.md`](docs/RECETTE_V2.md) | Recette de la V2 (module d'audit) |
+| [`docs/RECETTE_V3.md`](docs/RECETTE_V3.md) | Recette de la V3 (livrables, pilotage, traduction) |
 | [`docs/apprentissage/`](docs/apprentissage/) | Guides pédagogiques, étape par étape |
 
 ## Installation (Windows, PowerShell)

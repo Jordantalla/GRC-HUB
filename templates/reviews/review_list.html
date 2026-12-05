@@ -37,13 +37,13 @@
                     {% if review.context_changes %}<dt>{% translate "Évolutions du contexte" %}</dt><dd class="prewrap">{{ review.context_changes }}</dd>{% endif %}
                     <dt>{% translate "Synthèse et décisions" %}</dt><dd class="prewrap">{{ review.summary }}</dd>
                     <dt>{% translate "Situation lors de la revue" %}</dt>
-                    <dd>{% blocktranslate count risques=review.snapshot.risques trimmed %}{{ risques }} risque
-                        ({% plural %}{{ risques }} risques
-                        ({% endblocktranslate %}{% for label, count in review.snapshot.par_niveau.items %}{{ label }} : {{ count }}{% if not forloop.last %} ; {% endif %}{% endfor %}{% blocktranslate with au_dessus_du_seuil=review.snapshot.au_dessus_du_seuil seuil=review.snapshot.seuil count acceptations_a_reexaminer=review.snapshot.acceptations_a_reexaminer trimmed %}),
-                        {{ au_dessus_du_seuil }} au-dessus du seuil « {{ seuil }} »,
-                        {{ acceptations_a_reexaminer }} acceptation à réexaminer.{% plural %}),
-                        {{ au_dessus_du_seuil }} au-dessus du seuil « {{ seuil }} »,
-                        {{ acceptations_a_reexaminer }} acceptations à réexaminer.{% endblocktranslate %}</dd>
+                    <dd>
+                        <ul class="plain-list">
+                            <li>{% blocktranslate with risques=review.snapshot.risques trimmed %}Risques : {{ risques }}{% endblocktranslate %}{% if review.snapshot.par_niveau %} ({% for label, count in review.snapshot.par_niveau.items %}{% blocktranslate trimmed %}{{ label }} : {{ count }}{% endblocktranslate %}{% if not forloop.last %}{% translate " ; " %}{% endif %}{% endfor %}){% endif %}</li>
+                            <li>{% blocktranslate with seuil=review.snapshot.seuil nombre=review.snapshot.au_dessus_du_seuil trimmed %}Au-dessus du seuil « {{ seuil }} » : {{ nombre }}{% endblocktranslate %}</li>
+                            <li>{% blocktranslate with nombre=review.snapshot.acceptations_a_reexaminer trimmed %}Acceptations à réexaminer : {{ nombre }}{% endblocktranslate %}</li>
+                        </ul>
+                    </dd>
                     <dt>{% translate "Prochaine revue fixée au" %}</dt><dd>{{ review.next_review_date|date:"d/m/Y" }}</dd>
                 </dl>
                 <p class="small muted">{% blocktranslate with get_full_name=review.recorded_by.get_full_name|default:review.recorded_by.email recorded_at=review.recorded_at|date:_("d/m/Y à H:i") %}Enregistrée par {{ get_full_name }} le {{ recorded_at }}. Une revue ne se modifie pas : une erreur se corrige par une nouvelle revue.{% endblocktranslate %}</p>

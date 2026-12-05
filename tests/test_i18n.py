@@ -166,3 +166,33 @@ def test_catalogue_complet_et_sans_traduction_floue():
     assert len(entries) > 1500
     assert not untranslated, untranslated[:5]
     assert not fuzzy, fuzzy[:3]
+
+
+# --- Recette V3 --------------------------------------------------------------------- #
+
+
+def test_journal_d_audit_affiche_sans_melange_de_langues():
+    """La description d'un événement reste entière dans la langue de référence (écart V3-3)."""
+    from types import SimpleNamespace
+
+    from apps.audit_log.views import describe_changes
+
+    event = SimpleNamespace(changes={"role": Role.AUDITOR})
+    with translation.override("en"):
+        assert describe_changes(event) == "Rôle : Auditeur"
+
+
+def test_situation_d_une_revue_en_anglais(org_a):
+    """Une entrée de catalogue par ligne, sans phrase découpée (écart V3-2)."""
+    manager, rssi = org_a[1][Role.RISK_MANAGER], org_a[1][Role.RSSI]
+    study = validated_study(manager, rssi)
+    review_services.record_review(actor=rssi, study=study, data=review_data())
+    rssi.user.language = "en"
+    rssi.user.save(update_fields=["language"])
+    client = Client()
+    client.force_login(rssi.user)
+    url = reverse("reviews:list", kwargs={"org_id": study.organization_id, "study_id": study.id})
+    page = client.get(url).content.decode()
+    assert "Risks: " in page and "Acceptances to review: 0" in page
+    assert "threshold: " in page
+    assert "Critique: " in page  # instantané enregistré en langue de référence

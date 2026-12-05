@@ -215,7 +215,7 @@ def soa_version(
             ),
             (
                 _("Mesures"),
-                _("%(applicable)s applicable(s), %(excluded)s exclue(s)")
+                _("applicables : %(applicable)s ; exclues : %(excluded)s")
                 % {"applicable": version.applicable_count, "excluded": version.excluded_count},
             ),
             (_("Empreinte SHA-256"), version.digest),
@@ -517,12 +517,16 @@ def treatment_plan(
             (_("Situation au"), _day(today)),
             (
                 _("Mesures"),
-                _("%(total)s dont %(open)s ouverte(s) et %(overdue)s en retard")
+                _("%(total)s au total ; ouvertes : %(open)s ; en retard : %(overdue)s")
                 % {"total": len(measures), "open": opened, "overdue": overdue},
             ),
             (
                 _("Coût estimé"),
-                _("%(amount)s (%(count)s mesure(s) chiffrée(s))")
+                ngettext(
+                    "%(amount)s (%(count)s mesure chiffrée)",
+                    "%(amount)s (%(count)s mesures chiffrées)",
+                    len(costs),
+                )
                 % {"amount": amount_text(sum(costs)), "count": len(costs)}
                 if costs
                 else _("Non chiffré"),
