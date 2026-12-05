@@ -20,6 +20,17 @@ fichier, puis redémarrez le serveur.
 
 ## 2. Premiers pas
 
+### Méthode simple (double-clic)
+
+| Fichier | Rôle |
+|---------|------|
+| Raccourci **GRC-HUB** du Bureau (`Demarrer-GRC-HUB.bat`) | Démarre le serveur et ouvre le navigateur. Fermer la fenêtre noire arrête le serveur. Un second double-clic ouvre seulement le navigateur. |
+| `scripts\creer-compte.bat` | Crée un compte (e-mail, nom, administrateur O/N, puis mot de passe tapé à l'abri des regards). |
+
+Ensuite, suivez les étapes c, d et e ci-dessous.
+
+### Méthode manuelle (PowerShell)
+
 Dans PowerShell, depuis `D:\Projet` :
 
 ```powershell
