@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Recherche" %}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" %}{% endblock %}
+{% block content %}
+    {# Page de recherche : utilisée sans JavaScript, ou en validant la palette sans choisir de résultat. #}
+    <h1>{% translate "Recherche" %}</h1>
+    <form method="get" action="{% url 'search:search' org_id=organization.id %}" role="search" class="search-page-form">
+        <div class="field">
+            <label for="id_q">{% translate "Rechercher une page, une étude, un risque, une mesure, une évaluation ou un audit" %}</label>
+            <input type="search" name="q" id="id_q" value="{{ query }}" maxlength="100" autocomplete="off">
+        </div>
+        <button type="submit" class="btn btn-primary">{% translate "Rechercher" %}</button>
+    </form>
+
+    {% if too_short %}<p class="muted">{% blocktranslate count min=2 %}Saisissez au moins {{ min }} caractère pour chercher dans les études, risques, mesures et audits.{% plural %}Saisissez au moins {{ min }} caractères pour chercher dans les études, risques, mesures et audits.{% endblocktranslate %}</p>{% endif %}
+    {% for group in groups %}
+        <section class="card panel search-group" aria-labelledby="groupe-{{ forloop.counter }}">
+            <div class="panel-head"><h2 id="groupe-{{ forloop.counter }}">{{ group.label }} <span class="pill pill-flat">{{ group.results|length }}</span></h2></div>
+            <ul class="search-results">{% for result in group.results %}
+                <li>
+                    <svg class="ic" aria-hidden="true"><use href="#{{ result.icon }}"></use></svg>
+                    <span class="search-result-text"><a href="{{ result.url }}">{% if result.reference %}<span class="ref">{{ result.reference }}</span> {% endif %}{{ result.title }}</a>{% if result.context %}<span class="small muted">{{ result.context }}</span>{% endif %}</span>
+                </li>
+            {% endfor %}</ul>
+        </section>
+    {% empty %}
+        <p class="muted">{% blocktranslate %}Aucun résultat pour « {{ query }} ».{% endblocktranslate %}</p>
+    {% endfor %}
+    {% if query|length >= 2 %}<p class="small muted">{% blocktranslate %}Au plus {{ per_source }} résultats par catégorie ; précisez votre recherche si besoin. Les éléments archivés ne sont pas affichés.{% endblocktranslate %}</p>{% endif %}
+{% endblock %}

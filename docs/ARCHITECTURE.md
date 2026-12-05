@@ -675,3 +675,37 @@ Maquette validée : `docs/maquettes/refonte-v2-tableau-de-bord.html`. Guide :
 | Nom affiché | « GRC-HUB » (provisoire) dans l'interface ; émetteur TOTP et préfixe des e-mails inchangés | Changer l'émetteur TOTP oblige à reconfigurer les applications d'authentification. |
 | Contraste | Calculé dans les deux thèmes : texte ≥ 4,5:1, bordures de champ et focus ≥ 3:1 | WCAG 1.4.3 et 1.4.11. |
 | Cache des fichiers statiques | Pas de suffixe de version (pas de `ManifestStaticFilesStorage`) | Sans conséquence en développement ; à configurer avant tout déploiement (sinon l'ancienne feuille reste en cache). |
+
+### Étape 18b — tableau de bord orienté action (2026-12-05)
+
+Guide : `docs/apprentissage/30-tableau-de-bord-pilotage.md`.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Chiffres clés | Quatre indicateurs (risques au-dessus du seuil non acceptés, mesures en retard, conformité ISO/IEC 27001, non-conformités non closes) repris de `indicators.collect.compute`, évolution par rapport au dernier relevé | Source unique : le tableau de bord et la page « Indicateurs » ne peuvent pas diverger. |
+| Courbe de tendance | SVG calculé côté serveur (`dashboard/kpis.py`) sur les 5 derniers relevés + la valeur actuelle ; décorative, valeurs écrites en texte masqué | CSP stricte (aucun script ni style en ligne) ; WCAG 1.1.1. Coordonnées passées en texte (la localisation écrirait « 92,5 »). |
+| « À traiter » | Mesures en retard, non-conformités non closes, revues en retard ou à prévoir, acceptations à réexaminer, évaluations incomplètes ; triés par urgence puis date ; 8 affichés, nombre réel indiqué | Reprend des états déjà calculés (aucune règle nouvelle) ; une liste tronquée ne doit pas masquer le reste. |
+| Échéancier | Échéances des 90 prochains jours : mesures ouvertes, revues, réexamen des acceptations en vigueur, début et fin des campagnes d'audit ; 6 affichées | Les échéances dépassées sont dans « À traiter », pas en double. |
+| Activité récente | 6 derniers événements du journal de l'organisation, sans connexions (`auth.*`, `mfa.*`) ; seulement si le rôle a `audit.view` (RSSI, auditeur) | Le journal est réservé à ces rôles ; les autres ne reçoivent pas les données. |
+| Code | `selectors.py` (lectures filtrées par organisation), `kpis.py` et `attention.py` (fonctions pures) | Testable sans base ; séparation lecture / mise en forme. |
+| Requêtes | 29 pour un lecteur (mesuré), davantage pour le RSSI et l'auditeur (fil d'activité) ; constantes quel que soit le volume ; plafond de test 35 | Le calcul des indicateurs est réutilisé tel quel plutôt que dupliqué. |
+| Détail conservé | Matrices, répartition par niveau et par statut, taux par évaluation, revues, non-conformités : présentés en cartes sous la synthèse | EF-50 inchangée (CA1 à CA4). |
+| Avatar | Propriété `User.initials` (le modèle a `full_name`, pas de prénom/nom séparés) | Corrige l'avatar vide de l'étape 18a. |
+
+### Étape 18c — recherche globale et palette Ctrl K (2026-12-05)
+
+Guide : `docs/apprentissage/31-palette-de-recherche.md`.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Module | Application `apps/search` : `search.py` (sources et règles), une vue `org/<id>/recherche/` | Recherche transversale, sans dépendance des autres modules vers elle. |
+| Côté serveur | Résultats calculés à chaque recherche (htmx, 200 ms après la dernière frappe) | La page ne contient aucune donnée cachée ; les droits ne sont jamais vérifiés dans le navigateur. |
+| Droits | Organisation de l'URL vérifiée (`OrganizationAccessMixin`) ; chaque source et chaque page déclarent la permission nécessaire pour ouvrir le résultat | Refus par défaut : un rôle ne découvre pas ce qu'il ne peut pas ouvrir. |
+| Sources | Pages du menu, études, risques (intitulé ou `R<n>`), mesures (`M<n>`), évaluations (nom ou référentiel), campagnes, constats (`C<n>`) ; éléments archivés exclus | Couvre les objets qu'on cite par leur référence en réunion. |
+| Entrées | Texte normalisé et limité à 100 caractères ; objets à partir de 2 caractères ; 5 résultats par source ; requêtes paramétrées (ORM) ; affichage échappé | Injection SQL, XSS et réponses volumineuses écartées. |
+| Réponses | `HX-Request` : fragment ; sinon page complète ; `Vary: HX-Request` et `Cache-Control: no-cache, no-store` | Amélioration progressive ; aucun résultat conservé en cache. |
+| Interface | `<dialog>` natif (`showModal`), motif ARIA combobox + listbox, `aria-activedescendant`, nombre de résultats annoncé (`aria-live`) | Focus piégé, `Échap`, fond inerte sans code ; WCAG 2.1.1, 4.1.2, 4.1.3. |
+| Raccourci | `Ctrl K` / `⌘ K` (raccourci du navigateur neutralisé sur nos pages) ; bouton dans le menu latéral et, sur petit écran, dans la barre du haut | Convention des applications de gestion ; reste utilisable sans clavier. |
+| Pages | Comparaison sans accents ni majuscules (« conformite » trouve « Conformité ») | Saisie rapide. |
+| Limite | Pour les objets, `icontains` respecte les accents (SQLite et Oracle) | Une recherche insensible aux accents demanderait une colonne normalisée ou un index plein texte : à prévoir si le besoin apparaît. |
+

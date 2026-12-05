@@ -491,7 +491,8 @@ class TestVues:
         assert f"non terminées : {measure.reference}" in html
         assert "Vérifier et clore" not in html
         html = client.get(nc_url(org_a[0], finding, "nc_close")).content.decode()
-        assert "Clôture impossible" in html and "<form" not in html.split("<main")[-1]
+        main = html.split("<main")[1].split("</main>")[0]  # contenu (hors palette de recherche)
+        assert "Clôture impossible" in html and "<form" not in main
 
     def test_formulaires_inaccessibles_une_fois_close(self, client, org_a, auditor, manager,
                                                       defined):  # fmt: skip

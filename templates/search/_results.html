@@ -1,0 +1,21 @@
+{% load i18n %}
+{# Résultats de la palette (Ctrl K) : liste d'options (motif ARIA « combobox » + « listbox »). #}
+{# Le nombre de résultats (data-count) est annoncé par la zone aria-live de la palette.         #}
+<div class="cmdk-list" role="listbox" id="cmdk-listbox" aria-label="{% translate "Résultats" %}" data-count="{{ count }}">
+    {% for group in groups %}
+        <div class="cmdk-group" role="group" aria-labelledby="cmdk-g{{ forloop.counter }}">
+            <p class="cmdk-group-label" id="cmdk-g{{ forloop.counter }}">{{ group.label }}</p>
+            {% for result in group.results %}
+                <a class="cmdk-option" role="option" id="cmdk-o{{ forloop.parentloop.counter }}-{{ forloop.counter }}" href="{{ result.url }}" aria-selected="false" tabindex="-1">
+                    <svg class="ic" aria-hidden="true"><use href="#{{ result.icon }}"></use></svg>
+                    <span class="cmdk-option-text">
+                        <span class="cmdk-option-title">{% if result.reference %}<span class="ref">{{ result.reference }}</span> {% endif %}{{ result.title }}</span>
+                        {% if result.context %}<span class="cmdk-option-context">{{ result.context }}</span>{% endif %}
+                    </span>
+                </a>
+            {% endfor %}
+        </div>
+    {% empty %}
+        <p class="cmdk-empty">{% if too_short %}{% blocktranslate count min=2 %}Saisissez au moins {{ min }} caractère.{% plural %}Saisissez au moins {{ min }} caractères.{% endblocktranslate %}{% else %}{% blocktranslate %}Aucun résultat pour « {{ query }} ».{% endblocktranslate %}{% endif %}</p>
+    {% endfor %}
+</div>

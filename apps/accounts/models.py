@@ -95,3 +95,11 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def get_short_name(self) -> str:
         return self.full_name.split(" ")[0] if self.full_name else self.email
+
+    @property
+    def initials(self) -> str:
+        """Deux lettres pour l'avatar : initiales du nom, sinon début de l'adresse."""
+        words = self.full_name.split()
+        if len(words) >= 2:
+            return (words[0][0] + words[-1][0]).upper()
+        return (words[0] if words else self.email)[:2].upper()

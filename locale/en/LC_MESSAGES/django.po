@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GRC-HUB\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 12:25+0100\n"
+"POT-Creation-Date: 2026-12-05 13:01+0100\n"
 "PO-Revision-Date: 2026-12-04 23:45+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -1649,11 +1649,82 @@ msgstr "Statement of applicability version %(number)s is validated."
 msgid "Version introuvable."
 msgstr "Version not found."
 
+#: .\apps\dashboard\attention.py
+#, python-format
+msgid "Mesure · %(owner)s"
+msgstr "Measure · %(owner)s"
+
+#: .\apps\dashboard\attention.py
+#, python-format
+msgid "En retard de %(days)s jour"
+msgid_plural "En retard de %(days)s jours"
+msgstr[0] "%(days)s day overdue"
+msgstr[1] "%(days)s days overdue"
+
+#: .\apps\dashboard\attention.py
+msgid "Vérifier l'efficacité de l'action corrective"
+msgstr "Check the effectiveness of the corrective action"
+
+#: .\apps\dashboard\attention.py .\templates\audits\nc_detail.html
+msgid "Définir l'action corrective"
+msgstr "Define the corrective action"
+
+#: .\apps\dashboard\attention.py
+msgid "Revue périodique de l'étude"
+msgstr "Periodic review of the study"
+
+#: .\apps\dashboard\attention.py
+#, python-format
+msgid "%(state)s · échéance %(due)s"
+msgstr "%(state)s · due %(due)s"
+
+#: .\apps\dashboard\attention.py
+msgid "Réexaminer l'acceptation du risque"
+msgstr "Re-examine the risk acceptance"
+
+#: .\apps\dashboard\attention.py
+#, python-format
+msgid "%(count)s exigence reste à évaluer"
+msgid_plural "%(count)s exigences restent à évaluer"
+msgstr[0] "%(count)s requirement left to assess"
+msgstr[1] "%(count)s requirements left to assess"
+
+#: .\apps\dashboard\attention.py
+#, python-format
+msgid "%(assessed)s / %(total)s évaluées"
+msgstr "%(assessed)s / %(total)s assessed"
+
+#: .\apps\dashboard\attention.py
+#, python-format
+msgid "Échéance de %(ref)s"
+msgstr "%(ref)s due"
+
+#: .\apps\dashboard\attention.py
+msgid "Revue périodique"
+msgstr "Periodic review"
+
+#: .\apps\dashboard\attention.py
+#, python-format
+msgid "Réexamen de l'acceptation de %(ref)s"
+msgstr "Re-examination of the acceptance of %(ref)s"
+
+#: .\apps\dashboard\attention.py
+msgid "Début de l'audit"
+msgstr "Audit start"
+
+#: .\apps\dashboard\attention.py
+msgid "Fin prévue de l'audit"
+msgstr "Planned audit end"
+
 #: .\apps\dashboard\metrics.py .\apps\exports\deliverables.py
 #: .\templates\risk_core\_risk_level.html .\templates\risk_core\register.html
 #: .\templates\treatment\_evaluation.html
 msgid "Non évalué"
 msgstr "Not assessed"
+
+#: .\apps\dashboard\views.py
+msgid "Aujourd'hui"
+msgstr "Today"
 
 #: .\apps\ebios\forms.py
 msgid "Exemple : « Prendre en charge les patients aux urgences »."
@@ -2935,7 +3006,8 @@ msgid "Synthèse"
 msgstr "Summary"
 
 #: .\apps\exports\deliverables.py .\apps\indicators\definitions.py
-#: .\templates\dashboard\dashboard.html .\templates\organizations\_sidebar.html
+#: .\apps\search\search.py .\templates\dashboard\dashboard.html
+#: .\templates\organizations\_sidebar.html
 #: .\templates\treatment\_measure_table.html
 #: .\templates\treatment\acceptances.html
 msgid "Risques"
@@ -3378,7 +3450,7 @@ msgstr "Overdue measures"
 msgid "Mesures à faire ou en cours dont l'échéance est dépassée."
 msgstr "To-do or in-progress measures whose due date has passed."
 
-#: .\apps\indicators\definitions.py
+#: .\apps\indicators\definitions.py .\apps\search\search.py
 #: .\templates\compliance\assessment_detail.html
 #: .\templates\compliance\assessment_form.html
 #: .\templates\compliance\assessment_list.html
@@ -3408,7 +3480,8 @@ msgstr "NIS2 compliance"
 msgid "Taux de l'évaluation NIS2 non archivée la plus récente (même formule)."
 msgstr "Rate of the most recent non-archived NIS2 assessment (same formula)."
 
-#: .\apps\indicators\definitions.py .\templates\audits\campaign_close.html
+#: .\apps\indicators\definitions.py .\apps\search\search.py
+#: .\templates\audits\campaign_close.html
 #: .\templates\audits\campaign_detail.html
 #: .\templates\audits\campaign_list.html .\templates\audits\form.html
 #: .\templates\audits\nc_close.html .\templates\audits\nc_detail.html
@@ -4560,6 +4633,87 @@ msgstr "Risk not found."
 msgid "Le risque %(ref)s a été enregistré."
 msgstr "Risk %(ref)s has been saved."
 
+#: .\apps\search\search.py .\templates\organizations\_sidebar.html
+msgid "Vue d'ensemble"
+msgstr "Overview"
+
+#: .\apps\search\search.py .\templates\dashboard\dashboard.html
+#: .\templates\organizations\_sidebar.html
+msgid "Tableau de bord"
+msgstr "Dashboard"
+
+#: .\apps\search\search.py .\templates\organizations\_sidebar.html
+msgid "Indicateurs"
+msgstr "Indicators"
+
+#: .\apps\search\search.py .\templates\ebios\workshop1.html
+#: .\templates\ebios\workshop2.html .\templates\ebios\workshop3.html
+#: .\templates\ebios\workshop4.html .\templates\ebios\workshop5.html
+#: .\templates\mehari\scenarios.html .\templates\organizations\_sidebar.html
+#: .\templates\organizations\organization_home.html
+#: .\templates\reviews\review_form.html .\templates\reviews\review_list.html
+#: .\templates\risk_core\register.html .\templates\risk_core\study_detail.html
+#: .\templates\risk_core\study_list.html
+#: .\templates\risk_core\study_scales.html
+msgid "Études de risques"
+msgstr "Risk studies"
+
+#: .\apps\search\search.py .\templates\dashboard\dashboard.html
+#: .\templates\organizations\_sidebar.html
+#: .\templates\organizations\organization_home.html
+#: .\templates\treatment\measure_detail.html
+#: .\templates\treatment\measure_form.html .\templates\treatment\plan.html
+msgid "Plan de traitement"
+msgstr "Treatment plan"
+
+#: .\apps\search\search.py .\templates\ebios\workshop5.html
+#: .\templates\organizations\_sidebar.html
+#: .\templates\treatment\acceptance_detail.html
+#: .\templates\treatment\acceptance_form.html
+#: .\templates\treatment\acceptances.html
+msgid "Acceptation des risques"
+msgstr "Risk acceptance"
+
+#: .\apps\search\search.py .\templates\organizations\_sidebar.html
+#: .\templates\treatment\my_actions.html
+msgid "Mes actions"
+msgstr "My actions"
+
+#: .\apps\search\search.py .\templates\audits\nc_close.html
+#: .\templates\audits\nc_detail.html .\templates\dashboard\dashboard.html
+msgid "Non-conformités"
+msgstr "Nonconformities"
+
+#: .\apps\search\search.py .\templates\audit_log\organization_audit_log.html
+#: .\templates\dashboard\dashboard.html .\templates\organizations\_sidebar.html
+msgid "Journal d'audit"
+msgstr "Audit log"
+
+#: .\apps\search\search.py .\templates\organizations\_sidebar.html
+#: .\templates\organizations\member_list.html
+msgid "Membres"
+msgstr "Members"
+
+#: .\apps\search\search.py
+msgid "Aller à"
+msgstr "Go to"
+
+#: .\apps\search\search.py
+msgid "Mesures de sécurité"
+msgstr "Security measures"
+
+#: .\apps\search\search.py .\templates\compliance\assessment_list.html
+msgid "Évaluations de conformité"
+msgstr "Compliance assessments"
+
+#: .\apps\search\search.py .\templates\audits\campaign_list.html
+msgid "Campagnes d'audit"
+msgstr "Audit campaigns"
+
+#: .\apps\search\search.py
+msgid "Constats d'audit"
+msgstr "Audit findings"
+
 #: .\apps\treatment\forms.py
 msgid "Avancement (%)"
 msgstr "Progress (%)"
@@ -4960,11 +5114,6 @@ msgid "Journal d'audit — %(name)s"
 msgstr "Audit log — %(name)s"
 
 #: .\templates\audit_log\organization_audit_log.html
-#: .\templates\organizations\_sidebar.html
-msgid "Journal d'audit"
-msgstr "Audit log"
-
-#: .\templates\audit_log\organization_audit_log.html
 msgid ""
 "Historique des actions effectuées dans l'organisation. Ce journal ne peut "
 "être ni modifié ni supprimé ; son intégrité est scellée cryptographiquement."
@@ -5002,6 +5151,7 @@ msgid "Détail"
 msgstr "Details"
 
 #: .\templates\audit_log\organization_audit_log.html
+#: .\templates\dashboard\dashboard.html
 msgid "Système"
 msgstr "System"
 
@@ -5300,10 +5450,6 @@ msgid "Voir les campagnes archivées"
 msgstr "View archived campaigns"
 
 #: .\templates\audits\campaign_list.html
-msgid "Campagnes d'audit"
-msgstr "Audit campaigns"
-
-#: .\templates\audits\campaign_list.html
 #: .\templates\compliance\assessment_list.html
 msgid "archivées"
 msgstr "archived"
@@ -5347,11 +5493,6 @@ msgstr "Save"
 #, python-format
 msgid "Clore %(reference)s — %(name)s"
 msgstr "Close %(reference)s — %(name)s"
-
-#: .\templates\audits\nc_close.html .\templates\audits\nc_detail.html
-#: .\templates\dashboard\dashboard.html
-msgid "Non-conformités"
-msgstr "Nonconformities"
 
 #: .\templates\audits\nc_close.html
 #, python-format
@@ -5428,10 +5569,6 @@ msgstr "2. Corrective actions"
 #: .\templates\audits\nc_detail.html
 msgid "Aucune action corrective."
 msgstr "No corrective action."
-
-#: .\templates\audits\nc_detail.html
-msgid "Définir l'action corrective"
-msgstr "Define the corrective action"
 
 #: .\templates\audits\nc_detail.html
 msgid "Modifier l'action corrective"
@@ -5536,9 +5673,47 @@ msgstr "Sign out"
 msgid "Ouvrir le menu"
 msgstr "Open menu"
 
+#: .\templates\base.html .\templates\organizations\_sidebar.html
+#: .\templates\search\search.html
+msgid "Rechercher"
+msgstr "Search"
+
 #: .\templates\base.html
 msgid "Thème sombre"
 msgstr "Dark theme"
+
+#: .\templates\base.html
+msgid "Rechercher ou aller à"
+msgstr "Search or go to"
+
+#: .\templates\base.html
+msgid "Rechercher une page, une étude, un risque, une mesure…"
+msgstr "Search for a page, a study, a risk, a measure…"
+
+#: .\templates\base.html
+msgid "1 résultat"
+msgstr "1 result"
+
+#: .\templates\base.html
+#, python-format
+msgid "%(count)s résultats"
+msgstr "%(count)s results"
+
+#: .\templates\base.html
+msgid "Aucun résultat"
+msgstr "No results"
+
+#: .\templates\base.html
+msgid "naviguer"
+msgstr "navigate"
+
+#: .\templates\base.html
+msgid "ouvrir"
+msgstr "open"
+
+#: .\templates\base.html
+msgid "fermer"
+msgstr "close"
 
 #: .\templates\compliance\_soa_table.html
 msgid "Mesure de l'annexe A"
@@ -5799,10 +5974,6 @@ msgid "Voir les évaluations archivées"
 msgstr "View archived assessments"
 
 #: .\templates\compliance\assessment_list.html
-msgid "Évaluations de conformité"
-msgstr "Compliance assessments"
-
-#: .\templates\compliance\assessment_list.html
 #, python-format
 msgid "version %(version)s"
 msgstr "version %(version)s"
@@ -6061,23 +6232,77 @@ msgstr "← Statement of applicability"
 msgid "Tableau de bord — %(name)s"
 msgstr "Dashboard — %(name)s"
 
-#: .\templates\dashboard\dashboard.html .\templates\organizations\_sidebar.html
-msgid "Tableau de bord"
-msgstr "Dashboard"
+#: .\templates\dashboard\dashboard.html
+#, python-format
+msgid "Bonjour %(name)s"
+msgstr "Hello %(name)s"
+
+#: .\templates\dashboard\dashboard.html
+#, python-format
+msgid "%(total)s point demande l'attention"
+msgid_plural "%(total)s points demandent l'attention"
+msgstr[0] "%(total)s item needs attention"
+msgstr[1] "%(total)s items need attention"
+
+#: .\templates\dashboard\dashboard.html
+msgid "Aucun point en attente"
+msgstr "Nothing pending"
+
+#: .\templates\dashboard\dashboard.html
+#, python-format
+msgid "situation au %(day)s"
+msgstr "status as at %(day)s"
+
+#: .\templates\dashboard\dashboard.html
+msgid "Chiffres clés"
+msgstr "Key figures"
+
+#: .\templates\dashboard\dashboard.html
+#, python-format
+msgid "depuis %(since)s"
+msgstr "since %(since)s"
+
+#: .\templates\dashboard\dashboard.html
+msgid "Relevés :"
+msgstr "Snapshots:"
+
+#: .\templates\dashboard\dashboard.html
+msgid "Évolution comparée au dernier relevé mensuel."
+msgstr "Trend compared with the latest monthly snapshot."
+
+#: .\templates\dashboard\dashboard.html
+msgid "Tous les indicateurs et leur formule"
+msgstr "All indicators and their formulas"
+
+#: .\templates\dashboard\dashboard.html
+msgid "À traiter"
+msgstr "To do"
+
+#: .\templates\dashboard\dashboard.html
+#, python-format
+msgid "Et %(hidden)s autre point, détaillé plus bas."
+msgid_plural "Et %(hidden)s autres points, détaillés plus bas."
+msgstr[0] "And %(hidden)s more item, detailed below."
+msgstr[1] "And %(hidden)s more items, detailed below."
 
 #: .\templates\dashboard\dashboard.html
 msgid ""
-"Vue d'ensemble de l'organisation : risques, plan de traitement et "
-"conformité. Chaque graphique est accompagné de ses valeurs en texte."
-msgstr "Overview of the organisation: risks, treatment plan and compliance. Each chart comes with its values as text."
+"Rien à traiter : aucune mesure en retard, aucune non-conformité ouverte, "
+"aucune revue ni acceptation à reprendre."
+msgstr "Nothing to do: no overdue measure, no open nonconformity, no review or acceptance to revisit."
 
 #: .\templates\dashboard\dashboard.html
-msgid "Aucune étude de risques."
-msgstr "No risk study."
+msgid "Prochaines échéances"
+msgstr "Upcoming deadlines"
 
 #: .\templates\dashboard\dashboard.html
-msgid "Créer une étude"
-msgstr "Create a study"
+#, python-format
+msgid "%(horizon)s jours"
+msgstr "%(horizon)s days"
+
+#: .\templates\dashboard\dashboard.html
+msgid "Aucune échéance dans les 90 prochains jours."
+msgstr "No deadline in the next 90 days."
 
 #: .\templates\dashboard\dashboard.html
 msgid "Choisir l'étude affichée"
@@ -6086,6 +6311,14 @@ msgstr "Choose the study shown"
 #: .\templates\dashboard\dashboard.html
 msgid "Afficher"
 msgstr "Show"
+
+#: .\templates\dashboard\dashboard.html
+msgid "Aucune étude de risques."
+msgstr "No risk study."
+
+#: .\templates\dashboard\dashboard.html
+msgid "Créer une étude"
+msgstr "Create a study"
 
 #: .\templates\dashboard\dashboard.html
 msgid "Étude :"
@@ -6156,12 +6389,9 @@ msgstr "after treatment."
 msgid "Le registre de cette étude est vide (atelier 5)."
 msgstr "This study's register is empty (workshop 5)."
 
-#: .\templates\dashboard\dashboard.html .\templates\organizations\_sidebar.html
-#: .\templates\organizations\organization_home.html
-#: .\templates\treatment\measure_detail.html
-#: .\templates\treatment\measure_form.html .\templates\treatment\plan.html
-msgid "Plan de traitement"
-msgstr "Treatment plan"
+#: .\templates\dashboard\dashboard.html
+msgid "Ouvrir le plan"
+msgstr "Open the plan"
 
 #: .\templates\dashboard\dashboard.html
 msgid "Aucune mesure."
@@ -6192,6 +6422,36 @@ msgstr "View the %(overdue_count)s overdue measures"
 #: .\templates\dashboard\dashboard.html
 msgid "Aucune mesure en retard"
 msgstr "No overdue measures"
+
+#: .\templates\dashboard\dashboard.html
+msgid "Non-conformités d'audit"
+msgstr "Audit nonconformities"
+
+#: .\templates\dashboard\dashboard.html
+msgid "Ouvrir les audits"
+msgstr "Open audits"
+
+#: .\templates\dashboard\dashboard.html
+msgid "Aucune non-conformité en cours de suivi"
+msgstr "No nonconformity being followed up"
+
+#: .\templates\dashboard\dashboard.html
+#, python-format
+msgid "Non-conformités non closes (%(total)s)"
+msgstr "Open nonconformities (%(total)s)"
+
+#: .\templates\dashboard\dashboard.html
+msgid "Les plus anciennes"
+msgstr "Oldest"
+
+#: .\templates\dashboard\dashboard.html
+#, python-format
+msgid "Voir les %(total)s non-conformités"
+msgstr "View the %(total)s nonconformities"
+
+#: .\templates\dashboard\dashboard.html
+msgid "Évaluations"
+msgstr "Assessments"
 
 #: .\templates\dashboard\dashboard.html
 msgid "Ouvrir la conformité"
@@ -6235,30 +6495,12 @@ msgid ""
 msgstr "No validated study: periodic reviews begin once a study is validated."
 
 #: .\templates\dashboard\dashboard.html
-msgid "Non-conformités d'audit"
-msgstr "Audit nonconformities"
+msgid "Activité récente"
+msgstr "Recent activity"
 
 #: .\templates\dashboard\dashboard.html
-msgid "Aucune non-conformité en cours de suivi"
-msgstr "No nonconformity being followed up"
-
-#: .\templates\dashboard\dashboard.html
-msgid "Ouvrir les audits"
-msgstr "Open audits"
-
-#: .\templates\dashboard\dashboard.html
-#, python-format
-msgid "Non-conformités non closes (%(total)s)"
-msgstr "Open nonconformities (%(total)s)"
-
-#: .\templates\dashboard\dashboard.html
-msgid "Les plus anciennes"
-msgstr "Oldest"
-
-#: .\templates\dashboard\dashboard.html
-#, python-format
-msgid "Voir les %(total)s non-conformités"
-msgstr "View the %(total)s nonconformities"
+msgid "Aucune activité enregistrée."
+msgstr "No activity recorded."
 
 #: .\templates\ebios\_completeness.html
 #, python-format
@@ -6440,18 +6682,6 @@ msgstr "A stakeholder's threat level ranges from 0.06 (relationship hardly neede
 #, python-format
 msgid "Atelier 1 — %(study)s"
 msgstr "Workshop 1 — %(study)s"
-
-#: .\templates\ebios\workshop1.html .\templates\ebios\workshop2.html
-#: .\templates\ebios\workshop3.html .\templates\ebios\workshop4.html
-#: .\templates\ebios\workshop5.html .\templates\mehari\scenarios.html
-#: .\templates\organizations\_sidebar.html
-#: .\templates\organizations\organization_home.html
-#: .\templates\reviews\review_form.html .\templates\reviews\review_list.html
-#: .\templates\risk_core\register.html .\templates\risk_core\study_detail.html
-#: .\templates\risk_core\study_list.html
-#: .\templates\risk_core\study_scales.html
-msgid "Études de risques"
-msgstr "Risk studies"
 
 #: .\templates\ebios\workshop1.html
 msgid "› Atelier 1"
@@ -6921,13 +7151,6 @@ msgid ""
 "se fait depuis la page"
 msgstr "; formal acceptance of residual risks by the CISO is done from the page"
 
-#: .\templates\ebios\workshop5.html .\templates\organizations\_sidebar.html
-#: .\templates\treatment\acceptance_detail.html
-#: .\templates\treatment\acceptance_form.html
-#: .\templates\treatment\acceptances.html
-msgid "Acceptation des risques"
-msgstr "Risk acceptance"
-
 #: .\templates\ebios\workshop5.html
 msgid "← Atelier 4"
 msgstr "← Workshop 4"
@@ -7219,21 +7442,12 @@ msgid "Changer d'organisation"
 msgstr "Change organisation"
 
 #: .\templates\organizations\_sidebar.html
+msgid "Rechercher…"
+msgstr "Search…"
+
+#: .\templates\organizations\_sidebar.html
 msgid "Navigation de l'organisation"
 msgstr "Organisation navigation"
-
-#: .\templates\organizations\_sidebar.html
-msgid "Vue d'ensemble"
-msgstr "Overview"
-
-#: .\templates\organizations\_sidebar.html
-msgid "Indicateurs"
-msgstr "Indicators"
-
-#: .\templates\organizations\_sidebar.html
-#: .\templates\treatment\my_actions.html
-msgid "Mes actions"
-msgstr "My actions"
 
 #: .\templates\organizations\_sidebar.html
 msgid "Conformité et audit"
@@ -7242,11 +7456,6 @@ msgstr "Compliance and audit"
 #: .\templates\organizations\_sidebar.html
 msgid "Administration"
 msgstr "Administration"
-
-#: .\templates\organizations\_sidebar.html
-#: .\templates\organizations\member_list.html
-msgid "Membres"
-msgstr "Members"
 
 #: .\templates\organizations\member_add.html
 #: .\templates\organizations\member_list.html
@@ -7788,6 +7997,50 @@ msgstr "The validation will be recorded in your name in the audit log."
 #: .\templates\risk_core\study_validate.html
 msgid "Valider définitivement"
 msgstr "Validate permanently"
+
+#: .\templates\search\_results.html
+msgid "Résultats"
+msgstr "Results"
+
+#: .\templates\search\_results.html
+#, python-format
+msgid "Saisissez au moins %(min)s caractère."
+msgid_plural "Saisissez au moins %(min)s caractères."
+msgstr[0] "Type at least %(min)s character."
+msgstr[1] "Type at least %(min)s characters."
+
+#: .\templates\search\_results.html .\templates\search\search.html
+#, python-format
+msgid "Aucun résultat pour « %(query)s »."
+msgstr "No results for “%(query)s”."
+
+#: .\templates\search\search.html
+msgid "Recherche"
+msgstr "Search"
+
+#: .\templates\search\search.html
+msgid ""
+"Rechercher une page, une étude, un risque, une mesure, une évaluation ou un "
+"audit"
+msgstr "Search for a page, a study, a risk, a measure, an assessment or an audit"
+
+#: .\templates\search\search.html
+#, python-format
+msgid ""
+"Saisissez au moins %(min)s caractère pour chercher dans les études, risques, "
+"mesures et audits."
+msgid_plural ""
+"Saisissez au moins %(min)s caractères pour chercher dans les études, "
+"risques, mesures et audits."
+msgstr[0] "Type at least %(min)s character to search studies, risks, measures and audits."
+msgstr[1] "Type at least %(min)s characters to search studies, risks, measures and audits."
+
+#: .\templates\search\search.html
+#, python-format
+msgid ""
+"Au plus %(per_source)s résultats par catégorie ; précisez votre recherche si "
+"besoin. Les éléments archivés ne sont pas affichés."
+msgstr "At most %(per_source)s results per category; refine your search if needed. Archived items are not shown."
 
 #: .\templates\treatment\_acceptance_state.html
 #, python-format

@@ -99,6 +99,7 @@ if (themeToggle) {
  * Accessibilité : aria-expanded sur le bouton, focus déplacé dans le menu à l'ouverture,
  * fermeture par Échap, par le bouton ✕ ou par un clic sur le voile, focus rendu au bouton.
  */
+const palette = document.getElementById("cmdk");
 const sidebar = document.getElementById("sidebar");
 const openButton = document.querySelector("[data-sidebar-open]");
 if (sidebar && openButton) {
@@ -121,6 +122,98 @@ if (sidebar && openButton) {
     }
     openButton.addEventListener("click", () => setOpen(true));
     document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && sidebar.classList.contains("is-open")) setOpen(false);
+        // Échap ferme d'abord la palette de recherche si elle est ouverte (elle est au-dessus).
+        if (event.key === "Escape" && sidebar.classList.contains("is-open") && !palette?.open) {
+            setOpen(false);
+        }
     });
 }
+
+/*
+ * Palette de recherche (étape 18c) : Ctrl K (⌘ K sur Mac) ou le bouton « Rechercher… ».
+ * - <dialog> natif ouvert avec showModal() : focus piégé, fond inerte, Échap ferme, et le
+ *   navigateur rend le focus à l'élément qui l'avait ;
+ * - les résultats viennent du serveur (htmx, déclencheur « cmdk-open » puis à la frappe) :
+ *   la page ne contient aucune donnée cachée, et les droits sont vérifiés côté serveur ;
+ * - motif ARIA « combobox » : le focus reste dans le champ, ↑ ↓ déplacent l'option active
+ *   (aria-activedescendant), Entrée ouvre l'option active ; sans option active, le
+ *   formulaire envoie vers la page de recherche complète.
+ * Sans JavaScript, le formulaire du menu latéral mène à cette même page.
+ */
+if (palette) {
+    const input = document.getElementById("cmdk-input");
+    const results = document.getElementById("cmdk-results");
+    const status = palette.querySelector(".cmdk-status");
+    const triggers = document.querySelectorAll("[data-cmdk-open]");
+    const sidebarForm = document.querySelector(".sidebar-search");
+    let active = -1;
+
+    const options = () => Array.from(results.querySelectorAll("[role='option']"));
+
+    const setActive = (index) => {
+        const list = options();
+        active = list.length ? (index + list.length) % list.length : -1;
+        list.forEach((option, i) => option.setAttribute("aria-selected", String(i === active)));
+        if (active >= 0) {
+            input.setAttribute("aria-activedescendant", list[active].id);
+            list[active].scrollIntoView({ block: "nearest" });
+        } else {
+            input.removeAttribute("aria-activedescendant");
+        }
+    };
+
+    const announce = () => {
+        const list = results.querySelector("[data-count]");
+        const count = list ? Number(list.dataset.count) : 0;
+        const key = count === 0 ? "templateNone" : count === 1 ? "templateOne" : "templateMany";
+        status.textContent = status.dataset[key].replace("{count}", String(count));
+    };
+
+    const open = () => {
+        if (palette.open) return;
+        palette.showModal();
+        input.value = "";
+        input.focus();
+        window.htmx?.trigger(input, "cmdk-open");  // pages accessibles, avant toute saisie
+    };
+
+    for (const trigger of triggers) {
+        trigger.hidden = false;
+        trigger.addEventListener("click", open);
+    }
+    if (sidebarForm) sidebarForm.hidden = true;  // remplacé par le bouton qui ouvre la palette
+
+    document.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "k") {
+            event.preventDefault();  // Ctrl K : sinon, la barre de recherche du navigateur
+            open();
+        }
+    });
+
+    input.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            setActive(active + (event.key === "ArrowDown" ? 1 : -1));
+        } else if (event.key === "Enter" && active >= 0) {
+            event.preventDefault();
+            window.location.assign(options()[active].href);
+        }
+    });
+
+    // Survol à la souris : même repère visuel que le clavier.
+    results.addEventListener("mousemove", (event) => {
+        const option = event.target.closest("[role='option']");
+        if (option) setActive(options().indexOf(option));
+    });
+
+    // Clic sur le fond assombri (en dehors du cadre) : fermeture.
+    palette.addEventListener("click", (event) => {
+        if (event.target === palette) palette.close();
+    });
+
+    results.addEventListener("htmx:afterSwap", () => {
+        setActive(0);
+        announce();
+    });
+}
+

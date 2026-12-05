@@ -3,23 +3,92 @@
 {% block title %}{% blocktranslate with name=organization.name %}Tableau de bord — {{ name }}{% endblocktranslate %}{% endblock %}
 {% block sidebar %}{% include "organizations/_sidebar.html" with active="dashboard" %}{% endblock %}
 {% block content %}
-    <h1>{% translate "Tableau de bord" %}</h1>
-    <p class="muted">{% translate "Vue d'ensemble de l'organisation : risques, plan de traitement et conformité. Chaque graphique est accompagné de ses valeurs en texte." %}</p>
+    {# Étape 18b : chiffres clés, « À traiter », échéancier, puis le détail par domaine. #}
+    {# Chaque graphique est décoratif : ses valeurs sont écrites en texte (EF-50 CA4).    #}
+    <header class="dash-head">
+        <h1>{% translate "Tableau de bord" %}</h1>
+        <p class="dash-sub">
+            {% if user.full_name %}{% blocktranslate with name=user.get_short_name %}Bonjour {{ name }}{% endblocktranslate %} · {% endif %}
+            {% if attention.total %}<strong>{% blocktranslate count total=attention.total %}{{ total }} point demande l'attention{% plural %}{{ total }} points demandent l'attention{% endblocktranslate %}</strong>{% else %}{% translate "Aucun point en attente" %}{% endif %}
+            · {% blocktranslate with day=today|date:"j F Y" %}situation au {{ day }}{% endblocktranslate %}
+        </p>
+    </header>
 
     {# ------------------------------------------------------------------ #}
-    <section aria-labelledby="titre-risques" class="dashboard-section">
-        <h2 id="titre-risques">{% translate "Risques" %}</h2>
+    <section class="kpis" aria-labelledby="titre-chiffres">
+        <h2 id="titre-chiffres" class="visually-hidden">{% translate "Chiffres clés" %}</h2>
+        {% for kpi in kpis %}
+            <article class="card kpi">
+                <h3 class="kpi-label">{{ kpi.indicator.label }}</h3>
+                <p class="kpi-value">
+                    <span class="kpi-number">{{ kpi.value }}</span>
+                    {% if kpi.spark %}<svg class="spark" viewBox="0 0 96 32" aria-hidden="true" focusable="false"><polyline points="{{ kpi.spark.points }}"></polyline><circle cx="{{ kpi.spark.last_x }}" cy="{{ kpi.spark.last_y }}" r="2.5"></circle></svg>{% endif %}
+                </p>
+                <p class="kpi-foot">
+                    {% if kpi.tone != "flat" %}<span class="pill pill-{{ kpi.tone }}">{{ kpi.delta }}</span> {{ kpi.evolution.label }}{% if kpi.since %} {% blocktranslate with since=kpi.since %}depuis {{ since }}{% endblocktranslate %}{% endif %}{% else %}{{ kpi.evolution.label }}{% endif %}
+                </p>
+                {% if kpi.history|length > 1 %}<p class="visually-hidden">{% translate "Relevés :" %} {% for period, value in kpi.history %}{{ period }} : {{ value }}{% if not forloop.last %} ; {% endif %}{% endfor %}</p>{% endif %}
+            </article>
+        {% endfor %}
+    </section>
+    <p class="kpis-note small muted">{% translate "Évolution comparée au dernier relevé mensuel." %} <a href="{% url 'indicators:index' org_id=organization.id %}">{% translate "Tous les indicateurs et leur formule" %}</a></p>
+
+    {# ------------------------------------------------------------------ #}
+    <div class="dash-grid dash-grid-main">
+        <section class="card panel" aria-labelledby="titre-a-traiter">
+            <div class="panel-head">
+                <h2 id="titre-a-traiter">{% translate "À traiter" %} <span class="pill pill-flat">{{ attention.total }}</span></h2>
+            </div>
+            {% if attention.items %}
+                <ul class="inbox">{% for item in attention.items %}
+                    <li class="inbox-item">
+                        <span class="inbox-icon tone-{{ item.tone }}" aria-hidden="true"><svg class="ic"><use href="#{{ item.icon }}"></use></svg></span>
+                        <span class="inbox-body">
+                            <a class="inbox-title" href="{{ item.url }}">{{ item.title }}</a>
+                            <span class="inbox-meta">{% if item.reference %}<span class="ref">{{ item.reference }}</span>{% endif %}<span>{{ item.context }}</span><span class="pill pill-{{ item.tone }}">{{ item.status }}</span></span>
+                        </span>
+                    </li>
+                {% endfor %}</ul>
+                {% if attention.hidden %}<p class="panel-foot small muted">{% blocktranslate count hidden=attention.hidden %}Et {{ hidden }} autre point, détaillé plus bas.{% plural %}Et {{ hidden }} autres points, détaillés plus bas.{% endblocktranslate %}</p>{% endif %}
+            {% else %}
+                <p class="panel-empty"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>{% translate "Rien à traiter : aucune mesure en retard, aucune non-conformité ouverte, aucune revue ni acceptation à reprendre." %}</p>
+            {% endif %}
+        </section>
+
+        <section class="card panel" aria-labelledby="titre-echeances">
+            <div class="panel-head">
+                <h2 id="titre-echeances">{% translate "Prochaines échéances" %} <span class="panel-sub">{% blocktranslate %}{{ horizon }} jours{% endblocktranslate %}</span></h2>
+            </div>
+            {% if deadlines %}
+                <ol class="timeline">{% for deadline in deadlines %}
+                    <li>
+                        <time class="timeline-date" datetime="{{ deadline.date|date:'Y-m-d' }}"><span class="timeline-day">{{ deadline.date|date:"j" }}</span> {{ deadline.date|date:"N" }}{% if deadline.date.year != today.year %} {{ deadline.date.year }}{% endif %}</time>
+                        <span class="timeline-rail" aria-hidden="true"></span>
+                        <span class="timeline-body"><a href="{{ deadline.url }}">{{ deadline.title }}</a><span class="small muted">{{ deadline.context }}</span></span>
+                    </li>
+                {% endfor %}</ol>
+            {% else %}
+                <p class="panel-empty">{% translate "Aucune échéance dans les 90 prochains jours." %}</p>
+            {% endif %}
+        </section>
+    </div>
+
+    {# ------------------------------------------------------------------ #}
+    <section aria-labelledby="titre-risques" class="card panel">
+        <div class="panel-head">
+            <h2 id="titre-risques">{% translate "Risques" %}</h2>
+            {% if studies|length > 1 %}
+                <form method="get" class="panel-filter" aria-label="{% translate "Choisir l'étude affichée" %}">
+                    <label for="id_etude" class="visually-hidden">{% translate "Étude" %}</label>
+                    <select name="etude" id="id_etude">{% for item in studies %}<option value="{{ item.id }}"{% if item.id == study.id %} selected{% endif %}>{{ item }}</option>{% endfor %}</select>
+                    <button type="submit" class="btn btn-small">{% translate "Afficher" %}</button>
+                </form>
+            {% endif %}
+        </div>
+        <div class="panel-body">
         {% if not studies %}
             <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucune étude de risques." %} <a href="{% url 'risk_core:list' org_id=organization.id %}">{% translate "Créer une étude" %}</a>.</p></div>
         {% else %}
-            {% if studies|length > 1 %}
-                <form method="get" class="filters" aria-label="{% translate "Choisir l'étude affichée" %}">
-                    <div class="field"><label for="id_etude">{% translate "Étude" %}</label>
-                        <select name="etude" id="id_etude">{% for item in studies %}<option value="{{ item.id }}"{% if item.id == study.id %} selected{% endif %}>{{ item }}</option>{% endfor %}</select>
-                    </div>
-                    <div class="filters-actions"><button type="submit" class="btn">{% translate "Afficher" %}</button></div>
-                </form>
-            {% endif %}
             <p>{% translate "Étude :" %} <a href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">{{ study }}</a> {% blocktranslate with threshold=risks.threshold count total=risks.total %}— {{ total }} risque au registre ; seuil d'acceptation : {{ threshold }}.{% plural %}— {{ total }} risques au registre ; seuil d'acceptation : {{ threshold }}.{% endblocktranslate %}</p>
             {% if risks.total %}
                 <div class="risk-maps risk-maps-compact">
@@ -42,37 +111,75 @@
                 <p class="muted">{% translate "Le registre de cette étude est vide (atelier 5)." %}</p>
             {% endif %}
         {% endif %}
+        </div>
     </section>
 
     {# ------------------------------------------------------------------ #}
-    <section aria-labelledby="titre-plan" class="dashboard-section">
-        <h2 id="titre-plan">{% translate "Plan de traitement" %}</h2>
-        {% if not treatment.total %}
-            <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucune mesure." %} <a href="{% url 'treatment:plan' org_id=organization.id %}">{% translate "Ouvrir le plan de traitement" %}</a>.</p></div>
-        {% else %}
-            <div class="table-wrapper"><table class="dashboard-table">
-                <caption>{% blocktranslate with total=treatment.total %}Mesures par statut ({{ total }} au total){% endblocktranslate %}</caption>
-                <thead><tr><th scope="col">{% translate "Statut" %}</th><th scope="col">{% translate "Mesures" %}</th></tr></thead>
-                <tbody>{% for row in treatment.by_status %}<tr>
-                    <th scope="row">{{ row.label }}</th>
-                    <td><span class="bar-cell"><progress max="100" value="{{ row.percent }}" aria-hidden="true"></progress> {{ row.count }} ({{ row.percent }} %)</span></td>
-                </tr>{% endfor %}</tbody>
-            </table></div>
-            <h3>{% translate "Mesures en retard" %}</h3>
-            {% if treatment.overdue %}
-                <ul>{% for measure in treatment.overdue %}
-                    <li><a href="{% url 'treatment:detail' org_id=organization.id measure_id=measure.id %}">{{ measure }}</a> — {{ measure.owner.user.get_full_name }} <span class="badge badge-danger">{% blocktranslate count overdue_days=measure.overdue_days %}En retard de {{ overdue_days }} jour{% plural %}En retard de {{ overdue_days }} jours{% endblocktranslate %}</span></li>
-                {% endfor %}</ul>
-                {% if treatment.overdue_count > treatment.overdue|length %}<p><a href="{% url 'treatment:plan' org_id=organization.id %}?overdue=on">{% blocktranslate with overdue_count=treatment.overdue_count %}Voir les {{ overdue_count }} mesures en retard{% endblocktranslate %}</a></p>{% endif %}
+    <div class="dash-grid dash-grid-2">
+        <section aria-labelledby="titre-plan" class="card panel">
+            <div class="panel-head">
+                <h2 id="titre-plan">{% translate "Plan de traitement" %}</h2>
+                <a class="panel-link" href="{% url 'treatment:plan' org_id=organization.id %}">{% translate "Ouvrir le plan" %}<svg class="ic" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+            </div>
+            <div class="panel-body">
+            {% if not treatment.total %}
+                <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucune mesure." %} <a href="{% url 'treatment:plan' org_id=organization.id %}">{% translate "Ouvrir le plan de traitement" %}</a>.</p></div>
             {% else %}
-                <p><span class="badge badge-ok">{% translate "Aucune mesure en retard" %}</span></p>
+                <div class="table-wrapper"><table class="dashboard-table">
+                    <caption>{% blocktranslate with total=treatment.total %}Mesures par statut ({{ total }} au total){% endblocktranslate %}</caption>
+                    <thead><tr><th scope="col">{% translate "Statut" %}</th><th scope="col">{% translate "Mesures" %}</th></tr></thead>
+                    <tbody>{% for row in treatment.by_status %}<tr>
+                        <th scope="row">{{ row.label }}</th>
+                        <td><span class="bar-cell"><progress max="100" value="{{ row.percent }}" aria-hidden="true"></progress> {{ row.count }} ({{ row.percent }} %)</span></td>
+                    </tr>{% endfor %}</tbody>
+                </table></div>
+                <h3>{% translate "Mesures en retard" %}</h3>
+                {% if treatment.overdue %}
+                    <ul class="plain-list">{% for measure in treatment.overdue %}
+                        <li><a href="{% url 'treatment:detail' org_id=organization.id measure_id=measure.id %}">{{ measure }}</a> — {{ measure.owner.user.get_full_name }} <span class="badge badge-danger">{% blocktranslate count overdue_days=measure.overdue_days %}En retard de {{ overdue_days }} jour{% plural %}En retard de {{ overdue_days }} jours{% endblocktranslate %}</span></li>
+                    {% endfor %}</ul>
+                    {% if treatment.overdue_count > treatment.overdue|length %}<p><a href="{% url 'treatment:plan' org_id=organization.id %}?overdue=on">{% blocktranslate with overdue_count=treatment.overdue_count %}Voir les {{ overdue_count }} mesures en retard{% endblocktranslate %}</a></p>{% endif %}
+                {% else %}
+                    <p><span class="badge badge-ok">{% translate "Aucune mesure en retard" %}</span></p>
+                {% endif %}
             {% endif %}
-        {% endif %}
-    </section>
+            </div>
+        </section>
+
+        <section aria-labelledby="titre-audits" class="card panel">
+            <div class="panel-head">
+                <h2 id="titre-audits">{% translate "Non-conformités d'audit" %}</h2>
+                <a class="panel-link" href="{% url 'audits:list' org_id=organization.id %}">{% translate "Ouvrir les audits" %}<svg class="ic" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+            </div>
+            <div class="panel-body">
+            {% if not nonconformities.total %}
+                <p><span class="badge badge-ok">{% translate "Aucune non-conformité en cours de suivi" %}</span></p>
+            {% else %}
+                <div class="table-wrapper"><table class="dashboard-table">
+                    <caption>{% blocktranslate with total=nonconformities.total %}Non-conformités non closes ({{ total }}){% endblocktranslate %}</caption>
+                    <thead><tr><th scope="col">{% translate "Suivi" %}</th><th scope="col">{% translate "Non-conformités" %}</th></tr></thead>
+                    <tbody>{% for value, label, count in nonconformities.by_status %}<tr>
+                        <th scope="row"><a href="{% url 'audits:nc_list' org_id=organization.id %}?statut={{ value }}">{{ label }}</a></th>
+                        <td>{{ count }}</td>
+                    </tr>{% endfor %}</tbody>
+                </table></div>
+                <h3>{% translate "Les plus anciennes" %}</h3>
+                <ul class="plain-list">{% for finding in nonconformities.oldest %}
+                    <li><a href="{% url 'audits:nc_detail' org_id=organization.id campaign_id=finding.campaign_id finding_id=finding.id %}">{{ finding.reference }} — {{ finding.title }}</a> <span class="small muted">({{ finding.campaign.name }})</span> {% include "audits/_nc_status.html" %}</li>
+                {% endfor %}</ul>
+                {% if nonconformities.total > nonconformities.oldest|length %}<p><a href="{% url 'audits:nc_list' org_id=organization.id %}">{% blocktranslate with total=nonconformities.total %}Voir les {{ total }} non-conformités{% endblocktranslate %}</a></p>{% endif %}
+            {% endif %}
+            </div>
+        </section>
+    </div>
 
     {# ------------------------------------------------------------------ #}
-    <section aria-labelledby="titre-conformite" class="dashboard-section">
-        <h2 id="titre-conformite">{% translate "Conformité" %}</h2>
+    <section aria-labelledby="titre-conformite" class="card panel">
+        <div class="panel-head">
+            <h2 id="titre-conformite">{% translate "Conformité" %}</h2>
+            <a class="panel-link" href="{% url 'compliance:list' org_id=organization.id %}">{% translate "Évaluations" %}<svg class="ic" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+        </div>
+        <div class="panel-body">
         {% if not assessments %}
             <div class="empty-state empty-state-small"><p class="muted">{% translate "Aucune évaluation de conformité." %} <a href="{% url 'compliance:list' org_id=organization.id %}">{% translate "Ouvrir la conformité" %}</a>.</p></div>
         {% else %}
@@ -88,11 +195,13 @@
                 </tr>{% endfor %}</tbody>
             </table></div>
         {% endif %}
+        </div>
     </section>
 
     {# ------------------------------------------------------------------ #}
-    <section aria-labelledby="titre-revues" class="dashboard-section">
-        <h2 id="titre-revues">{% translate "Revues des études" %}</h2>
+    <section aria-labelledby="titre-revues" class="card panel">
+        <div class="panel-head"><h2 id="titre-revues">{% translate "Revues des études" %}</h2></div>
+        <div class="panel-body">
         {% if reviews %}
             <div class="table-wrapper"><table class="dashboard-table">
                 <caption>{% translate "Échéancier des revues périodiques (études validées en vigueur), la plus urgente en premier" %}</caption>
@@ -107,27 +216,28 @@
         {% else %}
             <p class="muted">{% translate "Aucune étude validée : les revues périodiques commencent après la validation d'une étude." %}</p>
         {% endif %}
+        </div>
     </section>
 
     {# ------------------------------------------------------------------ #}
-    <section aria-labelledby="titre-audits" class="dashboard-section">
-        <h2 id="titre-audits">{% translate "Non-conformités d'audit" %}</h2>
-        {% if not nonconformities.total %}
-            <p><span class="badge badge-ok">{% translate "Aucune non-conformité en cours de suivi" %}</span> <a href="{% url 'audits:list' org_id=organization.id %}">{% translate "Ouvrir les audits" %}</a></p>
-        {% else %}
-            <div class="table-wrapper"><table class="dashboard-table">
-                <caption>{% blocktranslate with total=nonconformities.total %}Non-conformités non closes ({{ total }}){% endblocktranslate %}</caption>
-                <thead><tr><th scope="col">{% translate "Suivi" %}</th><th scope="col">{% translate "Non-conformités" %}</th></tr></thead>
-                <tbody>{% for value, label, count in nonconformities.by_status %}<tr>
-                    <th scope="row"><a href="{% url 'audits:nc_list' org_id=organization.id %}?statut={{ value }}">{{ label }}</a></th>
-                    <td>{{ count }}</td>
-                </tr>{% endfor %}</tbody>
-            </table></div>
-            <h3>{% translate "Les plus anciennes" %}</h3>
-            <ul>{% for finding in nonconformities.oldest %}
-                <li><a href="{% url 'audits:nc_detail' org_id=organization.id campaign_id=finding.campaign_id finding_id=finding.id %}">{{ finding.reference }} — {{ finding.title }}</a> <span class="small muted">({{ finding.campaign.name }})</span> {% include "audits/_nc_status.html" %}</li>
-            {% endfor %}</ul>
-            {% if nonconformities.total > nonconformities.oldest|length %}<p><a href="{% url 'audits:nc_list' org_id=organization.id %}">{% blocktranslate with total=nonconformities.total %}Voir les {{ total }} non-conformités{% endblocktranslate %}</a></p>{% endif %}
-        {% endif %}
-    </section>
+    {# Fil d'activité : extrait du journal d'audit, affiché seulement aux rôles qui peuvent le consulter. #}
+    {% if activity is not None %}
+        <section aria-labelledby="titre-activite" class="card panel">
+            <div class="panel-head">
+                <h2 id="titre-activite">{% translate "Activité récente" %}</h2>
+                <a class="panel-link" href="{% url 'audit_log:organization' org_id=organization.id %}">{% translate "Journal d'audit" %}<svg class="ic" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+            </div>
+            {% if activity %}
+                <ul class="feed">{% for event in activity %}
+                    <li>
+                        <span class="avatar" aria-hidden="true">{{ event.actor.initials|default:"·" }}</span>
+                        <span class="feed-text"><b>{% if event.actor %}{{ event.actor.get_full_name }}{% elif event.actor_email %}{{ event.actor_email }}{% else %}{% translate "Système" %}{% endif %}</b> · {{ event.get_action_display }}{% if event.target_repr %} : {{ event.target_repr }}{% endif %}</span>
+                        <time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"d/m H:i" }}</time>
+                    </li>
+                {% endfor %}</ul>
+            {% else %}
+                <p class="panel-empty">{% translate "Aucune activité enregistrée." %}</p>
+            {% endif %}
+        </section>
+    {% endif %}
 {% endblock %}

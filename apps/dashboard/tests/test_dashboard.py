@@ -5,6 +5,8 @@ import re
 from types import SimpleNamespace
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -267,15 +269,28 @@ class TestPage:
         assert all("src=" in tag for tag in re.findall(r"<script\b[^>]*>", html))
         assert "{#" not in html and " style=" not in html
 
-    def test_requetes_en_nombre_fixe(
-        self, client, org_a, manager, contributor, rssi, risk, django_assert_max_num_queries
-    ):
+    @pytest.mark.parametrize("role", [Role.READER, Role.RSSI])  # RSSI : fil d'activité en plus
+    def test_requetes_en_nombre_fixe(self, client, org_a, manager, contributor, rssi, risk, role):
+        """Le nombre de requêtes ne dépend pas du volume : aucune requête par ligne."""
         iso = Framework.objects.get(code="ISO27001")
-        for i in range(3):
-            new_measure(manager, contributor, f"M{i}", days=-i - 1)
+
+        def add(i):
+            new_measure(manager, contributor, f"Retard {i}", days=-i - 1)
+            new_measure(manager, contributor, f"Prochaine {i}", days=i + 5)
             compliance_services.create_assessment(
                 actor=rssi, data={"framework": iso, "name": f"ISO {i}"}
             )
-        login(client, org_a, Role.READER)
-        with django_assert_max_num_queries(20):
-            client.get(dashboard_url(org_a[0]))
+
+        def queries():
+            with CaptureQueriesContext(connection) as context:
+                assert client.get(dashboard_url(org_a[0])).status_code == 200
+            return len(context)
+
+        login(client, org_a, role)
+        add(0)
+        small = queries()
+        for i in range(1, 4):
+            add(i)
+        assert queries() == small
+        # Plafond : les chiffres clés reprennent le calcul des indicateurs (source unique).
+        assert small <= 35

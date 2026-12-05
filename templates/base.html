@@ -55,7 +55,7 @@
                 {# Menu du compte : <details> natif, utilisable au clavier et sans JavaScript. #}
                 <details class="account-menu">
                     <summary>
-                        <span class="avatar" aria-hidden="true">{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
+                        <span class="avatar" aria-hidden="true">{{ user.initials }}</span>
                         <span class="account-id"><span class="account-name">{{ user.get_full_name|default:user.email }}</span><span class="account-mail">{{ user.email }}</span></span>
                         <svg class="ic account-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
                         <span class="visually-hidden">{% translate "Menu du compte" %}</span>
@@ -93,6 +93,12 @@
                     {% endif %}
                 </div>
                 <div class="topbar-end">
+                    {% if organization %}
+                        {# Petit écran : le menu latéral est replié, la recherche reste à portée de main. #}
+                        <button type="button" class="icon-btn topbar-search" data-cmdk-open hidden aria-haspopup="dialog" aria-label="{% translate "Rechercher" %}">
+                            <svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg>
+                        </button>
+                    {% endif %}
                     {# Sélecteur de langue : POST + jeton CSRF ; propose l'autre langue, nommée dans sa langue (lang). #}
                     <form method="post" action="{% url 'set_language' %}" class="lang-switch">
                         {% csrf_token %}
@@ -123,5 +129,25 @@
             </main>
         </div>
     </div>
+
+    {% if organization %}
+        {# Palette de commandes (étape 18c) : <dialog> natif (focus piégé, Échap, fond inerte). #}
+        {# Les résultats viennent du serveur (htmx) et respectent les droits du rôle.          #}
+        <dialog class="cmdk" id="cmdk" aria-labelledby="cmdk-title">
+            <form class="cmdk-form" method="get" action="{% url 'search:search' org_id=organization.id %}" role="search">
+                <h2 id="cmdk-title" class="visually-hidden">{% translate "Rechercher ou aller à" %}</h2>
+                <svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input type="search" name="q" id="cmdk-input" maxlength="100" autocomplete="off" spellcheck="false"
+                       role="combobox" aria-expanded="true" aria-controls="cmdk-results" aria-autocomplete="list"
+                       aria-label="{% translate "Rechercher une page, une étude, un risque, une mesure…" %}"
+                       placeholder="{% translate "Rechercher une page, une étude, un risque, une mesure…" %}"
+                       hx-get="{% url 'search:search' org_id=organization.id %}" hx-trigger="input changed delay:200ms, cmdk-open"
+                       hx-target="#cmdk-results" hx-sync="this:replace">
+            </form>
+            <div id="cmdk-results" class="cmdk-results"></div>
+            <p class="cmdk-status visually-hidden" aria-live="polite" data-template-one="{% translate "1 résultat" %}" data-template-many="{% blocktranslate with count="{count}" %}{{ count }} résultats{% endblocktranslate %}" data-template-none="{% translate "Aucun résultat" %}"></p>
+            <p class="cmdk-foot" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> {% translate "naviguer" %}</span><span><kbd>Entrée</kbd> {% translate "ouvrir" %}</span><span><kbd>Échap</kbd> {% translate "fermer" %}</span></p>
+        </dialog>
+    {% endif %}
 </body>
 </html>
