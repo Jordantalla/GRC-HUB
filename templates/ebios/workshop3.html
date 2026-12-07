@@ -13,6 +13,7 @@
     {% endif %}
 
     {% include "ebios/_completeness.html" %}
+    {% if assistant_entries is not None %}{% include "assistant/_panel.html" with entries=assistant_entries %}{% endif %}
 
     <nav aria-label="{% translate "Sections de l'atelier" %}" class="section-nav">
         <a href="#parties-prenantes">{% translate "Parties prenantes" %}</a> · <a href="#cartographie">{% translate "Cartographie de menace" %}</a> ·

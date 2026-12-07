@@ -16,6 +16,8 @@
         <div class="alert alert-info"><p><span class="alert-label">{% translate "Lecture seule :" %}</span> {% translate "cette étude est validée ou archivée." %}</p></div>
     {% endif %}
 
+    {% if assistant_entries is not None %}{% include "assistant/_panel.html" with entries=assistant_entries %}{% endif %}
+
     <details class="help-box"><summary>{% translate "Aide méthodologique" %}</summary>
         <p>{{ help_text }}</p>
         <p>{% translate "Une mesure efficace retire un niveau, une mesure très efficace en retire deux ; seule la meilleure mesure de chaque axe compte, et une cotation ne descend jamais sous 1. Cette règle est une simplification propre à l'application : les grilles officielles de la base de connaissances MEHARI (CLUSIF) n'y sont pas reprises." %}</p>

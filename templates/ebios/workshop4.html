@@ -13,6 +13,7 @@
     {% endif %}
 
     {% include "ebios/_completeness.html" %}
+    {% if assistant_entries is not None %}{% include "assistant/_panel.html" with entries=assistant_entries %}{% endif %}
 
     {% if strategic_scenarios %}
         {% include "ebios/_section_header.html" with slug="scenarios-operationnels" title=_("Scénarios opérationnels") %}

@@ -1,0 +1,16 @@
+{% load i18n %}
+{# Un constat (EF-101 CA1) : niveau écrit en toutes lettres (EF-103 CA3), message, « Pourquoi ? », lien de correction si permis. #}
+<li class="assistant-finding is-{{ entry.finding.level.css }}">
+    <span class="badge assistant-level">{{ entry.finding.level.label }}</span>
+    <div class="assistant-body">
+        {% if show_section and entry.section %}<p class="assistant-section small"><a href="{{ entry.section_url }}">{{ entry.section }}</a></p>{% endif %}
+        <p class="assistant-message">{{ entry.finding.message }}</p>
+        <details class="assistant-why">
+            <summary>{% translate "Pourquoi ?" %}</summary>
+            <p>{{ entry.finding.explanation }}</p>
+        </details>
+        {% if entry.url %}
+            <a class="assistant-edit" href="{{ entry.url }}">{% translate "Modifier" %}<span class="visually-hidden"> {{ entry.finding.item_label }}</span></a>
+        {% endif %}
+    </div>
+</li>

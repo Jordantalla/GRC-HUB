@@ -7,7 +7,7 @@ from django.utils.translation import gettext as _
 
 from apps.risk_core.models import RiskStudy
 
-from .models import OperationalScenario, StrategicScenario
+from .models import OperationalScenario, StrategicScenario, SupportingAsset
 from .workshop1 import Check
 
 
@@ -52,6 +52,8 @@ def workshop4_content(study: RiskStudy) -> dict:
     )
     return {
         "strategic_scenarios": strategic,
+        # Biens supports de l'étude : l'assistant signale ceux qu'aucun mode opératoire ne vise.
+        "supporting_assets": list(SupportingAsset.objects.filter(study=study)),
         "operational_count": len(all_operational),
         "checks": checks,
         "complete": all(check.ok for check in checks),

@@ -13,6 +13,7 @@
     {% endif %}
 
     {% include "ebios/_completeness.html" %}
+    {% if assistant_entries is not None %}{% include "assistant/_panel.html" with entries=assistant_entries %}{% endif %}
 
     {# ------------------------------------------------------------------ #}
     <h2 id="registre" tabindex="-1">{% translate "Mise à jour du registre" %}</h2>

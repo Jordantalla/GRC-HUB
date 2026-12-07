@@ -530,6 +530,12 @@ caption { color: var(--color-text); }
 .assistant-why p { margin: var(--space-1) 0 0; }
 .assistant-edit { display: inline-block; margin-top: var(--space-1); font-size: var(--text-sm); }
 .assistant-note { margin: var(--space-3) 0 0; }
+.assistant-section { margin: 0 0 var(--space-1); font-weight: 600; }
+.assistant-summary { margin-bottom: var(--space-6); }
+.assistant-summary div { padding-left: var(--space-3); border-left: 4px solid var(--color-info-text); }
+.assistant-summary .is-fix { border-left-color: var(--color-danger); }
+.assistant-summary .is-review { border-left-color: var(--color-warning-text); }
+.assistant-summary dd { font-size: var(--text-xl); }
 .account-menu .assistant-toggle { display: flex; flex-direction: column; line-height: 1.3; }
 .assistant-state { font-size: var(--text-xs); color: var(--color-text-subtle); }
 .section-nav { margin: 0 0 var(--space-4); font-size: var(--text-sm); }

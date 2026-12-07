@@ -290,6 +290,16 @@ class StudyValidateView(StudyMixin, TemplateView):
     required_permission = Perm.STUDY_VALIDATE
     template_name = "risk_core/study_validate.html"
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Rappel de l'assistant (EF-101 CA6) : nombre de points « à corriger », pour qui
+        # a activé les contrôles. La validation reste possible (RM-16).
+        if self.request.user.assistant_checks:
+            from apps.assistant.checks import study_report  # évite un import circulaire
+
+            context["assistant_report"] = study_report(context["study"], context["can"])
+        return context
+
     def post(self, request, *args, **kwargs):
         study = self.get_study()
         try:

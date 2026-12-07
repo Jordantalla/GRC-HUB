@@ -9,6 +9,19 @@
        Elle servira de référence (par exemple comme preuve lors d'un audit). Pour la faire évoluer,
        il faudra créer une nouvelle version.{% endblocktranslate %}</p>
     <p>{% translate "La validation sera enregistrée à votre nom dans le journal d'audit." %}</p>
+    {% if assistant_report %}
+        {# Rappel de l'assistant (EF-101 CA6) : il informe, la validation reste possible (RM-16). #}
+        {% if assistant_report.to_fix %}
+            <div class="alert alert-warning"><p>
+                <span class="alert-label">{% translate "Assistant :" %}</span>
+                {% blocktranslate count counter=assistant_report.to_fix %}{{ counter }} point est signalé « à corriger » dans cette étude.{% plural %}{{ counter }} points sont signalés « à corriger » dans cette étude.{% endblocktranslate %}
+                <a href="{% url 'assistant:study' org_id=organization.id study_id=study.id %}">{% translate "Voir le contrôle de l'étude" %}</a>
+                {% translate "Vous pouvez tout de même valider." %}
+            </p></div>
+        {% else %}
+            <div class="alert alert-info"><p><span class="alert-label">{% translate "Assistant :" %}</span> {% translate "aucun point « à corriger » n'est signalé dans cette étude." %}</p></div>
+        {% endif %}
+    {% endif %}
     <form method="post" class="form-actions">
         {% csrf_token %}
         <button type="submit" class="btn btn-primary">{% translate "Valider définitivement" %}</button>

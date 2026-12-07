@@ -10,6 +10,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.generic import FormView, TemplateView
 
+from apps.assistant.checks import mehari_findings, present
 from apps.organizations.permissions import Perm
 from apps.risk_core.models import StudyMethod
 from apps.risk_core.services import StudyError
@@ -62,6 +63,11 @@ class ScenarioListView(MehariStudyMixin, TemplateView):
             }
         context["scenarios"] = scenarios
         context["efficacy_labels"] = rules.EFFICACY_LABELS
+        # Assistant (EF-101 CA4) : seulement si la personne l'a activé, sur les scénarios
+        # déjà chargés (aucune requête de plus).
+        if self.request.user.assistant_checks:
+            findings = mehari_findings({"scenarios": scenarios})
+            context["assistant_entries"] = present(findings, study, context["can"])
         return context
 
 

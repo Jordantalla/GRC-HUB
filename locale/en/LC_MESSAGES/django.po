@@ -8376,103 +8376,103 @@ msgstr "%(title)s — due on %(due_date)s."
 msgid "contrôles de cohérence de l'assistant"
 msgstr "assistant consistency checks"
 
-#: apps/assistant/checks.py
+#: apps/assistant/findings.py
 msgid "À corriger"
 msgstr "To fix"
 
-#: apps/assistant/checks.py
+#: apps/assistant/findings.py
 msgid "À vérifier"
 msgstr "To check"
 
-#: apps/assistant/checks.py
+#: apps/assistant/findings.py
 msgid "Conseil"
 msgstr "Tip"
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "La gravité mesure les conséquences d'une atteinte. Sans impacts décrits, une cotation forte ne peut être ni comprise ni défendue devant la direction."
 msgstr "Severity measures the consequences of a breach. Without described impacts, a high rating can be neither understood nor defended before management."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Les catégories d'impacts (missions, humains, financiers, juridiques, image...) aident à n'oublier aucune conséquence et à coter la gravité de façon homogène."
 msgstr "Impact categories (missions, human, financial, legal, reputation...) help you overlook no consequence and rate severity consistently."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Un bien support n'a d'intérêt dans l'étude que s'il porte une valeur métier : reliez-le, ou retirez-le s'il est hors du périmètre."
 msgstr "A supporting asset only matters in the study if it carries a business asset: link it, or remove it if it is out of scope."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Les valeurs métier rendent les missions concrètes : rattachez-en au moins une, sinon cette mission ne sera jamais prise en compte."
 msgstr "Business assets make missions concrete: link at least one, otherwise this mission will never be taken into account."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Les écarts du socle de sécurité sont des vulnérabilités connues : décrivez-les, ou reliez une évaluation de conformité, pour les retrouver aux ateliers suivants."
 msgstr "Gaps in the security baseline are known vulnerabilities: describe them, or link a compliance assessment, so that you find them again in the next workshops."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Expliquez pourquoi ce couple est pertinent (motivation, moyens, activité observée dans le secteur) : c'est ce qui permettra de défendre l'analyse lors d'une revue ou d'un audit."
 msgstr "Explain why this pair is relevant (motivation, resources, activity observed in the sector): this is what will let you defend the analysis during a review or an audit."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Un couple très pertinent écarté sans raison sera difficile à expliquer. Justifiez ce choix ou retenez le couple."
 msgstr "A highly relevant pair discarded without a reason will be hard to explain. Justify this choice or retain the pair."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Un couple peu motivé, avec peu de moyens et peu actif, est rarement prioritaire. S'il est retenu volontairement (exigence réglementaire, incident passé), précisez-le dans la justification."
 msgstr "A pair with little motivation, few resources and little activity is rarely a priority. If it is retained on purpose (regulatory requirement, past incident), say so in the justification."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Aucune source de risque interne n'est envisagée."
 msgstr "No insider risk origin is considered."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Un salarié ou un prestataire malveillant, qui dispose déjà d'accès, est une source de risque fréquente et souvent oubliée. Envisagez-la, quitte à l'écarter avec une justification."
 msgstr "A malicious employee or contractor, who already has access, is a frequent and often overlooked risk origin. Consider it, even if you then discard it with a justification."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "L'atelier 2 sert à choisir les couples les plus pertinents : chacun donnera des scénarios à analyser. Écartez ceux qui ne sont pas prioritaires, avec leur justification."
 msgstr "Workshop 2 is meant to select the most relevant pairs: each one will lead to scenarios to analyse. Discard those that are not a priority, with their justification."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "L'événement redouté « %(event)s » est coté G%(gravity)s sans description des impacts."
 msgstr "The feared event “%(event)s” is rated G%(gravity)s without a description of its impacts."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "L'événement redouté « %(event)s » n'a aucune catégorie d'impacts."
 msgstr "The feared event “%(event)s” has no impact category."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Le bien support « %(asset)s » n'est relié à aucune valeur métier."
 msgstr "The supporting asset “%(asset)s” is not linked to any business asset."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Aucune valeur métier n'est rattachée à la mission « %(mission)s »."
 msgstr "No business asset is linked to the mission “%(mission)s”."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Le référentiel « %(item)s » n'est pas entièrement appliqué, mais ses écarts ne sont pas décrits."
 msgstr "The framework “%(item)s” is not fully applied, but its gaps are not described."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Le couple retenu « %(pair)s » a une justification très brève."
 msgstr "The retained pair “%(pair)s” has a very short justification."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Le couple « %(pair)s » est écarté sans justification malgré une pertinence de %(score)s/12."
 msgstr "The pair “%(pair)s” is discarded without justification despite a relevance of %(score)s/12."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Le couple retenu « %(pair)s » a une pertinence faible (%(score)s/12)."
 msgstr "The retained pair “%(pair)s” has a low relevance (%(score)s/12)."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Les %(count)s couples identifiés sont tous retenus."
 msgstr "All %(count)s pairs identified are retained."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Vérifiez les autres critères : une information peut être divulguée ou altérée, pas seulement rendue indisponible. Si l'atteinte n'est pas grave, inutile de l'ajouter."
 msgstr "Check the other criteria: information can be disclosed or altered, not only made unavailable. If the breach is not serious, there is no need to add it."
 
-#: apps/assistant/checks.py
+#: apps/assistant/rules_ebios.py
 msgid "Pour la valeur métier « %(value)s », seul le critère « %(criterion)s » est redouté."
 msgstr "For the business asset “%(value)s”, only the criterion “%(criterion)s” is feared."
 
@@ -8497,10 +8497,6 @@ msgid "Pourquoi ?"
 msgstr "Why?"
 
 #: templates/assistant/_panel.html
-msgid "Les contrôles de cet atelier ne signalent rien. Ils ne remplacent pas le jugement de l'analyste."
-msgstr "The checks for this workshop report nothing. They do not replace the analyst's judgement."
-
-#: templates/assistant/_panel.html
 msgid "Ces conseils ne bloquent rien. Vous pouvez désactiver l'assistant depuis le menu du compte."
 msgstr "These tips block nothing. You can turn the assistant off from the account menu."
 
@@ -8509,3 +8505,203 @@ msgid "Assistant : %(counter)s point à examiner"
 msgid_plural "Assistant : %(counter)s points à examiner"
 msgstr[0] "Assistant: %(counter)s point to review"
 msgstr[1] "Assistant: %(counter)s points to review"
+
+#: apps/assistant/rules_ebios.py
+msgid "La zone de danger signale un accès trop facile à l'objet étudié par cet intermédiaire. Décrivez les mesures sur l'écosystème (clauses, contrôles d'accès, audits...) et la cotation attendue une fois ces mesures appliquées."
+msgstr "The danger zone signals that this intermediary gives too easy an access to the object under study. Describe the ecosystem measures (contract clauses, access controls, audits...) and the expected rating once they are applied."
+
+#: apps/assistant/rules_ebios.py
+msgid "La cotation résiduelle décrit la situation APRÈS les mesures : elle devrait réduire le niveau de menace, pas l'augmenter. Vérifiez les quatre critères (une confiance ou une maturité plus faible après mesures est souvent une inversion)."
+msgstr "The residual rating describes the situation AFTER the measures: it should lower the threat level, not raise it. Check the four criteria (lower trust or maturity after measures is often an inversion)."
+
+#: apps/assistant/rules_ebios.py
+msgid "Le chemin d'attaque dit par où passe la source de risque (parties prenantes, accès) jusqu'à l'événement redouté. C'est la base des scénarios opérationnels de l'atelier 4 : quelques phrases suffisent, quelques mots non."
+msgstr "The attack path says how the risk origin gets to the feared event (stakeholders, access). It is the basis for the operational scenarios of workshop 4: a few sentences are enough, a few words are not."
+
+#: apps/assistant/rules_ebios.py
+msgid "La vraisemblance d'un risque vient de ses scénarios opérationnels : sans eux, le risque reste non évalué au registre. Décrivez au moins un mode opératoire."
+msgstr "A risk's likelihood comes from its operational scenarios: without them, the risk stays unassessed in the register. Describe at least one operating mode."
+
+#: apps/assistant/rules_ebios.py
+msgid "Une vraisemblance de 3 ou 4 place le risque parmi les priorités. Appuyez-la sur des faits : vulnérabilités connues, exposition, incidents dans le secteur, difficulté du mode opératoire."
+msgstr "A likelihood of 3 or 4 puts the risk among the priorities. Support it with facts: known vulnerabilities, exposure, incidents in the sector, difficulty of the operating mode."
+
+#: apps/assistant/rules_ebios.py
+msgid "Un attaquant passe par les biens supports pour atteindre les valeurs métier. Si celui-ci est exposé, un mode opératoire le vise sans doute ; sinon, ce conseil peut être ignoré."
+msgstr "An attacker goes through supporting assets to reach business assets. If this one is exposed, an operating mode probably targets it; otherwise, this tip can be ignored."
+
+#: apps/assistant/rules_ebios.py
+msgid "Le registre des risques n'est pas à jour avec les scénarios stratégiques."
+msgstr "The risk register is not up to date with the strategic scenarios."
+
+#: apps/assistant/rules_ebios.py
+msgid "Des scénarios ont été ajoutés, modifiés ou supprimés depuis la dernière mise à jour du registre. Relisez les changements proposés dans la section « Registre des risques », puis appliquez-les."
+msgstr "Scenarios have been added, changed or deleted since the register was last updated. Review the proposed changes in the “Risk register” section, then apply them."
+
+#: apps/assistant/rules_ebios.py
+msgid "Au-delà du seuil d'acceptation, la direction attend une décision : réduire, transférer, éviter, ou accepter de façon motivée."
+msgstr "Above the acceptance threshold, management expects a decision: reduce, transfer, avoid, or accept with a stated reason."
+
+#: apps/assistant/rules_ebios.py
+msgid "La réduction passe par des mesures concrètes, avec un responsable et une échéance : créez-les dans le plan de traitement et rattachez-les à ce risque."
+msgstr "Reduction takes concrete measures, with an owner and a due date: create them in the treatment plan and link them to this risk."
+
+#: apps/assistant/rules_ebios.py
+msgid "Le risque résiduel est celui qui subsiste APRÈS traitement : il ne peut pas dépasser le risque initial. La gravité ou la vraisemblance initiale a peut-être changé depuis l'évaluation résiduelle : refaites-la."
+msgstr "The residual risk is what remains AFTER treatment: it cannot exceed the initial risk. The initial severity or likelihood may have changed since the residual assessment: redo it."
+
+#: apps/assistant/rules_ebios.py
+msgid "La partie prenante « %(stakeholder)s » est en zone de danger sans mesure ni cotation résiduelle."
+msgstr "The stakeholder “%(stakeholder)s” is in the danger zone without measures or residual rating."
+
+#: apps/assistant/rules_ebios.py
+msgid "La cotation résiduelle de « %(stakeholder)s » est plus défavorable que sa cotation initiale."
+msgstr "The residual rating of “%(stakeholder)s” is worse than its initial rating."
+
+#: apps/assistant/rules_ebios.py
+msgid "Le chemin d'attaque du scénario « %(scenario)s » est très succinct."
+msgstr "The attack path of the scenario “%(scenario)s” is very brief."
+
+#: apps/assistant/rules_ebios.py
+msgid "Le scénario stratégique « %(scenario)s » n'a aucun scénario opérationnel."
+msgstr "The strategic scenario “%(scenario)s” has no operational scenario."
+
+#: apps/assistant/rules_ebios.py
+msgid "Le scénario opérationnel « %(scenario)s » est coté V%(likelihood)s avec une justification très brève."
+msgstr "The operational scenario “%(scenario)s” is rated V%(likelihood)s with a very short justification."
+
+#: apps/assistant/rules_ebios.py
+msgid "Aucun scénario opérationnel ne vise le bien support « %(asset)s »."
+msgstr "No operational scenario targets the supporting asset “%(asset)s”."
+
+#: apps/assistant/rules_ebios.py
+msgid "Le risque %(risk)s dépasse le seuil d'acceptation et n'a pas de stratégie de traitement."
+msgstr "The risk %(risk)s is above the acceptance threshold and has no treatment strategy."
+
+#: apps/assistant/rules_ebios.py
+msgid "Le risque %(risk)s doit être réduit, mais aucune mesure du plan de traitement ne le couvre."
+msgstr "The risk %(risk)s is to be reduced, but no measure in the treatment plan covers it."
+
+#: apps/assistant/rules_ebios.py
+msgid "Le niveau résiduel du risque %(risk)s est supérieur à son niveau initial."
+msgstr "The residual level of the risk %(risk)s is higher than its initial level."
+
+#: apps/assistant/rules_mehari.py
+msgid "Une efficacité « efficace » ou « très efficace » réduit la cotation du risque. Précisez quelles mesures, sur quel périmètre : c'est ce qu'un auditeur demandera, et ce qui permet de les maintenir."
+msgstr "An “effective” or “very effective” rating lowers the risk. State which measures, on which scope: an auditor will ask, and it is what keeps them maintained."
+
+#: apps/assistant/rules_mehari.py
+msgid "Quand un scénario ferait très mal, on ne compte pas seulement sur la prévention : limiter les dégâts (confinement), assurer la continuité (palliation) et revenir à la normale (récupération). Vérifiez si de telles mesures existent ou doivent être prévues."
+msgstr "When a scenario would hurt badly, prevention alone is not enough: limit the damage (containment), keep operating (mitigation) and return to normal (recovery). Check whether such measures exist or should be planned."
+
+#: apps/assistant/rules_mehari.py
+msgid "Le scénario « %(scenario)s » compte des mesures jugées efficaces, mais les mesures en place sont décrites très brièvement."
+msgstr "The scenario “%(scenario)s” has measures rated effective, but the measures in place are described very briefly."
+
+#: apps/assistant/rules_mehari.py
+msgid "Le scénario « %(scenario)s » a un impact intrinsèque maximal sans aucune mesure de confinement, de palliation ou de récupération."
+msgstr "The scenario “%(scenario)s” has a maximal intrinsic impact without any containment, mitigation or recovery measure."
+
+#: apps/assistant/rules_treatment.py
+msgid "Tant qu'elle n'est pas réalisée, le risque qu'elle couvre reste à son niveau initial. Mettez à jour son avancement ou replanifiez-la avec son responsable."
+msgstr "Until it is carried out, the risk it covers stays at its initial level. Update its progress or reschedule it with its owner."
+
+#: apps/assistant/rules_treatment.py
+msgid "Une mesure sans porteur n'avance pas. Confiez-la à un membre actif de l'organisation."
+msgstr "A measure with no owner does not move forward. Assign it to an active member of the organisation."
+
+#: apps/assistant/rules_treatment.py
+msgid "La déclaration d'applicabilité doit être cohérente avec le traitement des risques : si une mesure du plan met en œuvre cette exigence, elle est applicable. Sinon, détachez la mesure de l'exigence."
+msgstr "The statement of applicability must be consistent with risk treatment: if a measure in the plan implements this requirement, it is applicable. Otherwise, unlink the measure from the requirement."
+
+#: apps/assistant/rules_treatment.py
+msgid "La mesure %(measure)s est en retard (échéance du %(due)s)."
+msgstr "The measure %(measure)s is overdue (due %(due)s)."
+
+#: apps/assistant/rules_treatment.py
+msgid "Le responsable de la mesure %(measure)s n'est plus membre de l'organisation."
+msgstr "The owner of the measure %(measure)s is no longer a member of the organisation."
+
+#: apps/assistant/rules_treatment.py
+msgid "La mesure %(requirement)s est exclue de la déclaration d'applicabilité, mais le plan de traitement s'y rattache (%(measures)s)."
+msgstr "The control %(requirement)s is excluded from the statement of applicability, but the treatment plan is linked to it (%(measures)s)."
+
+#: apps/assistant/checks.py
+msgid "Traitement et déclaration d'applicabilité"
+msgstr "Treatment and statement of applicability"
+
+#: apps/assistant/checks.py
+msgid "Registre et traitement"
+msgstr "Register and treatment"
+
+#: apps/assistant/checks.py
+msgid "Atelier %(number)s"
+msgstr "Workshop %(number)s"
+
+#: templates/assistant/_panel.html
+msgid "Les contrôles de cette page ne signalent rien. Ils ne remplacent pas le jugement de l'analyste."
+msgstr "The checks on this page report nothing. They do not replace the analyst's judgement."
+
+#: templates/assistant/_panel.html
+msgid "Contrôle de toute l'étude"
+msgstr "Check the whole study"
+
+#: templates/assistant/study.html templates/risk_core/study_detail.html
+msgid "Contrôle de l'étude"
+msgstr "Study check"
+
+#: templates/assistant/study.html
+msgid "L'assistant méthodologique relit l'étude et signale les oublis et incohérences fréquents, avec leur explication. Il est désactivé pour votre compte."
+msgstr "The methodology assistant reviews the study and points out common omissions and inconsistencies, with an explanation. It is turned off for your account."
+
+#: templates/assistant/study.html
+msgid "Activer les contrôles"
+msgstr "Turn on checks"
+
+#: templates/assistant/study.html
+msgid "Tous les constats de l'assistant sur cette étude, du plus grave au moins grave. Ils ne bloquent rien : à vous de juger s'ils s'appliquent."
+msgstr "All the assistant's findings on this study, most serious first. They block nothing: you judge whether they apply."
+
+#: templates/assistant/study.html
+msgid "Conseils"
+msgstr "Tips"
+
+#: templates/assistant/study.html
+msgid "Aucune incohérence détectée. Les contrôles ne remplacent pas le jugement de l'analyste ni une relecture."
+msgstr "No inconsistency detected. The checks do not replace the analyst's judgement or a review."
+
+#: templates/assistant/study.html
+msgid "Les mesures du plan de traitement sont contrôlées quand elles couvrent un risque de cette étude. Vous pouvez désactiver l'assistant depuis le menu du compte."
+msgstr "Treatment plan measures are checked when they cover a risk of this study. You can turn off the assistant from the account menu."
+
+#: templates/assistant/study.html
+msgid "Contrôle de l'étude — %(study)s"
+msgstr "Study check — %(study)s"
+
+#: templates/assistant/study.html
+msgid "%(counter)s point à examiner"
+msgid_plural "%(counter)s points à examiner"
+msgstr[0] "%(counter)s point to review"
+msgstr[1] "%(counter)s points to review"
+
+#: templates/risk_core/study_validate.html
+msgid "Assistant :"
+msgstr "Assistant:"
+
+#: templates/risk_core/study_validate.html
+msgid "Voir le contrôle de l'étude"
+msgstr "See the study check"
+
+#: templates/risk_core/study_validate.html
+msgid "Vous pouvez tout de même valider."
+msgstr "You can still validate."
+
+#: templates/risk_core/study_validate.html
+msgid "aucun point « à corriger » n'est signalé dans cette étude."
+msgstr "no point “to fix” is reported in this study."
+
+#: templates/risk_core/study_validate.html
+msgid "%(counter)s point est signalé « à corriger » dans cette étude."
+msgid_plural "%(counter)s points sont signalés « à corriger » dans cette étude."
+msgstr[0] "%(counter)s point is reported “to fix” in this study."
+msgstr[1] "%(counter)s points are reported “to fix” in this study."

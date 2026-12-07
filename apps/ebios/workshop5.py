@@ -239,7 +239,11 @@ def workshop5_content(study: RiskStudy) -> dict:
             # Mesures du plan de traitement qui couvrent chaque risque (EF-24 CA3).
             Prefetch(
                 "measures",
-                queryset=SecurityMeasure.objects.filter(is_archived=False).order_by("number"),
+                # Responsable chargé en même temps (jointure) : l'assistant vérifie qu'il est
+                # toujours membre (EF-101 CA5) sans requête de plus.
+                queryset=SecurityMeasure.objects.filter(is_archived=False)
+                .select_related("owner")
+                .order_by("number"),
             ),
         )
         .order_by("number")

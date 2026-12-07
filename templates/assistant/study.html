@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate with study=study %}Contrôle de l'étude — {{ study }}{% endblocktranslate %}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">{% translate "Études de risques" %}</a> ›
+       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> › {% translate "Contrôle de l'étude" %}</p>
+    <h1>{% translate "Contrôle de l'étude" %}</h1>
+
+    {% if report is None %}
+        {# Assistant désactivé (EF-100) : rien n'est calculé ; on explique comment l'activer. #}
+        <div class="card">
+            <p>{% translate "L'assistant méthodologique relit l'étude et signale les oublis et incohérences fréquents, avec leur explication. Il est désactivé pour votre compte." %}</p>
+            <form method="post" action="{% url 'set_assistant' %}" class="form-actions">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" name="checks" value="1" class="btn btn-primary">{% translate "Activer les contrôles" %}</button>
+            </form>
+        </div>
+    {% else %}
+        <p>{% translate "Tous les constats de l'assistant sur cette étude, du plus grave au moins grave. Ils ne bloquent rien : à vous de juger s'ils s'appliquent." %}</p>
+        <dl class="summary assistant-summary">
+            <div class="is-fix"><dt>{% translate "À corriger" %}</dt><dd>{{ report.to_fix }}</dd></div>
+            <div class="is-review"><dt>{% translate "À vérifier" %}</dt><dd>{{ report.to_review }}</dd></div>
+            <div class="is-tip"><dt>{% translate "Conseils" %}</dt><dd>{{ report.tips }}</dd></div>
+        </dl>
+        {% if report.entries %}
+            <section class="card assistant-panel" aria-labelledby="assistant-titre">
+                <h2 id="assistant-titre" class="card-title">
+                    {% blocktranslate count counter=report.entries|length %}{{ counter }} point à examiner{% plural %}{{ counter }} points à examiner{% endblocktranslate %}
+                </h2>
+                <ul class="assistant-findings">
+                    {% for entry in report.entries %}{% include "assistant/_finding.html" with show_section=True %}{% endfor %}
+                </ul>
+            </section>
+        {% else %}
+            <div class="alert alert-success"><p>{% translate "Aucune incohérence détectée. Les contrôles ne remplacent pas le jugement de l'analyste ni une relecture." %}</p></div>
+        {% endif %}
+        <p class="small muted">{% translate "Les mesures du plan de traitement sont contrôlées quand elles couvrent un risque de cette étude. Vous pouvez désactiver l'assistant depuis le menu du compte." %}</p>
+    {% endif %}
+{% endblock %}

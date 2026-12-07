@@ -8,8 +8,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from apps.assistant import checks
-from apps.assistant.checks import Level
+from apps.assistant import checks as engine
+from apps.assistant import rules_ebios as checks
+from apps.assistant.findings import Level
 from apps.ebios.models import ApplicationStatus, RiskSourceCategory, SecurityCriterion
 
 
@@ -223,12 +224,12 @@ def test_tri_du_plus_grave_au_moins_grave():
         "feared_events": [event(4, "")],
         "baseline": [],
     }
-    levels = [finding.level for finding in checks.workshop_findings(1, content)]
+    levels = [finding.level for finding in engine.workshop_findings(1, content)]
     assert levels == sorted(levels) and levels[0] == Level.FIX and Level.TIP in levels
 
 
 def test_atelier_sans_regle():
-    assert checks.workshop_findings(9, {}) == []
+    assert engine.workshop_findings(9, {}) == []
 
 
 def test_chaque_regle_a_un_code_unique():
@@ -242,7 +243,21 @@ def test_chaque_regle_a_un_code_unique():
         "pairs": [pair(justification="court", scores=(1, 1, 1))] * 4
         + [pair(retained=False, justification="", scores=(4, 4, 4))],
     }
-    found = checks.workshop_findings(1, content) + checks.workshop_findings(2, content)
+    found = engine.workshop_findings(1, content) + engine.workshop_findings(2, content)
     assert (
         len(set(codes(found))) == len(checks.RULES[1]) + len(checks.RULES[2]) - 1
     )  # ALL-RETAINED absent
+
+
+def test_codes_uniques_dans_toutes_les_regles():
+    """Chaque code de constat (EB1-..., MEH-..., TR-..., SOA-...) n'est écrit qu'une fois."""
+    import re
+    from pathlib import Path
+
+    folder = Path(engine.__file__).parent
+    found = []
+    for name in ("rules_ebios.py", "rules_mehari.py", "rules_treatment.py"):
+        source = (folder / name).read_text(encoding="utf-8")
+        found += re.findall(r'"((?:EB\d|MEH|TR|SOA)-[A-Z-]+)"', source)
+    assert len(found) >= 25
+    assert len(found) == len(set(found))

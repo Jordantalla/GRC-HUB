@@ -725,3 +725,20 @@ Guide : `docs/apprentissage/34-assistant-methodologique.md`. Exigences : EF-100,
 | Menace interne | La règle `EB2-INSIDER` considère « Interne malveillant » et « Vengeur » comme internes | Constaté en vérification visuelle : un « employé mécontent » classé Vengeur déclenchait un faux constat. |
 | Seuils | Justification courte < 40 caractères ; pertinence haute ≥ 9/12, faible < 5/12 ; « tout retenu » à partir de 4 couples | Choix de conception, regroupés en constantes en tête de `checks.py`. |
 | Mise à jour de la base | Le lanceur `Demarrer-GRC-HUB.bat` exécute `migrate` avant de démarrer ; en cas d'échec, le serveur ne démarre pas | La nouvelle colonne doit exister dans la base réelle ; mieux vaut un message clair qu'une page en erreur. |
+
+### Étape 19b — assistant : ateliers 3 à 5, MEHARI, traitement, contrôle de l'étude (2026-12-07)
+
+Guide : `docs/apprentissage/34-assistant-methodologique.md` (§ 7). Exigences : EF-101 CA2 à CA6.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Découpage | `findings.py` (constat, niveaux), `rules_ebios.py`, `rules_mehari.py`, `rules_treatment.py` (règles pures), `checks.py` (moteur : panneaux, liens, rapport d'étude) | Un fichier par domaine ; le moteur est le seul à lire la base. |
+| Liens de correction | `edit_url` choisit la page selon le type (élément EBIOS RM, risque, scénario MEHARI, mesure, exigence) et la permission (`study.edit` + étude modifiable, `treatment.edit`, `compliance.edit`) ; sinon pas de lien | Refus par défaut ; la page de modification revérifie les droits. |
+| Panneaux | Ateliers 1 à 5 et page des scénarios MEHARI ; même nombre de requêtes avec ou sans assistant (testé) | L'atelier 4 charge en plus les biens supports de l'étude (une requête, avec ou sans assistant) ; l'atelier 5 charge le responsable des mesures par jointure. |
+| Contrôle de l'étude | Page `etudes/<id>/controle/` : tous les constats triés par gravité, avec leur section ; relit les cinq ateliers (ou MEHARI et le registre) ; nombre de requêtes indépendant du volume (testé) | EF-101 CA2, EF-103 CA4. Assistant désactivé : la page propose de l'activer sans rien calculer. |
+| Rappel avant validation | La page de confirmation affiche le nombre de points « à corriger » pour qui a activé l'assistant ; la validation reste possible (testé) | EF-101 CA6, RM-16. |
+| SoA | Exigence ISO/IEC 27001 « non applicable » d'une évaluation active, reliée à une mesure qui couvre un risque de l'étude | Sous-requête sur la table de liaison plutôt que `distinct()` (Oracle refuse `DISTINCT` sur les longs textes). |
+| Écart CA3 | « Scénario sans chemin d'attaque » : le champ est obligatoire ; la règle signale un chemin très bref (< 40 caractères) | Une règle qui ne se déclenche jamais n'aide personne. |
+| Écart CA4 | « Mesure efficace sans description » : déjà refusée par le service MEHARI ; la règle signale une description très brève | Même raison. |
+| Écart CA5 | « Mesure sans responsable ou sans échéance » : champs obligatoires ; la règle signale un responsable qui n'est plus membre actif, et les mesures en retard | Vérifie ce que la base ne garantit pas. |
+| Mesures contrôlées | Celles qui couvrent un risque de l'étude (non archivées), signalées une seule fois | Le plan de traitement est commun à l'organisation ; la page d'étude reste centrée sur l'étude. |

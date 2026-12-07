@@ -40,6 +40,10 @@ urlpatterns = [
         include("apps.ebios.urls"),
     ),
     path(
+        "org/<uuid:org_id>/etudes/<uuid:study_id>/controle/",
+        include("apps.assistant.urls"),
+    ),
+    path(
         "org/<uuid:org_id>/etudes/<uuid:study_id>/mehari/",
         include("apps.mehari.urls"),
     ),

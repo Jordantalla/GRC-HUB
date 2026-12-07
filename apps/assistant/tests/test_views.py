@@ -131,9 +131,11 @@ class TestPanneau:
         page = logged(client, manager).get(w_url(study, 2)).content.decode()
         assert "Assistant : aucune incohérence détectée" in page
 
-    def test_atelier_sans_regle_sans_panneau(self, client, manager, study, strategic):
-        """Un panneau vide laisserait croire que l'atelier a été contrôlé."""
-        assert PANEL not in logged(client, manager).get(w_url(study, 3)).content.decode()
+    def test_panneau_sur_les_cinq_ateliers(self, client, manager, study, strategic):
+        """Étape 19b : chaque atelier a ses règles, donc son panneau."""
+        logged(client, manager)
+        for number in range(1, 6):
+            assert PANEL in client.get(w_url(study, number)).content.decode()
 
     def test_lien_de_correction_pour_qui_peut_modifier(self, client, manager, study, workshop):
         workshop["event"].impacts = ""
