@@ -8705,3 +8705,711 @@ msgid "%(counter)s point est signalé « à corriger » dans cette étude."
 msgid_plural "%(counter)s points sont signalés « à corriger » dans cette étude."
 msgstr[0] "%(counter)s point is reported “to fix” in this study."
 msgstr[1] "%(counter)s points are reported “to fix” in this study."
+
+#: apps/assistant/models.py
+msgid "Santé"
+msgstr "Healthcare"
+
+#: apps/assistant/models.py
+msgid "Finance et assurance"
+msgstr "Finance and insurance"
+
+#: apps/assistant/models.py
+msgid "Industrie"
+msgstr "Industry"
+
+#: apps/assistant/models.py
+msgid "Collectivité et service public"
+msgstr "Local authority and public service"
+
+#: apps/assistant/models.py
+msgid "PME (tous secteurs)"
+msgstr "SME (all sectors)"
+
+#: apps/assistant/models.py
+msgid "Services cloud"
+msgstr "Cloud services"
+
+#: apps/assistant/models.py
+msgid "Réseau industriel"
+msgstr "Industrial network"
+
+#: apps/assistant/models.py
+msgid "Portail web exposé"
+msgstr "Exposed web portal"
+
+#: apps/assistant/models.py
+msgid "Postes de travail et messagerie"
+msgstr "Workstations and email"
+
+#: apps/assistant/models.py
+msgid "Application métier interne"
+msgstr "Internal business application"
+
+#: apps/assistant/models.py
+msgid "Réseau et annuaire d'entreprise"
+msgstr "Corporate network and directory"
+
+#: apps/assistant/models.py
+msgid "Données de santé"
+msgstr "Health data"
+
+#: apps/assistant/models.py
+msgid "Données de paiement"
+msgstr "Payment data"
+
+#: apps/assistant/models.py
+msgid "Données personnelles"
+msgstr "Personal data"
+
+#: apps/assistant/models.py
+msgid "Propriété intellectuelle"
+msgstr "Intellectual property"
+
+#: apps/assistant/models.py
+msgid "secteur"
+msgstr "sector"
+
+#: apps/assistant/models.py
+msgid "types de système d'information"
+msgstr "information system types"
+
+#: apps/assistant/models.py
+msgid "données traitées"
+msgstr "data processed"
+
+#: apps/assistant/models.py apps/assistant/catalogue.py
+msgid "exposé à Internet"
+msgstr "exposed to the Internet"
+
+#: apps/assistant/models.py
+msgid "contexte de l'étude"
+msgstr "study context"
+
+#: apps/assistant/models.py
+msgid "contextes d'étude"
+msgstr "study contexts"
+
+#: apps/assistant/models.py
+msgid "Contexte de %(study)s"
+msgstr "Context of %(study)s"
+
+#: apps/assistant/services.py
+msgid "Secteur inconnu."
+msgstr "Unknown sector."
+
+#: apps/assistant/services.py
+msgid "Exposition à Internet : valeur invalide."
+msgstr "Internet exposure: invalid value."
+
+#: apps/assistant/services.py
+msgid "Types de système d'information"
+msgstr "Information system types"
+
+#: apps/assistant/services.py
+msgid "Données traitées"
+msgstr "Data processed"
+
+#: apps/assistant/services.py
+msgid "%(label)s : valeur invalide."
+msgstr "%(label)s: invalid value."
+
+#: apps/assistant/services.py
+msgid "%(label)s : valeur inconnue."
+msgstr "%(label)s: unknown value."
+
+#: apps/assistant/forms.py
+msgid "Secteur d'activité"
+msgstr "Business sector"
+
+#: apps/assistant/forms.py
+msgid "Types de système d'information étudiés"
+msgstr "Information system types studied"
+
+#: apps/assistant/forms.py
+msgid "Données sensibles traitées"
+msgstr "Sensitive data processed"
+
+#: apps/assistant/forms.py
+msgid "Le système étudié est exposé à Internet"
+msgstr "The system studied is exposed to the Internet"
+
+#: apps/assistant/forms.py
+msgid "Par exemple : portail, messagerie ou accès à distance ouverts depuis Internet."
+msgstr "For example: portal, email or remote access open from the Internet."
+
+#: apps/assistant/forms.py templates/assistant/context.html
+msgid "Non précisé"
+msgstr "Not specified"
+
+#: apps/assistant/views.py
+msgid "Le contexte de l'étude a été enregistré."
+msgstr "The study context has been saved."
+
+#: apps/assistant/catalogue.py
+msgid "socle commun"
+msgstr "common baseline"
+
+#: apps/assistant/catalogue.py
+msgid "entité soumise à NIS2"
+msgstr "entity subject to NIS2"
+
+#: apps/assistant/catalogue.py
+msgid "Sources de risque et objectifs visés"
+msgstr "Risk origins and target objectives"
+
+#: apps/assistant/catalogue.py
+msgid "Prise en charge des patients"
+msgstr "Patient care"
+
+#: apps/assistant/catalogue.py
+msgid "Accueil, diagnostic, soins et suivi des patients."
+msgstr "Admission, diagnosis, care and follow-up of patients."
+
+#: apps/assistant/catalogue.py
+msgid "Dossier patient"
+msgstr "Patient record"
+
+#: apps/assistant/catalogue.py
+msgid "Informations médicales et administratives de chaque patient."
+msgstr "Medical and administrative information on each patient."
+
+#: apps/assistant/catalogue.py
+msgid "Traitement des paiements"
+msgstr "Payment processing"
+
+#: apps/assistant/catalogue.py
+msgid "Émission, réception et contrôle des paiements."
+msgstr "Issuing, receiving and checking payments."
+
+#: apps/assistant/catalogue.py
+msgid "Comptes et contrats clients"
+msgstr "Customer accounts and contracts"
+
+#: apps/assistant/catalogue.py
+msgid "Identité, contrats, soldes et historique des clients."
+msgstr "Customer identity, contracts, balances and history."
+
+#: apps/assistant/catalogue.py
+msgid "Pilotage de la production"
+msgstr "Production control"
+
+#: apps/assistant/catalogue.py
+msgid "Conduite des lignes de production et respect des consignes de sécurité."
+msgstr "Running the production lines and keeping to safety settings."
+
+#: apps/assistant/catalogue.py
+msgid "Savoir-faire et plans de fabrication"
+msgstr "Know-how and manufacturing plans"
+
+#: apps/assistant/catalogue.py
+msgid "Procédés, formules, plans et paramètres qui font l'avantage de l'entreprise."
+msgstr "Processes, formulas, plans and parameters that give the company its edge."
+
+#: apps/assistant/catalogue.py
+msgid "Services rendus aux usagers"
+msgstr "Services to the public"
+
+#: apps/assistant/catalogue.py
+msgid "Démarches, demandes et prestations délivrées au public."
+msgstr "Procedures, requests and services delivered to the public."
+
+#: apps/assistant/catalogue.py
+msgid "Données des usagers"
+msgstr "Citizens' data"
+
+#: apps/assistant/catalogue.py
+msgid "Informations transmises par les usagers lors de leurs démarches."
+msgstr "Information provided by citizens during their procedures."
+
+#: apps/assistant/catalogue.py
+msgid "Prise de commande et facturation"
+msgstr "Order taking and invoicing"
+
+#: apps/assistant/catalogue.py
+msgid "De la commande du client jusqu'à l'encaissement."
+msgstr "From the customer's order to payment collection."
+
+#: apps/assistant/catalogue.py
+msgid "Données du personnel et paie"
+msgstr "Staff data and payroll"
+
+#: apps/assistant/catalogue.py
+msgid "Dossiers des salariés, éléments de paie et coordonnées bancaires."
+msgstr "Employee files, payroll data and bank details."
+
+#: apps/assistant/catalogue.py
+msgid "Comptabilité"
+msgstr "Accounting"
+
+#: apps/assistant/catalogue.py
+msgid "Écritures, pièces justificatives et états financiers."
+msgstr "Entries, supporting documents and financial statements."
+
+#: apps/assistant/catalogue.py
+msgid "Annuaire et comptes d'administration"
+msgstr "Directory and administrator accounts"
+
+#: apps/assistant/catalogue.py
+msgid "Annuaire des comptes et droits ; sa compromission ouvre tout le réseau."
+msgstr "Directory of accounts and rights; compromising it opens up the whole network."
+
+#: apps/assistant/catalogue.py
+msgid "Messagerie"
+msgstr "Email"
+
+#: apps/assistant/catalogue.py
+msgid "Messagerie de l'organisation, première porte d'entrée des attaques."
+msgstr "The organisation's email, the main entry point for attacks."
+
+#: apps/assistant/catalogue.py
+msgid "Postes de travail"
+msgstr "Workstations"
+
+#: apps/assistant/catalogue.py
+msgid "Ordinateurs fixes et portables des utilisateurs."
+msgstr "Users' desktop and laptop computers."
+
+#: apps/assistant/catalogue.py
+msgid "Abonnement et console d'administration cloud"
+msgstr "Cloud subscription and admin console"
+
+#: apps/assistant/catalogue.py
+msgid "Espace loué chez le fournisseur cloud et ses comptes d'administration."
+msgstr "Space rented from the cloud provider and its administrator accounts."
+
+#: apps/assistant/catalogue.py
+msgid "Applications en ligne (SaaS)"
+msgstr "Online applications (SaaS)"
+
+#: apps/assistant/catalogue.py
+msgid "Logiciels utilisés par abonnement, hébergés par l'éditeur."
+msgstr "Software used by subscription, hosted by the vendor."
+
+#: apps/assistant/catalogue.py
+msgid "Portail web et son hébergement"
+msgstr "Web portal and its hosting"
+
+#: apps/assistant/catalogue.py
+msgid "Site ou portail accessible depuis Internet, avec son serveur et sa base."
+msgstr "Site or portal reachable from the Internet, with its server and database."
+
+#: apps/assistant/catalogue.py
+msgid "Automates et supervision industrielle"
+msgstr "PLCs and industrial supervision"
+
+#: apps/assistant/catalogue.py
+msgid "Automates, postes de supervision et réseau de terrain."
+msgstr "PLCs, supervision stations and field network."
+
+#: apps/assistant/catalogue.py
+msgid "Application métier et sa base de données"
+msgstr "Business application and its database"
+
+#: apps/assistant/catalogue.py
+msgid "Logiciel central de l'activité et les données qu'il gère."
+msgstr "The core business software and the data it manages."
+
+#: apps/assistant/catalogue.py
+msgid "Réseau interne et pare-feu"
+msgstr "Internal network and firewall"
+
+#: apps/assistant/catalogue.py
+msgid "Équipements réseau, accès distants et filtrage."
+msgstr "Network equipment, remote access and filtering."
+
+#: apps/assistant/catalogue.py
+msgid "Équipements biomédicaux connectés"
+msgstr "Connected biomedical devices"
+
+#: apps/assistant/catalogue.py
+msgid "Appareils de soin ou d'analyse reliés au réseau."
+msgstr "Care or analysis devices connected to the network."
+
+#: apps/assistant/catalogue.py
+msgid "Prestataire informatique"
+msgstr "IT service provider"
+
+#: apps/assistant/catalogue.py
+msgid "Société qui administre ou maintient tout ou partie du système."
+msgstr "Company that administers or maintains all or part of the system."
+
+#: apps/assistant/catalogue.py
+msgid "Sauvegardes"
+msgstr "Backups"
+
+#: apps/assistant/catalogue.py
+msgid "Supports et services de sauvegarde ; dernier recours après une attaque."
+msgstr "Backup media and services; the last resort after an attack."
+
+#: apps/assistant/catalogue.py
+msgid "Équipe d'administration informatique"
+msgstr "IT administration team"
+
+#: apps/assistant/catalogue.py
+msgid "Personnes qui détiennent les droits les plus étendus."
+msgstr "People who hold the broadest rights."
+
+#: apps/assistant/catalogue.py
+msgid "Arrêt prolongé du système après une attaque (plusieurs jours)."
+msgstr "Prolonged system outage after an attack (several days)."
+
+#: apps/assistant/catalogue.py
+msgid "Divulgation de données de santé à des personnes non autorisées."
+msgstr "Disclosure of health data to unauthorised people."
+
+#: apps/assistant/catalogue.py
+msgid "Modification d'ordres de paiement ou de coordonnées bancaires (fraude)."
+msgstr "Tampering with payment orders or bank details (fraud)."
+
+#: apps/assistant/catalogue.py
+msgid "Fuite de données personnelles (clients, usagers ou salariés)."
+msgstr "Leak of personal data (customers, citizens or employees)."
+
+#: apps/assistant/catalogue.py
+msgid "Vol de savoir-faire ou de secrets d'affaires."
+msgstr "Theft of know-how or trade secrets."
+
+#: apps/assistant/catalogue.py
+msgid "Modification des consignes d'un procédé industriel."
+msgstr "Tampering with the settings of an industrial process."
+
+#: apps/assistant/catalogue.py
+msgid "Défiguration ou détournement du site public."
+msgstr "Defacement or hijacking of the public website."
+
+#: apps/assistant/catalogue.py
+msgid "Impossibilité de prouver qui a fait quoi sur des opérations sensibles."
+msgstr "Inability to prove who did what in sensitive operations."
+
+#: apps/assistant/catalogue.py
+msgid "Groupe cybercriminel"
+msgstr "Cybercriminal group"
+
+#: apps/assistant/catalogue.py
+msgid "Extorquer une rançon"
+msgstr "Extort a ransom"
+
+#: apps/assistant/catalogue.py
+msgid "Salarié ou prestataire malveillant"
+msgstr "Malicious employee or contractor"
+
+#: apps/assistant/catalogue.py
+msgid "Nuire à l'organisation ou se venger"
+msgstr "Harm the organisation or take revenge"
+
+#: apps/assistant/catalogue.py
+msgid "Voler des données pour les revendre"
+msgstr "Steal data to resell it"
+
+#: apps/assistant/catalogue.py
+msgid "Fraudeur organisé"
+msgstr "Organised fraudster"
+
+#: apps/assistant/catalogue.py
+msgid "Détourner des paiements"
+msgstr "Divert payments"
+
+#: apps/assistant/catalogue.py
+msgid "Hacktiviste"
+msgstr "Hacktivist"
+
+#: apps/assistant/catalogue.py
+msgid "Rendre indisponible ou défigurer le site public"
+msgstr "Take down or deface the public website"
+
+#: apps/assistant/catalogue.py
+msgid "Service de renseignement étranger"
+msgstr "Foreign intelligence service"
+
+#: apps/assistant/catalogue.py
+msgid "Espionner ou préparer un sabotage"
+msgstr "Spy or prepare sabotage"
+
+#: apps/assistant/catalogue.py
+msgid "Concurrent peu scrupuleux"
+msgstr "Unscrupulous competitor"
+
+#: apps/assistant/catalogue.py
+msgid "Obtenir un avantage commercial"
+msgstr "Gain a commercial advantage"
+
+#: apps/assistant/catalogue.py
+msgid "Tester ses compétences ou se faire remarquer"
+msgstr "Test their skills or get noticed"
+
+#: apps/assistant/catalogue.py
+msgid "Prestataire d'infogérance"
+msgstr "Managed IT services provider"
+
+#: apps/assistant/catalogue.py
+msgid "Administre tout ou partie du système, souvent avec des droits étendus."
+msgstr "Administers all or part of the system, often with broad rights."
+
+#: apps/assistant/catalogue.py
+msgid "Fournisseur cloud"
+msgstr "Cloud provider"
+
+#: apps/assistant/catalogue.py
+msgid "Héberge des données ou des applications de l'organisation."
+msgstr "Hosts the organisation's data or applications."
+
+#: apps/assistant/catalogue.py
+msgid "Éditeur de l'application métier"
+msgstr "Business application vendor"
+
+#: apps/assistant/catalogue.py
+msgid "Fournit et maintient le logiciel, parfois avec un accès à distance."
+msgstr "Supplies and maintains the software, sometimes with remote access."
+
+#: apps/assistant/catalogue.py
+msgid "Mainteneur des équipements industriels"
+msgstr "Industrial equipment maintainer"
+
+#: apps/assistant/catalogue.py
+msgid "Intervient sur les automates, sur site ou à distance."
+msgstr "Works on the PLCs, on site or remotely."
+
+#: apps/assistant/catalogue.py
+msgid "Fournisseur d'équipements biomédicaux"
+msgstr "Biomedical equipment supplier"
+
+#: apps/assistant/catalogue.py
+msgid "Installe et maintient les appareils connectés."
+msgstr "Installs and maintains the connected devices."
+
+#: apps/assistant/catalogue.py
+msgid "Partenaires de soins connectés"
+msgstr "Connected care partners"
+
+#: apps/assistant/catalogue.py
+msgid "Laboratoires, établissements ou praticiens qui échangent des données."
+msgstr "Laboratories, facilities or practitioners exchanging data."
+
+#: apps/assistant/catalogue.py
+msgid "Prestataire de paiement"
+msgstr "Payment service provider"
+
+#: apps/assistant/catalogue.py
+msgid "Traite les paiements pour le compte de l'organisation."
+msgstr "Processes payments on behalf of the organisation."
+
+#: apps/assistant/catalogue.py
+msgid "Clients et usagers du portail"
+msgstr "Portal customers and users"
+
+#: apps/assistant/catalogue.py
+msgid "Se connectent depuis Internet ; leurs comptes peuvent être détournés."
+msgstr "Log in from the Internet; their accounts can be hijacked."
+
+#: apps/assistant/catalogue.py
+msgid "Autorité de tutelle ou de contrôle"
+msgstr "Supervisory or regulatory authority"
+
+#: apps/assistant/catalogue.py
+msgid "Reçoit des déclarations ou des échanges de données réguliers."
+msgstr "Receives filings or regular data exchanges."
+
+#: apps/assistant/catalogue.py
+msgid "Cabinet comptable"
+msgstr "Accounting firm"
+
+#: apps/assistant/catalogue.py
+msgid "Accède aux données financières et parfois aux outils de paie."
+msgstr "Accesses financial data and sometimes payroll tools."
+
+#: apps/assistant/catalogue.py
+msgid "Authentification multifacteur pour les accès distants et l'administration"
+msgstr "Multi-factor authentication for remote access and administration"
+
+#: apps/assistant/catalogue.py
+msgid "Exiger un second facteur pour la messagerie, le VPN, le cloud et les comptes d'administration."
+msgstr "Require a second factor for email, VPN, cloud and administrator accounts."
+
+#: apps/assistant/catalogue.py
+msgid "Sauvegardes hors ligne et tests de restauration"
+msgstr "Offline backups and restore tests"
+
+#: apps/assistant/catalogue.py
+msgid "Conserver une copie déconnectée et vérifier régulièrement qu'on sait restaurer."
+msgstr "Keep a disconnected copy and regularly check that you can restore."
+
+#: apps/assistant/catalogue.py
+msgid "Journalisation et surveillance des événements de sécurité"
+msgstr "Logging and monitoring of security events"
+
+#: apps/assistant/catalogue.py
+msgid "Centraliser les journaux importants et les examiner pour détecter les attaques."
+msgstr "Centralise important logs and review them to detect attacks."
+
+#: apps/assistant/catalogue.py
+msgid "Application rapide des correctifs de sécurité"
+msgstr "Prompt application of security patches"
+
+#: apps/assistant/catalogue.py
+msgid "Suivre les vulnérabilités publiées et corriger d'abord ce qui est exposé."
+msgstr "Track published vulnerabilities and fix what is exposed first."
+
+#: apps/assistant/catalogue.py
+msgid "Comptes d'administration séparés et postes dédiés"
+msgstr "Separate administrator accounts and dedicated workstations"
+
+#: apps/assistant/catalogue.py
+msgid "Ne jamais administrer avec le compte de tous les jours ni depuis un poste qui navigue sur Internet."
+msgstr "Never administer with an everyday account or from a workstation used to browse the Internet."
+
+#: apps/assistant/catalogue.py
+msgid "Procédure de gestion et de déclaration des incidents"
+msgstr "Incident handling and reporting procedure"
+
+#: apps/assistant/catalogue.py
+msgid "Savoir qui prévenir, quoi faire et dans quels délais déclarer un incident."
+msgstr "Know whom to alert, what to do and how quickly to report an incident."
+
+#: apps/assistant/catalogue.py
+msgid "Plan de continuité et de reprise d'activité"
+msgstr "Business continuity and recovery plan"
+
+#: apps/assistant/catalogue.py
+msgid "Prévoir le fonctionnement en mode dégradé et l'ordre de redémarrage des systèmes."
+msgstr "Plan degraded-mode operations and the order in which systems restart."
+
+#: apps/assistant/catalogue.py
+msgid "Clauses de sécurité et suivi des prestataires"
+msgstr "Security clauses and supplier monitoring"
+
+#: apps/assistant/catalogue.py
+msgid "Inscrire les exigences de sécurité dans les contrats et vérifier qu'elles sont tenues."
+msgstr "Write security requirements into contracts and check that they are met."
+
+#: apps/assistant/catalogue.py
+msgid "Sensibilisation au hameçonnage"
+msgstr "Phishing awareness"
+
+#: apps/assistant/catalogue.py
+msgid "Apprendre à reconnaître un message piégé et à le signaler."
+msgstr "Learn to recognise a malicious message and report it."
+
+#: apps/assistant/catalogue.py
+msgid "Cloisonnement du réseau industriel"
+msgstr "Industrial network segmentation"
+
+#: apps/assistant/catalogue.py
+msgid "Séparer le réseau de production du réseau de bureau et filtrer les échanges."
+msgstr "Separate the production network from the office network and filter the traffic."
+
+#: apps/assistant/catalogue.py
+msgid "Chiffrement des données sensibles"
+msgstr "Encryption of sensitive data"
+
+#: apps/assistant/catalogue.py
+msgid "Chiffrer les données sensibles stockées et échangées, et protéger les clés."
+msgstr "Encrypt sensitive data at rest and in transit, and protect the keys."
+
+#: apps/assistant/catalogue.py
+msgid "Protection du portail exposé"
+msgstr "Protection of the exposed portal"
+
+#: apps/assistant/catalogue.py
+msgid "Filtrage applicatif, durcissement du serveur et tests d'intrusion réguliers."
+msgstr "Application filtering, server hardening and regular penetration tests."
+
+#: apps/assistant/catalogue.py
+msgid "Revue périodique des droits d'accès"
+msgstr "Periodic access rights review"
+
+#: apps/assistant/catalogue.py
+msgid "Vérifier chaque année qui a accès à quoi et retirer les droits inutiles."
+msgstr "Check every year who has access to what and remove unneeded rights."
+
+#: apps/audit_log/models.py
+msgid "Contexte de l'étude modifié"
+msgstr "Study context updated"
+
+#: apps/accounts/models.py
+msgid "suggestions de l'assistant"
+msgstr "assistant suggestions"
+
+#: templates/assistant/context.html templates/risk_core/study_detail.html
+msgid "Contexte de l'étude"
+msgstr "Study context"
+
+#: templates/assistant/context.html
+msgid "Décrivez le contexte de l'étude (secteur, système, données) et l'assistant vous proposera des valeurs métier, biens supports, scénarios et mesures adaptés, que vous resterez libre de reprendre ou non. Les suggestions sont désactivées pour votre compte."
+msgstr "Describe the study context (sector, system, data) and the assistant will suggest suitable business assets, supporting assets, scenarios and measures, which you remain free to use or not. Suggestions are turned off for your account."
+
+#: templates/assistant/context.html
+msgid "Activer les suggestions"
+msgstr "Turn on suggestions"
+
+#: templates/assistant/context.html
+msgid "Ce profil sert uniquement à choisir les suggestions de l'assistant. Il est facultatif et n'apparaît pas dans les livrables."
+msgstr "This profile is only used to choose the assistant's suggestions. It is optional and does not appear in deliverables."
+
+#: templates/assistant/context.html
+msgid "Profil actuel"
+msgstr "Current profile"
+
+#: templates/assistant/context.html
+msgid "Systèmes"
+msgstr "Systems"
+
+#: templates/assistant/context.html
+msgid "Données sensibles"
+msgstr "Sensitive data"
+
+#: templates/assistant/context.html
+msgid "Exposé à Internet"
+msgstr "Exposed to the Internet"
+
+#: templates/assistant/context.html
+msgid "Statut NIS2 de l'organisation"
+msgstr "Organisation's NIS2 status"
+
+#: templates/assistant/context.html
+msgid "Le statut NIS2 se modifie dans les paramètres de l'organisation."
+msgstr "The NIS2 status is changed in the organisation settings."
+
+#: templates/assistant/context.html
+msgid "Suggestions disponibles pour ce profil"
+msgstr "Suggestions available for this profile"
+
+#: templates/assistant/context.html
+msgid "Les suggestions seront proposées dans les ateliers et le plan de traitement. Le socle commun s'applique à tous les profils."
+msgstr "Suggestions will be offered in the workshops and the treatment plan. The common baseline applies to every profile."
+
+#: templates/assistant/context.html
+msgid "Modifier le contexte"
+msgstr "Edit the context"
+
+#: templates/assistant/context.html
+msgid "Enregistrer le contexte"
+msgstr "Save the context"
+
+#: templates/assistant/context.html
+msgid "Le contexte n'est modifiable que par les personnes qui peuvent modifier l'étude, tant qu'elle n'est ni validée ni archivée."
+msgstr "The context can only be changed by people who can edit the study, as long as it is neither validated nor archived."
+
+#: templates/assistant/context.html
+msgid "Contexte de l'étude — %(study)s"
+msgstr "Study context — %(study)s"
+
+#: templates/base.html
+msgid "Assistant : suggestions"
+msgstr "Assistant: suggestions"
+
+#: templates/base.html
+msgid "activées"
+msgstr "on"
+
+#: templates/base.html
+msgid "désactivées"
+msgstr "off"
+
+#: templates/assistant/context.html
+msgid "Non précisés"
+msgstr "Not specified"
+
+#: templates/assistant/context.html
+msgid "Non précisées"
+msgstr "Not specified"

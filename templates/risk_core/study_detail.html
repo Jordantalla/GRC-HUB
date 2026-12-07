@@ -91,6 +91,7 @@
         <a class="btn" href="{% url 'risk_core:register' org_id=organization.id study_id=study.id %}">{% translate "Registre des risques de l'étude" %}</a>
         {# Assistant (EF-101 CA2) : lien affiché seulement si la personne a activé les contrôles. #}
         {% if user.assistant_checks %}<a class="btn" href="{% url 'assistant:study' org_id=organization.id study_id=study.id %}">{% translate "Contrôle de l'étude" %}</a>{% endif %}
+        {% if user.assistant_suggestions %}<a class="btn" href="{% url 'assistant:context' org_id=organization.id study_id=study.id %}">{% translate "Contexte de l'étude" %}</a>{% endif %}
     </p>
 
     <div class="page-header section-header">

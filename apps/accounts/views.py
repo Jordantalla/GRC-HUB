@@ -53,18 +53,21 @@ class SetLanguageView(View):
 
 class SetAssistantView(LoginRequiredMixin, View):
     """
-    Active ou désactive les contrôles de cohérence de l'assistant (EF-100) pour la
-    personne connectée seulement : « 1 » active, « 0 » désactive, tout le reste est refusé.
+    Active ou désactive l'un des deux interrupteurs de l'assistant (EF-100 CA2), pour la
+    personne connectée seulement : « checks » (contrôles de cohérence) ou « suggestions ».
+    « 1 » active, « 0 » désactive ; tout le reste est refusé (un seul interrupteur à la fois).
     """
 
     http_method_names = ["post"]
+    SWITCHES = {"checks": "assistant_checks", "suggestions": "assistant_suggestions"}
 
     def post(self, request, *args, **kwargs):
-        value = request.POST.get("checks")
-        if value not in ("0", "1"):
+        sent = [name for name in self.SWITCHES if name in request.POST]
+        if len(sent) != 1 or request.POST[sent[0]] not in ("0", "1"):
             return HttpResponseBadRequest()
-        enabled = value == "1"
-        if request.user.assistant_checks != enabled:
-            request.user.assistant_checks = enabled
-            request.user.save(update_fields=["assistant_checks"])
+        field = self.SWITCHES[sent[0]]
+        enabled = request.POST[sent[0]] == "1"
+        if getattr(request.user, field) != enabled:
+            setattr(request.user, field, enabled)
+            request.user.save(update_fields=[field])
         return HttpResponseRedirect(safe_next(request))

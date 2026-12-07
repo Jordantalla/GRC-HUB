@@ -53,6 +53,7 @@ class AuditAction(models.TextChoices):
     STUDY_ARCHIVED = "study.archived", _("Étude archivée")
     STUDY_RESTORED = "study.restored", _("Étude restaurée")
     STUDY_REVIEWED = "study.reviewed", _("Revue périodique d'une étude")
+    STUDY_CONTEXT_UPDATED = "study.context_updated", _("Contexte de l'étude modifié")
     INDICATORS_RECORDED = "indicators.recorded", _("Relevé mensuel des indicateurs")
     # --- Ateliers EBIOS RM ---
     WORKSHOP_ITEM_CREATED = "workshop.item_created", _("Élément d'atelier créé")

@@ -45,7 +45,8 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 18c | Recherche globale et palette Ctrl K : pages, études, risques, mesures, évaluations et audits (par intitulé ou référence `R3`, `M8`, `C1`), calculée côté serveur selon les droits du rôle, utilisable au clavier et sans JavaScript | ✅ Fait |
 | 19a | Assistant méthodologique, niveau 1 (V4) : activation au choix de chaque personne depuis le menu du compte (désactivé par défaut), contrôles de cohérence des ateliers 1 et 2 d'EBIOS RM (impacts manquants, biens supports orphelins, couples mal justifiés…) avec « Pourquoi ? » et lien de correction ; ne bloque rien | ✅ Fait |
 | 19b | Assistant, suite du niveau 1 : contrôles des ateliers 3 à 5 (parties prenantes en zone de danger, chemins d'attaque, vraisemblances, registre, stratégies, risques résiduels), des scénarios MEHARI, des mesures (retard, responsable parti) et de la déclaration d'applicabilité ; page « Contrôle de l'étude » ; rappel avant validation | ✅ Fait |
-| 19c et 19d | Suggestions selon le contexte de l'étude (secteur, types de SI, données) | À venir |
+| 19c | Assistant, niveau 2 (début) : second interrupteur « Suggestions » dans le menu du compte, page « Contexte de l'étude » (secteur, types de SI, données sensibles, exposition à Internet, statut NIS2 repris de l'organisation), copié dans une nouvelle version ; catalogue de suggestions rédigé par le projet (5 secteurs, 6 types de SI, références ISO/IEC 27001 et NIS2), en français et en anglais | ✅ Fait |
+| 19d | Suggestions proposées dans les ateliers et le plan de traitement (formulaire prérempli), masquage | À venir |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 et §9 | |
 
 ## Documentation

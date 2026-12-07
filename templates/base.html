@@ -76,6 +76,17 @@
                             </form>
                         </li>
                         <li>
+                            <form method="post" action="{% url 'set_assistant' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit" name="suggestions" value="{% if user.assistant_suggestions %}0{% else %}1{% endif %}">
+                                    <svg class="ic" aria-hidden="true"><use href="#i-flag"></use></svg>
+                                    <span class="assistant-toggle">{% translate "Assistant : suggestions" %}
+                                        <span class="assistant-state">{% if user.assistant_suggestions %}{% translate "activées" %}{% else %}{% translate "désactivées" %}{% endif %}</span></span>
+                                </button>
+                            </form>
+                        </li>
+                        <li>
                             {# Déconnexion par POST (et non par simple lien) : protège contre la déconnexion forcée par un site tiers. #}
                             <form method="post" action="{% url 'account_logout' %}">
                                 {% csrf_token %}

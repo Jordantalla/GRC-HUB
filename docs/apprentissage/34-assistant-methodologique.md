@@ -119,9 +119,44 @@ Certaines idées de départ étaient déjà impossibles : un chemin d'attaque es
 une mesure MEHARI efficace sans description est refusée. Plutôt qu'écrire une règle
 inutile, l'assistant signale ce que la base laisse passer : un texte de quelques mots.
 
-## 8. À retenir
+## 8. Étape 19c : le contexte de l'étude et le catalogue
+
+Le niveau 2 de l'assistant **propose** des éléments adaptés à l'étude. Pour choisir,
+il lui faut un **profil** : secteur, types de système, données sensibles, exposition à
+Internet. Le statut NIS2, lui, est déjà connu : il est lu sur l'organisation.
+
+### Un second interrupteur
+
+« Assistant : suggestions » s'active depuis le menu du compte, indépendamment des
+contrôles. La même vue gère les deux : elle accepte **un seul** paramètre connu
+(`checks` ou `suggestions`) et refuse tout le reste (400).
+
+### Des listes de codes en JSON, mais contrôlées
+
+Les types de système et les données sont des **choix multiples**. Plutôt qu'une table
+de plus, on stocke une liste de codes (`["CLOUD", "WEB_PORTAL"]`) dans un `JSONField`.
+Le risque : y trouver n'importe quoi. Le service `clean()` ne garde que les codes
+connus, retire les doublons et les range dans l'ordre des choix : deux saisies
+équivalentes donnent la même liste, et l'audit ne signale que de vrais changements.
+
+### Le catalogue est du code… donc il se teste
+
+```python
+_s("SA-WEB-PORTAL", SUPPORTING_ASSETS,
+   {"name": _("Portail web et son hébergement"), ...},
+   systems=[SystemType.WEB_PORTAL], internet=True)
+```
+
+Chaque suggestion dit **pour qui** elle vaut (secteurs, types de SI, données,
+Internet, NIS2). `suggest()` garde celles dont **une** condition correspond et retient
+les raisons (« Santé », « exposé à Internet ») : l'utilisateur saura pourquoi elle est
+proposée. Les tests vérifient que chaque champ existe dans le modèle visé, que chaque
+choix est valide et que chaque référence ISO/IEC 27001 ou NIS2 existe vraiment.
+
+## 9. À retenir
 
 - Un assistant utile **explique** (« Pourquoi ? ») et laisse **décider**.
 - Des règles en fonctions pures sont simples à tester et à enrichir.
 - Une fonctionnalité optionnelle doit être **invisible** quand elle est désactivée.
 - Même un réglage anodin passe par POST + CSRF + validation stricte.
+- Des données écrites dans le code (un catalogue) méritent des tests d'intégrité.

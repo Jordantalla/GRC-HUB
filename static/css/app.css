@@ -536,6 +536,10 @@ caption { color: var(--color-text); }
 .assistant-summary .is-fix { border-left-color: var(--color-danger); }
 .assistant-summary .is-review { border-left-color: var(--color-warning-text); }
 .assistant-summary dd { font-size: var(--text-xl); }
+.context-preview { list-style: none; margin: 0 0 var(--space-3); padding: 0;
+                   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); gap: var(--space-2); }
+.context-preview li { display: flex; justify-content: space-between; gap: var(--space-3);
+                      padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); }
 .account-menu .assistant-toggle { display: flex; flex-direction: column; line-height: 1.3; }
 .assistant-state { font-size: var(--text-xs); color: var(--color-text-subtle); }
 .section-nav { margin: 0 0 var(--space-4); font-size: var(--text-sm); }

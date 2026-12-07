@@ -73,16 +73,17 @@ def _lock(actor: Membership, study: RiskStudy) -> RiskStudy:
     return locked
 
 
-def lock_editable_study(actor: Membership, study: RiskStudy, *, method: str) -> RiskStudy:
+def lock_editable_study(actor: Membership, study: RiskStudy, *, method: str | None) -> RiskStudy:
     """
     Pour les méthodes (ateliers EBIOS RM, scénarios MEHARI...) : vérifie le droit de
     modifier, relit et verrouille l'étude, et refuse si elle est figée, archivée, ou
     conduite selon une AUTRE méthode (un scénario MEHARI n'a rien à faire dans une
     étude EBIOS RM). À appeler dans une transaction, AVANT toute modification.
+    method=None : élément commun à toutes les méthodes (contexte de l'assistant).
     """
     require_permission(actor, Perm.STUDY_EDIT)
     study = _lock(actor, study)
-    if study.method != method:
+    if method is not None and study.method != method:
         raise PermissionDenied  # les pages filtrent déjà : requête forgée
     _ensure_editable(study)
     return study

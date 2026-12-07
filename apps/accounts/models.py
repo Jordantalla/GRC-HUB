@@ -80,6 +80,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     assistant_checks = models.BooleanField(
         _("contrôles de cohérence de l'assistant"), default=False
     )
+    # Second interrupteur, indépendant (EF-100 CA2) : suggestions selon le contexte.
+    assistant_suggestions = models.BooleanField(_("suggestions de l'assistant"), default=False)
 
     objects = UserManager()
 

@@ -742,3 +742,18 @@ Guide : `docs/apprentissage/34-assistant-methodologique.md` (§ 7). Exigences : 
 | Écart CA4 | « Mesure efficace sans description » : déjà refusée par le service MEHARI ; la règle signale une description très brève | Même raison. |
 | Écart CA5 | « Mesure sans responsable ou sans échéance » : champs obligatoires ; la règle signale un responsable qui n'est plus membre actif, et les mesures en retard | Vérifie ce que la base ne garantit pas. |
 | Mesures contrôlées | Celles qui couvrent un risque de l'étude (non archivées), signalées une seule fois | Le plan de traitement est commun à l'organisation ; la page d'étude reste centrée sur l'étude. |
+
+### Étape 19c — assistant : profil de contexte et catalogue de suggestions (2026-12-07)
+
+Guide : `docs/apprentissage/34-assistant-methodologique.md` (§ 8). Exigences : EF-100 CA2, EF-102 CA1, CA6, CA7.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Interrupteur | Champ `assistant_suggestions` (utilisateur, désactivé par défaut) ; `SetAssistantView` accepte `checks` **ou** `suggestions`, un seul à la fois, valeur `0`/`1`, sinon 400 | Deux choix indépendants (EF-100 CA2) ; liste blanche des paramètres. |
+| Profil | Modèle `assistant.StudyContext` (un pour un avec l'étude, `PROTECT`) : secteur (choix contrôlé par contrainte), types de SI et données (listes de codes en JSON), exposition à Internet | Le noyau ne connaît pas l'assistant (ADR-002). Les listes sont normalisées par le service (codes connus, sans doublon, ordre des choix) : comparaison et audit stables, portable sur Oracle. |
+| Statut NIS2 | Lu sur l'organisation, jamais copié dans le profil | Une seule source de vérité. |
+| Écriture | `services.update_context` : `lock_editable_study(method=None)` (droit `study.edit`, étude relue et verrouillée, refus si figée ou archivée), audit `study.context_updated` avec les seuls champs modifiés, rien si aucun changement | Mêmes garanties qu'une saisie d'atelier. |
+| Nouvelle version | `copy_context` enregistré par `register_version_copier` | Le contexte suit l'étude. |
+| Catalogue | `catalogue.py` : données en code (`Suggestion` : cible, valeurs préremplissables, conditions, références ISO/IEC 27001 et NIS2) ; `suggest(profil, cible)` : une condition suffit, socle commun toujours proposé, tri par nombre de raisons | Versionné, relu, testé (EF-102 CA6). Textes rédigés par le projet, traduits en anglais. |
+| Intégrité testée | Codes uniques ; champs autorisés (`PREFILLABLE`) et existants ; choix et longueurs valides ; chaque secteur et type de SI couvert ; références présentes dans les référentiels chargés | Une faute du catalogue casse un test, pas l'interface. |
+| Page | `etudes/<id>/contexte/` : lecture pour tout membre (`study.view`), formulaire pour `study.edit` si l'étude est modifiable (le POST revérifie : 403 sinon) ; aperçu du nombre de suggestions par cible ; suggestions désactivées : explication et bouton d'activation, rien n'est calculé | EF-100 CA3, refus par défaut. Les URL de l'assistant sont regroupées sous `etudes/<id>/` (`controle/`, `contexte/`). |

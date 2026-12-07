@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate with study=study %}Contexte de l'étude — {{ study }}{% endblocktranslate %}{% endblock %}
+{% block sidebar %}{% include "organizations/_sidebar.html" with active="studies" %}{% endblock %}
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'risk_core:list' org_id=organization.id %}">{% translate "Études de risques" %}</a> ›
+       <a href="{% url 'risk_core:detail' org_id=organization.id study_id=study.id %}">{{ study }}</a> › {% translate "Contexte de l'étude" %}</p>
+    <h1>{% translate "Contexte de l'étude" %}</h1>
+
+    {% if not user.assistant_suggestions %}
+        {# Suggestions désactivées (EF-100) : rien n'est calculé ; on explique comment les activer. #}
+        <div class="card">
+            <p>{% translate "Décrivez le contexte de l'étude (secteur, système, données) et l'assistant vous proposera des valeurs métier, biens supports, scénarios et mesures adaptés, que vous resterez libre de reprendre ou non. Les suggestions sont désactivées pour votre compte." %}</p>
+            <form method="post" action="{% url 'set_assistant' %}" class="form-actions">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" name="suggestions" value="1" class="btn btn-primary">{% translate "Activer les suggestions" %}</button>
+            </form>
+        </div>
+    {% else %}
+        <p>{% translate "Ce profil sert uniquement à choisir les suggestions de l'assistant. Il est facultatif et n'apparaît pas dans les livrables." %}</p>
+
+        <section class="card" aria-labelledby="profil-titre">
+            <h2 id="profil-titre" class="card-title">{% translate "Profil actuel" %}</h2>
+            <dl class="summary">
+                <div><dt>{% translate "Secteur" %}</dt><dd>{% if profile.sector %}{{ profile.get_sector_display }}{% else %}{% translate "Non précisé" %}{% endif %}</dd></div>
+                <div><dt>{% translate "Systèmes" %}</dt><dd>{{ profile.system_type_labels|join:", "|default:_("Non précisés") }}</dd></div>
+                <div><dt>{% translate "Données sensibles" %}</dt><dd>{{ profile.data_type_labels|join:", "|default:_("Non précisées") }}</dd></div>
+                <div><dt>{% translate "Exposé à Internet" %}</dt><dd>{% if profile.internet_exposed %}{% translate "Oui" %}{% else %}{% translate "Non" %}{% endif %}</dd></div>
+                <div><dt>{% translate "Statut NIS2 de l'organisation" %}</dt><dd>{{ organization.get_nis2_category_display }}</dd></div>
+            </dl>
+            <p class="small muted">{% translate "Le statut NIS2 se modifie dans les paramètres de l'organisation." %}</p>
+        </section>
+
+        <section class="card" aria-labelledby="apercu-titre">
+            <h2 id="apercu-titre" class="card-title">{% translate "Suggestions disponibles pour ce profil" %}</h2>
+            <ul class="context-preview">
+                {% for label, count in preview %}
+                    <li><span>{{ label }}</span> <strong>{{ count }}</strong></li>
+                {% endfor %}
+            </ul>
+            <p class="small muted">{% translate "Les suggestions seront proposées dans les ateliers et le plan de traitement. Le socle commun s'applique à tous les profils." %}</p>
+        </section>
+
+        {% if editable %}
+            <form method="post" novalidate class="card">
+                {% csrf_token %}
+                <h2 class="card-title">{% translate "Modifier le contexte" %}</h2>
+                {% include "includes/form_errors.html" %}
+                {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+                <p class="form-actions"><button type="submit" class="btn btn-primary">{% translate "Enregistrer le contexte" %}</button></p>
+            </form>
+        {% else %}
+            {% include "includes/form_errors.html" %}
+            <p class="small muted">{% translate "Le contexte n'est modifiable que par les personnes qui peuvent modifier l'étude, tant qu'elle n'est ni validée ni archivée." %}</p>
+        {% endif %}
+    {% endif %}
+{% endblock %}
