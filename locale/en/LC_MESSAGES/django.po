@@ -8371,3 +8371,141 @@ msgstr "Progress of %(reference)s — %(name)s"
 #, python-format
 msgid "%(title)s — échéance le %(due_date)s."
 msgstr "%(title)s — due on %(due_date)s."
+
+#: apps/accounts/models.py
+msgid "contrôles de cohérence de l'assistant"
+msgstr "assistant consistency checks"
+
+#: apps/assistant/checks.py
+msgid "À corriger"
+msgstr "To fix"
+
+#: apps/assistant/checks.py
+msgid "À vérifier"
+msgstr "To check"
+
+#: apps/assistant/checks.py
+msgid "Conseil"
+msgstr "Tip"
+
+#: apps/assistant/checks.py
+msgid "La gravité mesure les conséquences d'une atteinte. Sans impacts décrits, une cotation forte ne peut être ni comprise ni défendue devant la direction."
+msgstr "Severity measures the consequences of a breach. Without described impacts, a high rating can be neither understood nor defended before management."
+
+#: apps/assistant/checks.py
+msgid "Les catégories d'impacts (missions, humains, financiers, juridiques, image...) aident à n'oublier aucune conséquence et à coter la gravité de façon homogène."
+msgstr "Impact categories (missions, human, financial, legal, reputation...) help you overlook no consequence and rate severity consistently."
+
+#: apps/assistant/checks.py
+msgid "Un bien support n'a d'intérêt dans l'étude que s'il porte une valeur métier : reliez-le, ou retirez-le s'il est hors du périmètre."
+msgstr "A supporting asset only matters in the study if it carries a business asset: link it, or remove it if it is out of scope."
+
+#: apps/assistant/checks.py
+msgid "Les valeurs métier rendent les missions concrètes : rattachez-en au moins une, sinon cette mission ne sera jamais prise en compte."
+msgstr "Business assets make missions concrete: link at least one, otherwise this mission will never be taken into account."
+
+#: apps/assistant/checks.py
+msgid "Les écarts du socle de sécurité sont des vulnérabilités connues : décrivez-les, ou reliez une évaluation de conformité, pour les retrouver aux ateliers suivants."
+msgstr "Gaps in the security baseline are known vulnerabilities: describe them, or link a compliance assessment, so that you find them again in the next workshops."
+
+#: apps/assistant/checks.py
+msgid "Expliquez pourquoi ce couple est pertinent (motivation, moyens, activité observée dans le secteur) : c'est ce qui permettra de défendre l'analyse lors d'une revue ou d'un audit."
+msgstr "Explain why this pair is relevant (motivation, resources, activity observed in the sector): this is what will let you defend the analysis during a review or an audit."
+
+#: apps/assistant/checks.py
+msgid "Un couple très pertinent écarté sans raison sera difficile à expliquer. Justifiez ce choix ou retenez le couple."
+msgstr "A highly relevant pair discarded without a reason will be hard to explain. Justify this choice or retain the pair."
+
+#: apps/assistant/checks.py
+msgid "Un couple peu motivé, avec peu de moyens et peu actif, est rarement prioritaire. S'il est retenu volontairement (exigence réglementaire, incident passé), précisez-le dans la justification."
+msgstr "A pair with little motivation, few resources and little activity is rarely a priority. If it is retained on purpose (regulatory requirement, past incident), say so in the justification."
+
+#: apps/assistant/checks.py
+msgid "Aucune source de risque interne n'est envisagée."
+msgstr "No insider risk origin is considered."
+
+#: apps/assistant/checks.py
+msgid "Un salarié ou un prestataire malveillant, qui dispose déjà d'accès, est une source de risque fréquente et souvent oubliée. Envisagez-la, quitte à l'écarter avec une justification."
+msgstr "A malicious employee or contractor, who already has access, is a frequent and often overlooked risk origin. Consider it, even if you then discard it with a justification."
+
+#: apps/assistant/checks.py
+msgid "L'atelier 2 sert à choisir les couples les plus pertinents : chacun donnera des scénarios à analyser. Écartez ceux qui ne sont pas prioritaires, avec leur justification."
+msgstr "Workshop 2 is meant to select the most relevant pairs: each one will lead to scenarios to analyse. Discard those that are not a priority, with their justification."
+
+#: apps/assistant/checks.py
+msgid "L'événement redouté « %(event)s » est coté G%(gravity)s sans description des impacts."
+msgstr "The feared event “%(event)s” is rated G%(gravity)s without a description of its impacts."
+
+#: apps/assistant/checks.py
+msgid "L'événement redouté « %(event)s » n'a aucune catégorie d'impacts."
+msgstr "The feared event “%(event)s” has no impact category."
+
+#: apps/assistant/checks.py
+msgid "Le bien support « %(asset)s » n'est relié à aucune valeur métier."
+msgstr "The supporting asset “%(asset)s” is not linked to any business asset."
+
+#: apps/assistant/checks.py
+msgid "Aucune valeur métier n'est rattachée à la mission « %(mission)s »."
+msgstr "No business asset is linked to the mission “%(mission)s”."
+
+#: apps/assistant/checks.py
+msgid "Le référentiel « %(item)s » n'est pas entièrement appliqué, mais ses écarts ne sont pas décrits."
+msgstr "The framework “%(item)s” is not fully applied, but its gaps are not described."
+
+#: apps/assistant/checks.py
+msgid "Le couple retenu « %(pair)s » a une justification très brève."
+msgstr "The retained pair “%(pair)s” has a very short justification."
+
+#: apps/assistant/checks.py
+msgid "Le couple « %(pair)s » est écarté sans justification malgré une pertinence de %(score)s/12."
+msgstr "The pair “%(pair)s” is discarded without justification despite a relevance of %(score)s/12."
+
+#: apps/assistant/checks.py
+msgid "Le couple retenu « %(pair)s » a une pertinence faible (%(score)s/12)."
+msgstr "The retained pair “%(pair)s” has a low relevance (%(score)s/12)."
+
+#: apps/assistant/checks.py
+msgid "Les %(count)s couples identifiés sont tous retenus."
+msgstr "All %(count)s pairs identified are retained."
+
+#: apps/assistant/checks.py
+msgid "Vérifiez les autres critères : une information peut être divulguée ou altérée, pas seulement rendue indisponible. Si l'atteinte n'est pas grave, inutile de l'ajouter."
+msgstr "Check the other criteria: information can be disclosed or altered, not only made unavailable. If the breach is not serious, there is no need to add it."
+
+#: apps/assistant/checks.py
+msgid "Pour la valeur métier « %(value)s », seul le critère « %(criterion)s » est redouté."
+msgstr "For the business asset “%(value)s”, only the criterion “%(criterion)s” is feared."
+
+#: templates/base.html
+msgid "Assistant : contrôles"
+msgstr "Assistant: checks"
+
+#: templates/base.html
+msgid "activés"
+msgstr "on"
+
+#: templates/base.html
+msgid "désactivés"
+msgstr "off"
+
+#: templates/assistant/_panel.html
+msgid "Assistant : aucune incohérence détectée"
+msgstr "Assistant: no inconsistency detected"
+
+#: templates/assistant/_panel.html
+msgid "Pourquoi ?"
+msgstr "Why?"
+
+#: templates/assistant/_panel.html
+msgid "Les contrôles de cet atelier ne signalent rien. Ils ne remplacent pas le jugement de l'analyste."
+msgstr "The checks for this workshop report nothing. They do not replace the analyst's judgement."
+
+#: templates/assistant/_panel.html
+msgid "Ces conseils ne bloquent rien. Vous pouvez désactiver l'assistant depuis le menu du compte."
+msgstr "These tips block nothing. You can turn the assistant off from the account menu."
+
+#: templates/assistant/_panel.html
+msgid "Assistant : %(counter)s point à examiner"
+msgid_plural "Assistant : %(counter)s points à examiner"
+msgstr[0] "Assistant: %(counter)s point to review"
+msgstr[1] "Assistant: %(counter)s points to review"

@@ -32,6 +32,16 @@ if %errorlevel%==0 (
     exit /b 0
 )
 
+rem Met la base a jour apres une nouvelle version du code (migrations : ajouts de colonnes
+rem ou de tables, sans effacer de donnees). Rien a faire si la base est deja a jour.
+".venv\Scripts\python.exe" manage.py migrate --noinput
+if errorlevel 1 (
+    echo [ERREUR] La mise a jour de la base a echoue : le serveur n'est pas demarre.
+    echo Copiez le message ci-dessus pour le diagnostic.
+    pause
+    exit /b 1
+)
+
 echo.
 echo   GRC-HUB demarre...  Le navigateur va s'ouvrir sur %URL%
 echo   Gardez cette fenetre ouverte pendant l'utilisation ; fermez-la pour arreter.

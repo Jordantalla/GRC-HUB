@@ -75,6 +75,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     date_joined = models.DateTimeField(_("date de création"), default=timezone.now)
     # Langue de l'interface (étape 17), choisie avec le sélecteur de l'en-tête.
     language = models.CharField(_("langue"), max_length=8, choices=settings.LANGUAGES, default="fr")
+    # Assistant méthodologique (EF-100) : choix personnel, désactivé par défaut. Un expert
+    # s'en passe ; un débutant l'active depuis le menu du compte.
+    assistant_checks = models.BooleanField(
+        _("contrôles de cohérence de l'assistant"), default=False
+    )
 
     objects = UserManager()
 

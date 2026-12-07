@@ -13,6 +13,7 @@
     {% endif %}
 
     {% include "ebios/_completeness.html" %}
+    {% if assistant_findings is not None %}{% include "assistant/_panel.html" with findings=assistant_findings %}{% endif %}
 
     {% include "ebios/_section_header.html" with slug="sources-de-risque" title=_("Couples source de risque / objectif visé") %}
     {% if pairs %}

@@ -1,0 +1,35 @@
+{% load i18n %}
+{# Assistant méthodologique, niveau 1 (EF-101) : constats d'un atelier, du plus grave au moins grave. #}
+{# Le niveau est écrit en toutes lettres (pas seulement en couleur, EF-103 CA3). Rien n'est bloqué (RM-16). #}
+<section class="card assistant-panel" aria-labelledby="assistant-titre">
+    <h2 id="assistant-titre" class="card-title">
+        <svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>
+        {% if findings %}
+            {% blocktranslate count counter=findings|length %}Assistant : {{ counter }} point à examiner{% plural %}Assistant : {{ counter }} points à examiner{% endblocktranslate %}
+        {% else %}
+            {% translate "Assistant : aucune incohérence détectée" %}
+        {% endif %}
+    </h2>
+    {% if findings %}
+        <ul class="assistant-findings">
+            {% for finding in findings %}
+                <li class="assistant-finding is-{{ finding.level.css }}">
+                    <span class="badge assistant-level">{{ finding.level.label }}</span>
+                    <div class="assistant-body">
+                        <p class="assistant-message">{{ finding.message }}</p>
+                        <details class="assistant-why">
+                            <summary>{% translate "Pourquoi ?" %}</summary>
+                            <p>{{ finding.explanation }}</p>
+                        </details>
+                        {% if finding.item_id and can.study_edit and study.is_editable %}
+                            <a class="assistant-edit" href="{% url 'ebios:item_update' org_id=organization.id study_id=study.id kind=finding.kind item_id=finding.item_id %}">{% translate "Modifier" %}<span class="visually-hidden"> {{ finding.item_label }}</span></a>
+                        {% endif %}
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="muted">{% translate "Les contrôles de cet atelier ne signalent rien. Ils ne remplacent pas le jugement de l'analyste." %}</p>
+    {% endif %}
+    <p class="small muted assistant-note">{% translate "Ces conseils ne bloquent rien. Vous pouvez désactiver l'assistant depuis le menu du compte." %}</p>
+</section>

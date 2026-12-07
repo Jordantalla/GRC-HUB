@@ -709,3 +709,19 @@ Guide : `docs/apprentissage/31-palette-de-recherche.md`.
 | Pages | Comparaison sans accents ni majuscules (« conformite » trouve « Conformité ») | Saisie rapide. |
 | Limite | Pour les objets, `icontains` respecte les accents (SQLite et Oracle) | Une recherche insensible aux accents demanderait une colonne normalisée ou un index plein texte : à prévoir si le besoin apparaît. |
 
+### Étape 19a — assistant méthodologique, contrôles des ateliers 1 et 2 (2026-12-07)
+
+Guide : `docs/apprentissage/34-assistant-methodologique.md`. Exigences : EF-100, EF-101, EF-103, RM-16.
+
+| Sujet | Décision | Raison |
+|-------|----------|--------|
+| Activation | Champ `User.assistant_checks` (faux par défaut), bascule `POST /assistant/` depuis le menu du compte ; valeur `0` ou `1` seulement, sinon 400 ; retour par `safe_next` (pas de redirection ouverte) | Choix personnel : un expert n'est pas gêné, un débutant l'active. Formulaire POST avec jeton CSRF : un lien ne peut pas changer le réglage. |
+| Module | Application `apps/assistant` ; `checks.py` contient des fonctions pures `règle(contenu) -> [Finding]` regroupées dans `RULES` par atelier | Testables sans base ; ajouter une règle ne touche pas aux pages. EBIOS RM n'importe que `RULES` et `workshop_findings`. |
+| Données | Les règles lisent le contexte déjà chargé par la page de l'atelier ; même nombre de requêtes avec ou sans assistant (testé) | Aucun coût caché ; aucune donnée d'une autre organisation n'est lue. |
+| Niveaux | « À corriger », « À vérifier », « Conseil », triés du plus grave au moins grave ; chaque constat a un code stable (`EB1-IMPACTS`…) | Hiérarchie lisible ; codes utiles pour la documentation et les tests. |
+| Non bloquant | Le panneau signale, n'empêche aucune saisie ni validation | RM-16 : l'analyste reste responsable de son jugement. |
+| Lien de correction | Affiché seulement si le rôle peut modifier l'étude et que l'étude est modifiable | Les droits restent vérifiés par la vue de modification ; le lien évite seulement un aller-retour inutile. |
+| Ateliers sans règles | Pas de panneau sur les ateliers 3 à 5 (étape 19b) | « Aucune incohérence » laisserait croire que l'atelier a été contrôlé. |
+| Menace interne | La règle `EB2-INSIDER` considère « Interne malveillant » et « Vengeur » comme internes | Constaté en vérification visuelle : un « employé mécontent » classé Vengeur déclenchait un faux constat. |
+| Seuils | Justification courte < 40 caractères ; pertinence haute ≥ 9/12, faible < 5/12 ; « tout retenu » à partir de 4 couples | Choix de conception, regroupés en constantes en tête de `checks.py`. |
+| Mise à jour de la base | Le lanceur `Demarrer-GRC-HUB.bat` exécute `migrate` avant de démarrer ; en cas d'échec, le serveur ne démarre pas | La nouvelle colonne doit exister dans la base réelle ; mieux vaut un message clair qu'une page en erreur. |

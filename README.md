@@ -43,6 +43,8 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 | 18a | Refonte de l'interface : système de design (jetons, thème clair et sombre mémorisé), menu latéral groupé par domaine selon le rôle, menu du compte, barre du haut, menu mobile accessible, icônes SVG internes ; aucune page métier modifiée | ✅ Fait |
 | 18b | Tableau de bord orienté action : chiffres clés avec tendance et évolution (repris des indicateurs), « À traiter » trié par urgence, échéances à 90 jours, activité récente pour le RSSI et l'auditeur ; détail par domaine conservé en cartes | ✅ Fait |
 | 18c | Recherche globale et palette Ctrl K : pages, études, risques, mesures, évaluations et audits (par intitulé ou référence `R3`, `M8`, `C1`), calculée côté serveur selon les droits du rôle, utilisable au clavier et sans JavaScript | ✅ Fait |
+| 19a | Assistant méthodologique, niveau 1 (V4) : activation au choix de chaque personne depuis le menu du compte (désactivé par défaut), contrôles de cohérence des ateliers 1 et 2 d'EBIOS RM (impacts manquants, biens supports orphelins, couples mal justifiés…) avec « Pourquoi ? » et lien de correction ; ne bloque rien | ✅ Fait |
+| 19b à 19d | Contrôles des ateliers 3 à 5, de MEHARI et du traitement ; page « Contrôle de l'étude » ; suggestions contextuelles (secteur, type de SI) | À venir |
 | … | Voir [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) §4 et §9 | |
 
 ## Documentation

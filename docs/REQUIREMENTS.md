@@ -406,6 +406,66 @@ ateliers (la méthode est itérative).
 | RM-14 | Une revue est en ajout seul ; la prochaine revue est postérieure à la revue et au plus 3 ans après. |
 | RM-15 | Un seul relevé d'indicateurs par organisation et par mois ; un relevé n'est jamais modifié. |
 
+## 9 quater. Exigences fonctionnelles — V4 : assistant méthodologique
+
+> Cadrage rédigé le 2026-12-07 à la demande de l'utilisateur : aider un analyste débutant
+> ou une PME à mener une analyse juste, sans gêner l'expert. Deux niveaux retenus :
+> **contrôles de cohérence** (niveau 1) et **suggestions selon le contexte** (niveau 2).
+> L'intelligence artificielle générative est **hors périmètre** (confidentialité des
+> analyses, fiabilité) : l'assistant repose sur des règles et un catalogue rédigés par le
+> projet. **Validé le 2026-12-07** : l'utilisateur a délégué les trois choix ouverts, retenus
+> ainsi : activation par personne, désactivé par défaut, cinq secteurs initiaux.
+
+**EF-100 — Activation au choix**
+- CA1 : l'assistant est **désactivé par défaut** ; chaque personne l'active ou le désactive pour elle-même, dans le menu du compte, comme la langue. Le choix est enregistré dans son compte et ne change rien pour les autres membres.
+- CA2 : deux interrupteurs indépendants : « Contrôles de cohérence » (EF-101) et « Suggestions » (EF-102). Un expert peut garder l'un sans l'autre.
+- CA3 : assistant désactivé, les pages sont identiques à aujourd'hui (les points d'avancement existants des ateliers restent affichés).
+- CA4 : l'assistant **ne bloque jamais** une saisie ni une validation (EBIOS RM est itératif) : il informe, l'utilisateur décide.
+
+**EF-101 — Niveau 1 : contrôles de cohérence**
+- CA1 : un moteur de règles examine l'étude et produit des **constats** : un niveau (« à corriger », « à vérifier », « conseil »), un message court, une explication (pourquoi c'est un problème, ce que dit la méthode) et un **lien direct** vers l'élément concerné.
+- CA2 : les constats s'affichent dans un panneau de chaque atelier (ceux de l'atelier) et dans une page « Contrôle de l'étude » qui les regroupe tous, du plus grave au moins grave.
+- CA3 : règles minimales, EBIOS RM :
+  - atelier 1 : événement redouté de gravité 3 ou 4 sans impact décrit ; valeur métier sans responsable ; bien support relié à aucune valeur métier ;
+  - atelier 2 : couple retenu sans justification étayée ; couple d'activité forte (3 ou 4) écarté sans justification ;
+  - atelier 3 : partie prenante en zone de danger sans mesure ni cotation résiduelle ; cotation résiduelle **plus défavorable** que la cotation initiale ; scénario stratégique sans chemin d'attaque ;
+  - atelier 4 : scénario stratégique sans scénario opérationnel ; vraisemblance 3 ou 4 avec une justification très courte ; bien support jamais visé par un mode opératoire ;
+  - atelier 5 : registre pas à jour par rapport aux scénarios ; risque au-dessus du seuil sans stratégie de traitement ; stratégie « réduire » sans mesure au plan de traitement ; niveau résiduel supérieur au niveau initial.
+- CA4 : règles minimales, MEHARI : mesure « efficace » ou « très efficace » sans description ; scénario d'impact 4 sans aucune mesure de confinement, palliation ou récupération.
+- CA5 : règles minimales, traitement et conformité : mesure sans responsable ou sans échéance ; mesure en retard ; mesure de l'annexe A exclue de la SoA alors qu'une mesure du plan de traitement s'y rattache.
+- CA6 : avant de valider une étude, le RSSI qui a activé les contrôles voit le nombre de constats « à corriger » ; la validation reste possible (CA4 d'EF-100).
+- CA7 : chaque règle est une **fonction pure** testée unitairement (cas conforme, cas en défaut, cas limite) ; ajouter une règle ne demande pas de modifier les pages.
+
+**EF-102 — Niveau 2 : suggestions selon le contexte**
+- CA1 : une étude peut recevoir un **profil de contexte** : secteur, types de système d'information (cloud, réseau industriel, portail web exposé, poste de travail et messagerie, application métier interne…), données traitées (santé, paiement, personnelles, propriété intellectuelle…), exposition à Internet, statut NIS2 repris de l'organisation. Le profil est facultatif et modifiable tant que l'étude l'est.
+- CA2 : selon le profil, chaque atelier propose des éléments du **catalogue** : valeurs métier et biens supports typiques (atelier 1), événements redoutés courants (atelier 1), sources de risque et objectifs visés probables (atelier 2), parties prenantes typiques (atelier 3), mesures ISO/IEC 27001 et exigences NIS2 prioritaires (traitement et conformité).
+- CA3 : une suggestion **n'est jamais ajoutée automatiquement** : « Utiliser » ouvre le formulaire habituel prérempli, que l'utilisateur relit, adapte et enregistre. L'ajout suit les mêmes droits (modifier l'étude) et la même traçabilité qu'une saisie manuelle.
+- CA4 : une suggestion déjà utilisée dans l'étude n'est plus proposée ; l'utilisateur peut masquer une suggestion non pertinente pour cette étude.
+- CA5 : chaque suggestion indique **pourquoi** elle est proposée (« proposé car : données de santé, portail exposé à Internet »).
+- CA6 : le catalogue est **rédigé par le projet** (RM-PI-1) : aucun texte de norme, aucun contenu de la base de connaissances MEHARI ; il est versionné dans le code, relu, et disponible en français et en anglais.
+- CA7 : catalogue initial : 5 secteurs (santé, finance et assurance, industrie, collectivité et service public, PME générique) et 6 types de système d'information.
+
+**EF-103 — Exigences transverses de l'assistant**
+- CA1 : aucune donnée ne quitte le serveur : pas d'appel à un service externe.
+- CA2 : l'assistant n'affiche que ce que la personne a le droit de voir, dans son organisation (cloisonnement, refus par défaut).
+- CA3 : panneaux accessibles (titres, listes, niveau écrit en toutes lettres et pas seulement en couleur, liens utilisables au clavier) ; textes traduits en anglais.
+- CA4 : le calcul des constats d'une étude reste rapide (nombre de requêtes borné, indépendant du nombre d'éléments).
+
+| ID | Règle |
+|----|-------|
+| RM-16 | L'assistant conseille, il ne décide pas : aucune règle ne bloque une saisie ou une validation, aucune suggestion n'est enregistrée sans action de l'utilisateur. |
+| RM-17 | Le catalogue de suggestions ne contient que des formulations propres au projet (RM-PI-1, RM-PI-3). |
+
+**Découpage proposé**
+
+| Étape | Contenu |
+|-------|---------|
+| 19a | Préférences d'activation (EF-100) et moteur de constats ; règles EBIOS RM des ateliers 1 et 2 ; panneau d'atelier |
+| 19b | Règles des ateliers 3 à 5, MEHARI, traitement et SoA ; page « Contrôle de l'étude » ; rappel avant validation |
+| 19c | Profil de contexte de l'étude et catalogue (secteurs, types de SI) |
+| 19d | Suggestions dans les ateliers et le traitement ; masquage ; traduction du catalogue |
+| Recette V4 | Vérification d'EF-100 à EF-103 |
+
 ## 10. Questions ouvertes
 
 1. Échéance de la première version présentable.

@@ -12,7 +12,7 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
 
-from apps.accounts.views import SetLanguageView
+from apps.accounts.views import SetAssistantView, SetLanguageView
 
 # SÉCURITÉ : l'administration Django possède sa propre page de connexion, qui
 # ignore la double authentification. On la remplace par celle d'allauth pour
@@ -24,6 +24,7 @@ urlpatterns = [
     path("", RedirectView.as_view(pattern_name="organizations:list"), name="home"),
     path("comptes/", include("allauth.urls")),
     path("langue/", SetLanguageView.as_view(), name="set_language"),
+    path("assistant/", SetAssistantView.as_view(), name="set_assistant"),
     path("org/", include("apps.organizations.urls")),
     path("org/<uuid:org_id>/journal/", include("apps.audit_log.urls")),
     path("org/<uuid:org_id>/etudes/", include("apps.risk_core.urls")),

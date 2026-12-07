@@ -15,6 +15,7 @@ from django.utils.translation import gettext_lazy
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
+from apps.assistant.checks import RULES, workshop_findings
 from apps.organizations.permissions import Perm
 from apps.risk_core.models import StudyMethod
 from apps.risk_core.services import StudyError
@@ -111,6 +112,11 @@ class _WorkshopView(EbiosStudyMixin, TemplateView):
         context.update(self.content(context["study"]))
         context["help"] = HELP
         context["workshop_number"] = self.number
+        # Assistant (EF-100, EF-101) : seulement si la personne l'a activé ; calculé sur
+        # le contenu déjà chargé, sans requête supplémentaire. Un atelier sans règle
+        # n'affiche pas de panneau (il laisserait croire que tout est cohérent).
+        if self.request.user.assistant_checks and self.number in RULES:
+            context["assistant_findings"] = workshop_findings(self.number, context)
         return context
 
 
