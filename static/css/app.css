@@ -673,8 +673,14 @@ caption { color: var(--color-text); }
 .pill-flat { background: var(--color-hover); color: var(--color-text-muted); }
 
 /* Chiffres clés */
-.kpis { display: grid; gap: var(--space-3); grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.kpis > .kpi { padding: var(--space-3) var(--space-4); }
+.kpis-block { margin: 0 0 var(--space-6); }
+.kpis-title { margin: 0 0 var(--space-2); font-size: var(--text-base); }
+/* Relevé : une ligne entre deux filets, colonnes séparées par un filet fin. */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0;
+    border-top: 1px solid var(--color-rule); border-bottom: 1px solid var(--color-border); }
+.kpis .kpi { padding: var(--space-3) var(--space-4); border-left: 1px solid var(--color-border); }
+.kpis .kpi:first-child { border-left: 0; padding-left: 0; }
+.kpis dd { margin: 0; }
 .kpi { display: grid; gap: var(--space-2); align-content: start; }
 .kpi-label { margin: 0; font-size: var(--text-sm); font-weight: 500; color: var(--color-text-muted); }
 .kpi-value { margin: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-2); }
@@ -683,7 +689,7 @@ caption { color: var(--color-text); }
 .spark polyline { fill: none; stroke: var(--color-primary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .spark circle { fill: var(--color-primary); }
 .kpi-foot { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-xs); color: var(--color-text-subtle); }
-.kpis-note { margin: var(--space-2) 0 var(--space-6); }
+.kpis-note { margin: var(--space-2) 0 0; }
 
 /* Cartes du tableau de bord */
 .dash-grid { display: grid; gap: var(--space-4); margin-bottom: var(--space-4); }
@@ -708,23 +714,27 @@ caption { color: var(--color-text); }
 .panel-foot { margin: 0; padding: 0 0 var(--space-3); }
 
 /* À traiter : toute la ligne est cliquable (le lien s'étend sur l'élément). */
-.inbox { list-style: none; margin: 0 calc(-1 * var(--space-2)); padding: 0 0 var(--space-2); }
+.inbox { list-style: none; margin: 0; padding: 0 0 var(--space-2); }
+/* Un point par ligne : trait coloré à gauche + état écrit (la couleur n'est qu'un repère). */
 .inbox-item {
-    position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: var(--space-3); align-items: center;
-    padding: var(--space-2); border-radius: var(--radius);
+    position: relative; display: grid; gap: 0.125rem;
+    padding: var(--space-2) var(--space-3); border-left: 3px solid var(--color-border-strong);
+    border-bottom: 1px solid var(--color-border);
 }
+.inbox-item:last-child { border-bottom: 0; }
+.tone-line-bad { border-left-color: var(--color-danger); }
+.tone-line-warn { border-left-color: var(--color-warning-text); }
+.tone-line-info { border-left-color: var(--color-info-text); }
+.count { font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .inbox-item:hover { background: var(--color-hover); }
-.inbox-icon { width: 2rem; height: 2rem; border-radius: var(--radius); display: grid; place-items: center; }
-.tone-bad { background: var(--color-error-bg); color: var(--color-error-text); }
-.tone-warn { background: var(--color-warning-bg); color: var(--color-warning-text); }
-.tone-info { background: var(--color-info-bg); color: var(--color-info-text); }
-.inbox-body { display: grid; gap: 0.125rem; min-width: 0; }
 .inbox-title { font-weight: 500; color: var(--color-text); text-decoration: none; }
-.inbox-title::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+.inbox-title::after { content: ""; position: absolute; inset: 0; }
 .inbox-title:hover { text-decoration: underline; }
 .inbox-title:focus-visible { outline: none; }
 .inbox-title:focus-visible::after { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .inbox-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-xs); color: var(--color-text-subtle); }
+/* Références (R1, M8, C1) : monospace, lues comme des cotes de dossier. */
+.ref-cell { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 600; color: var(--color-text); white-space: nowrap; }
 .ref {
     font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 600; color: var(--color-text-muted);
     background: var(--color-hover); border: 1px solid var(--color-border); border-radius: 0.3rem; padding: 0 0.3rem;
@@ -751,10 +761,14 @@ caption { color: var(--color-text); }
 
 @media (max-width: 75rem) {
     .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpis .kpi:nth-child(odd) { border-left: 0; padding-left: 0; }
+    .kpis .kpi:nth-child(n + 3) { border-top: 1px solid var(--color-border); }
     .dash-grid-main, .dash-grid-2 { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 30rem) {
     .kpis { grid-template-columns: minmax(0, 1fr); }
+    .kpis .kpi { border-left: 0; padding-left: 0; }
+    .kpis .kpi:nth-child(n + 2) { border-top: 1px solid var(--color-border); }
     .feed li { grid-template-columns: 2rem minmax(0, 1fr); }
     .feed time { grid-column: 2; }
 }

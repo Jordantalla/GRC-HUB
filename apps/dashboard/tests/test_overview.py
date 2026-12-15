@@ -290,6 +290,22 @@ class TestPageRefondue:
         timeline = html[html.index('id="titre-echeances"') : html.index('id="titre-risques"')]
         assert "Durcissement des postes" in timeline and "Sauvegardes" not in timeline
 
+    def test_ordre_de_lecture(self, client, org_a, manager, contributor):
+        """Direction « Registre » : ce qui demande une action d'abord, les chiffres ensuite."""
+        new_measure(manager, contributor, days=-1)
+        login(client, org_a, Role.READER)
+        html = client.get(dashboard_url(org_a[0])).content.decode()
+        order = [
+            'id="titre-a-traiter"',
+            'id="titre-echeances"',
+            'id="titre-chiffres"',
+            'id="titre-risques"',
+        ]
+        positions = [html.index(marker) for marker in order]
+        assert positions == sorted(positions)
+        figures = html[html.index('id="titre-chiffres"') : html.index('id="titre-risques"')]
+        assert "<dl" in figures and "<article" not in figures
+
     def test_chiffres_cles_avec_alternative_textuelle(self, client, org_a, manager, contributor):
         new_measure(manager, contributor, days=-2)
         IndicatorSnapshot.objects.create(
@@ -324,7 +340,6 @@ class TestPageRefondue:
         login(client, org_a, Role.READER)
         html = client.get(dashboard_url(org_a[0])).content.decode()
         assert '<span class="avatar" aria-hidden="true">CD</span>' in html
-        assert "Bonjour Camille" in html
 
 
 class TestInitiales:

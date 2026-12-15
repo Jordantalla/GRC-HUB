@@ -32,7 +32,7 @@
                 <th scope="col">{% translate "Seuil" %}</th><th scope="col">{% translate "Acceptation" %}</th><th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th>
             </tr></thead>
             <tbody>{% for risk in risks %}<tr>
-                <th scope="row">{{ risk.reference }}</th>
+                <th scope="row" class="ref-cell">{{ risk.reference }}</th>
                 <td class="measure-title">{{ risk.name }}<br><span class="muted small">{{ risk.study }}</span></td>
                 <td>{% include "treatment/_evaluation.html" %}</td>
                 <td class="nowrap">{% include "risk_core/_risk_level.html" with level=risk.threshold %}</td>

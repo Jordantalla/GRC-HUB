@@ -27,7 +27,7 @@ guidage par étapes de cette dernière est repris dans les ateliers.
 | Typographie | Police du système ; chiffres tabulaires partout ; références (R1, M8, A.8.13) en monospace. | Aucun chargement externe ; colonnes de chiffres alignées. |
 | Formes | Arrondis 2 à 4 px ; **aucune ombre** sauf éléments flottants (palette de recherche, menu mobile). | La hiérarchie vient des filets et des titres, pas de l'élévation. |
 | Sections | Un titre et un **filet d'encre** (`.card` par défaut, `.content > h2`). | Pas de boîte autour de chaque bloc. |
-| Boîtes | Réservées aux éléments qu'on parcourt et ouvre : organisations, ateliers, chiffres clés. | Une boîte = un objet. |
+| Boîtes | Réservées aux éléments qu'on parcourt et ouvre : organisations, ateliers. | Une boîte = un objet. |
 | Étiquettes | Badges et pastilles rectangulaires ; le texte dit toujours l'état. | Pas de pilules ; jamais la couleur seule (WCAG 1.4.1). |
 | Messages | Bande colorée à gauche + libellé (« Succès : »). | Lisible sans la couleur. |
 | Navigation | Page courante : fond teinté **et** trait à gauche. | Repère non coloré. |
@@ -41,6 +41,11 @@ guidage par étapes de cette dernière est repris dans les ateliers.
 - **Tableaux** : premier choix pour comparer des enregistrements ; en-tête sur fond de marge,
   défilement horizontal dans leur cadre sur petit écran.
 - **Niveaux de risque** (`.risk-*`, `.level-*`) : aplat + nom du niveau écrit.
+- **Relevé de chiffres** (`.kpis`, liste de définitions) : une ligne entre deux filets,
+  colonnes séparées par un filet fin ; 2 colonnes sous 75rem, 1 sous 30rem. Pas de tuiles.
+- **Liste « À traiter »** (`.inbox`) : un point par ligne, trait de gravité à gauche
+  (`.tone-line-*`) et état écrit dans une étiquette ; pas d'icône en pastille.
+- **Références** (`.ref-cell` en tableau, `.ref` en ligne) : monospace, gras, sans retour à la ligne.
 - **Formulaires** : libellé visible, aide et erreur reliées au champ (`includes/field.html`).
 
 ## 4. Règles à respecter
@@ -57,5 +62,5 @@ guidage par étapes de cette dernière est repris dans les ateliers.
 | Étape | Contenu | État |
 |-------|---------|------|
 | 1 | Jetons, composants de base, structure (barre du haut, menu, marque, connexion) | Fait |
-| 2 | Écrans clés : tableau de bord (liste « À traiter » d'abord, chiffres clés compacts), fiche d'étude, ateliers, registre, traitement, conformité | À faire |
+| 2 | Écrans clés : tableau de bord réordonné (« À traiter » et échéances d'abord, relevé de chiffres en une ligne, sans salutation), références en monospace dans les registres (risques, mesures, acceptations, non-conformités) ; fiche d'étude, ateliers, traitement et conformité vérifiés sans changement nécessaire | Fait |
 | 3 | Autres écrans, revue complète responsive et accessibilité | À faire |

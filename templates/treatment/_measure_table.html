@@ -8,7 +8,7 @@
         <th scope="col">{% translate "Échéance" %}</th><th scope="col">{% translate "Statut" %}</th><th scope="col">{% translate "Avancement" %}</th><th scope="col">{% translate "Risques" %}</th>
     </tr></thead>
     <tbody>{% for measure in measures %}<tr id="{{ measure.reference }}">
-        <th scope="row">{{ measure.reference }}</th>
+        <th scope="row" class="ref-cell">{{ measure.reference }}</th>
         <td class="measure-title"><a href="{% url 'treatment:detail' org_id=organization.id measure_id=measure.id %}">{{ measure.title }}</a><br><span class="muted small">{{ measure.get_measure_type_display }}</span></td>
         {% if not hide_owner %}<td>{{ measure.owner.user.get_full_name }}{% if not measure.owner.is_active %} <span class="badge badge-warning">{% translate "Inactif" %}</span>{% endif %}</td>{% endif %}
         <td class="nowrap">{{ measure.due_date|date:"d/m/Y" }}</td>

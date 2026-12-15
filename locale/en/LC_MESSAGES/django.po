@@ -6250,8 +6250,8 @@ msgstr "Nothing pending"
 
 #: .\templates\dashboard\dashboard.html
 #, python-format
-msgid "situation au %(day)s"
-msgstr "status as at %(day)s"
+msgid "Situation au %(day)s"
+msgstr "Status as at %(day)s"
 
 #: .\templates\dashboard\dashboard.html
 msgid "Chiffres clés"

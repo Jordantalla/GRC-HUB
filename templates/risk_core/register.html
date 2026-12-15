@@ -43,7 +43,7 @@
                 <th scope="col">{% translate "Niveau résiduel" %}</th><th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th>
             </tr></thead>
             <tbody>{% for risk in risks %}<tr id="{{ risk.reference }}">
-                <th scope="row">{{ risk.reference }}</th>
+                <th scope="row" class="ref-cell">{{ risk.reference }}</th>
                 <td>{{ risk.name }}</td>
                 <td class="nowrap"><span class="gravity gravity-{{ risk.gravity }}">G{{ risk.gravity }}</span></td>
                 <td class="nowrap">{% if risk.likelihood %}V{{ risk.likelihood }}{% if risk.likelihood_override %} <span class="muted small">{% translate "(retenue)" %}</span>{% endif %}{% else %}<span class="muted">{% translate "Non évaluée" %}</span>{% endif %}</td>

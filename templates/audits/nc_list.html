@@ -17,7 +17,7 @@
             <caption>{% blocktranslate with nonconformities=nonconformities|length %}Non-conformités ({{ nonconformities }}){% endblocktranslate %}</caption>
             <thead><tr><th scope="col">{% translate "Réf." %}</th><th scope="col">{% translate "Non-conformité" %}</th><th scope="col">{% translate "Campagne" %}</th><th scope="col">{% translate "Type" %}</th><th scope="col">{% translate "Suivi" %}</th><th scope="col">{% translate "Actions correctives" %}</th></tr></thead>
             <tbody>{% for finding in nonconformities %}<tr>
-                <th scope="row" class="nowrap">{{ finding.reference }}</th>
+                <th scope="row" class="nowrap ref-cell">{{ finding.reference }}</th>
                 <td><a href="{% url 'audits:nc_detail' org_id=organization.id campaign_id=finding.campaign_id finding_id=finding.id %}">{{ finding.title }}</a></td>
                 <td>{{ finding.campaign.name }}</td>
                 <td>{% include "audits/_finding_type.html" %}</td>
