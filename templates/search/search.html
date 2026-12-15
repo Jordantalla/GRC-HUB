@@ -16,10 +16,9 @@
     {% if too_short %}<p class="muted">{% blocktranslate count min=2 %}Saisissez au moins {{ min }} caractère pour chercher dans les études, risques, mesures et audits.{% plural %}Saisissez au moins {{ min }} caractères pour chercher dans les études, risques, mesures et audits.{% endblocktranslate %}</p>{% endif %}
     {% for group in groups %}
         <section class="card panel search-group" aria-labelledby="groupe-{{ forloop.counter }}">
-            <div class="panel-head"><h2 id="groupe-{{ forloop.counter }}">{{ group.label }} <span class="pill pill-flat">{{ group.results|length }}</span></h2></div>
+            <div class="panel-head"><h2 id="groupe-{{ forloop.counter }}">{{ group.label }} <span class="count">{{ group.results|length }}</span></h2></div>
             <ul class="search-results">{% for result in group.results %}
                 <li>
-                    <svg class="ic" aria-hidden="true"><use href="#{{ result.icon }}"></use></svg>
                     <span class="search-result-text"><a href="{{ result.url }}">{% if result.reference %}<span class="ref">{{ result.reference }}</span> {% endif %}{{ result.title }}</a>{% if result.context %}<span class="small muted">{{ result.context }}</span>{% endif %}</span>
                 </li>
             {% endfor %}</ul>

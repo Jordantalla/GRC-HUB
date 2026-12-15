@@ -24,9 +24,9 @@
                 <tbody>
                     {% for event, detail in rows %}
                         <tr>
-                            <td>{{ event.sequence }}</td>
+                            <td class="ref-cell">{{ event.sequence }}</td>
                             {# <time> : date lisible par une machine (attribut) et par un humain (texte). #}
-                            <td><time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"d/m/Y H:i:s" }}</time></td>
+                            <td class="nowrap"><time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"d/m/Y H:i:s" }}</time></td>
                             <td>{{ event.actor_email|default:_("Système") }}</td>
                             <td>{{ event.get_action_display }}</td>
                             <td>{{ event.target_repr|default:"—" }}</td>

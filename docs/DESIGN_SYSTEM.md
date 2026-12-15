@@ -46,6 +46,11 @@ guidage par étapes de cette dernière est repris dans les ateliers.
 - **Liste « À traiter »** (`.inbox`) : un point par ligne, trait de gravité à gauche
   (`.tone-line-*`) et état écrit dans une étiquette ; pas d'icône en pastille.
 - **Références** (`.ref-cell` en tableau, `.ref` en ligne) : monospace, gras, sans retour à la ligne.
+- **Index de rubriques** (`.index-list`) : une ligne par entrée (titre-lien, description),
+  filets fins ; remplace les grilles de cartes « modules ».
+- **États vides** (`.empty-state`) : note alignée à gauche, fond de marge et bande grise ;
+  dit ce qui manque et quoi faire. Pas d'encadré centré en pointillés.
+- **Légendes de tableau** : alignées à gauche, en gras.
 - **Formulaires** : libellé visible, aide et erreur reliées au champ (`includes/field.html`).
 
 ## 4. Règles à respecter
@@ -63,4 +68,4 @@ guidage par étapes de cette dernière est repris dans les ateliers.
 |-------|---------|------|
 | 1 | Jetons, composants de base, structure (barre du haut, menu, marque, connexion) | Fait |
 | 2 | Écrans clés : tableau de bord réordonné (« À traiter » et échéances d'abord, relevé de chiffres en une ligne, sans salutation), références en monospace dans les registres (risques, mesures, acceptations, non-conformités) ; fiche d'étude, ateliers, traitement et conformité vérifiés sans changement nécessaire | Fait |
-| 3 | Autres écrans, revue complète responsive et accessibilité | À faire |
+| 3 | Accueil d'organisation (index au lieu de cartes), états vides, recherche (icônes décoratives retirées), journal d'audit (dates sur une ligne), légendes de tableau ; revue de 17 écrans à 320, 768 et 1280 px dans les deux thèmes, sans débordement ; contrastes, focus visible, lien d'évitement et réduction des animations vérifiés | Fait |
