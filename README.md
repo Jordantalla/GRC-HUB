@@ -55,6 +55,7 @@ analyse de risques **EBIOS Risk Manager** et **MEHARI**, plans de traitement, co
 |----------|---------|
 | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) | Exigences, rôles, critères d'acceptation |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Choix techniques, modèle de données |
+| [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Direction visuelle « Registre », jetons et règles d'interface |
 | [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | Analyse STRIDE de l'application |
 | [`docs/RECETTE_V1.md`](docs/RECETTE_V1.md) | Recette de la V1 : traçabilité des exigences, écarts |
 | [`docs/RECETTE_V2.md`](docs/RECETTE_V2.md) | Recette de la V2 (module d'audit) |

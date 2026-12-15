@@ -36,7 +36,6 @@
             <aside class="sidebar" id="sidebar" aria-label="{% translate "Menu latéral" %}">
                 <div class="sidebar-head">
                     <a class="brand" href="{% url 'home' %}">
-                        <span class="brand-mark"><svg class="ic" aria-hidden="true"><use href="#i-logo"></use></svg></span>
                         <span class="brand-name">GRC-HUB</span>
                     </a>
                     <button type="button" class="icon-btn sidebar-close" data-sidebar-close hidden aria-label="{% translate "Fermer le menu" %}">
@@ -110,7 +109,6 @@
                         {% if organization %}<span class="topbar-context">{{ organization.name }}</span>{% endif %}
                     {% else %}
                         <a class="brand" href="{% url 'home' %}">
-                            <span class="brand-mark"><svg class="ic" aria-hidden="true"><use href="#i-logo"></use></svg></span>
                             <span class="brand-name">GRC-HUB</span>
                         </a>
                     {% endif %}
